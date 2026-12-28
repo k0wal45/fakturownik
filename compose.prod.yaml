@@ -1,0 +1,16 @@
+# Serwer: obraz z GHCR. Aktualizacja: docker compose -f compose.prod.yaml pull && docker compose -f compose.prod.yaml up -d
+services:
+  app:
+    image: ${IMAGE:-ghcr.io/k0wal45/fakturownik:latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_PASSWORD: ${APP_PASSWORD:?Ustaw APP_PASSWORD w pliku .env}
+    ports:
+      - "${HOST_PORT:-8473}:8473"
+    volumes:
+      - fakturownik-data:/data
+
+volumes:
+  fakturownik-data:
+    name: fakturownik-data

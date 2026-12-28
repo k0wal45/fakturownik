@@ -1,0 +1,39 @@
+package main
+
+import "testing"
+
+func env(m map[string]string) func(string) string {
+	return func(k string) string { return m[k] }
+}
+
+func TestConfigRequiresPassword(t *testing.T) {
+	if _, err := loadConfig(env(nil)); err == nil {
+		t.Fatal("brak APP_PASSWORD powinien zatrzymać start")
+	}
+	if _, err := loadConfig(env(map[string]string{"APP_PASSWORD": "krotkie"})); err == nil {
+		t.Fatal("za krótkie hasło powinno zatrzymać start")
+	}
+}
+
+func TestConfigDefaults(t *testing.T) {
+	cfg, err := loadConfig(env(map[string]string{"APP_PASSWORD": "dlugie-haslo"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Port != "8473" || cfg.DBPath != "data/app.db" || cfg.CookieSecure {
+		t.Fatalf("złe wartości domyślne: %+v", cfg)
+	}
+}
+
+func TestConfigCookieSecure(t *testing.T) {
+	cfg, err := loadConfig(env(map[string]string{"APP_PASSWORD": "dlugie-haslo", "COOKIE_SECURE": "true"}))
+	if err != nil || !cfg.CookieSecure {
+		t.Fatalf("COOKIE_SECURE=true: %+v %v", cfg, err)
+	}
+	if _, err := loadConfig(env(map[string]string{"APP_PASSWORD": "dlugie-haslo", "COOKIE_SECURE": "tak"})); err == nil {
+		t.Fatal("niepoprawne COOKIE_SECURE powinno dać błąd")
+	}
+	if _, err := loadConfig(env(map[string]string{"APP_PASSWORD": "dlugie-haslo", "PORT": "99999"})); err == nil {
+		t.Fatal("niepoprawny PORT powinien dać błąd")
+	}
+}

@@ -1,0 +1,25 @@
+# sekrety
+.env
+.env.*
+!.env.example
+
+# baza danych i kopie
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+data/
+backups/
+
+# zależności i wyniki budowania
+node_modules/
+frontend/dist/
+backend/web/dist/*
+!backend/web/dist/.gitkeep
+*.exe
+
+# edytory / system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
