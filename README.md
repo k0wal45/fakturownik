@@ -94,6 +94,9 @@ git push origin v1.0.0
 Powstaną tagi obrazu `ghcr.io/k0wal45/fakturownik:v1.0.0`, `:1.0` i `:latest` dla `linux/amd64` i `linux/arm64`.
 Testy Go uruchamiają się podczas budowania obrazu, więc wydanie z czerwonymi testami się nie opublikuje.
 
+Po **pierwszym** wydaniu sprawdź, czy pakiet jest publiczny: GitHub → profil → Packages → fakturownik →
+Package settings → *Change visibility* → Public. Wystarczy to zrobić raz.
+
 ---
 
 ## Wdrożenie na serwer
@@ -113,13 +116,7 @@ Na serwerze potrzebny jest tylko Docker z wtyczką Compose.
    ```bash
    chmod 600 .env
    ```
-4. **Repozytorium jest prywatne, więc obraz w GHCR też.** Zaloguj serwer do GHCR tokenem
-   (GitHub → Settings → Developer settings → Personal access tokens → *classic*, uprawnienie tylko `read:packages`):
-   ```bash
-   echo "<TOKEN>" | docker login ghcr.io -u k0wal45 --password-stdin
-   ```
-   Jeśli ustawisz pakiet jako publiczny (GitHub → Packages → fakturownik → Package settings), ten krok odpada.
-5. Start:
+4. Start (obraz jest publiczny, logowanie do `ghcr.io` nie jest potrzebne):
    ```bash
    docker compose up -d
    docker compose logs -f
@@ -221,3 +218,7 @@ Sesja: ciasteczko `HttpOnly`, `SameSite=Strict`, ważne 30 dni, w bazie przechow
 
 Migracje są w `backend/internal/db/db.go` (lista `migrations`). Każda nowa zmiana to **nowy wpis na końcu listy**;
 istniejących wpisów nie wolno edytować ani usuwać. Wersja schematu zapisywana jest w tabeli `schema_migrations`.
+
+## Licencja
+
+[MIT](LICENSE)
