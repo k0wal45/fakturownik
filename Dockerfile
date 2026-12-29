@@ -13,6 +13,8 @@ RUN npm run lint && npm test && npm run build
 FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS backend
 ARG TARGETOS TARGETARCH
 ARG VERSION=dev
+# xmllint: test porównuje nasz walidator XSD z libxml2
+RUN apk add --no-cache libxml2-utils
 WORKDIR /src/backend
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
@@ -20,7 +22,7 @@ COPY backend/ ./
 # oficjalne schematy i przykłady MF: używają ich testy
 COPY docs/ksef /src/docs/ksef
 COPY --from=frontend /src/frontend/dist ./web/dist
-RUN go test ./... \
+RUN REQUIRE_XMLLINT=1 go test ./... \
  && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o /out/fakturownik . \
  && mkdir -p /out/data
 

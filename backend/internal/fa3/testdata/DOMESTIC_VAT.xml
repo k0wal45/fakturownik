@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/" xmlns:etd="http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/01/05/eD/DefinicjeTypy/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<Naglowek>
+		<KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza>
+		<WariantFormularza>3</WariantFormularza>
+		<DataWytworzeniaFa>2026-12-31T10:15:00Z</DataWytworzeniaFa>
+		<SystemInfo>Fakturownik test</SystemInfo>
+	</Naglowek>
+	<Podmiot1>
+		<DaneIdentyfikacyjne>
+			<NIP>5265877635</NIP>
+			<Nazwa>Testowa Firma Jan Nowak</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Prosta 1/2</AdresL1>
+			<AdresL2>00-001 Warszawa</AdresL2>
+		</Adres>
+		<DaneKontaktowe>
+			<Email>biuro@example.com</Email>
+		</DaneKontaktowe>
+	</Podmiot1>
+	<Podmiot2>
+		<DaneIdentyfikacyjne>
+			<NIP>1111111111</NIP>
+			<Nazwa>Klient sp. z o.o.</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Inna 2</AdresL1>
+			<AdresL2>00-002 Kraków</AdresL2>
+		</Adres>
+		<JST>2</JST>
+		<GV>2</GV>
+	</Podmiot2>
+	<Fa>
+		<KodWaluty>PLN</KodWaluty>
+		<P_1>2026-12-31</P_1>
+		<P_1M>Warszawa</P_1M>
+		<P_2>1/12/2026</P_2>
+		<P_6>2026-12-30</P_6>
+		<P_13_1>1920.00</P_13_1>
+		<P_14_1>441.60</P_14_1>
+		<P_13_2>55.06</P_13_2>
+		<P_14_2>4.40</P_14_2>
+		<P_13_3>100.00</P_13_3>
+		<P_14_3>5.00</P_14_3>
+		<P_13_6_1>240.00</P_13_6_1>
+		<P_13_7>3.34</P_13_7>
+		<P_15>2769.40</P_15>
+		<Adnotacje>
+			<P_16>2</P_16>
+			<P_17>2</P_17>
+			<P_18>2</P_18>
+			<P_18A>2</P_18A>
+			<Zwolnienie>
+				<P_19>1</P_19>
+				<P_19A>art. 113 ust. 1 ustawy o VAT</P_19A>
+			</Zwolnienie>
+			<NoweSrodkiTransportu>
+				<P_22N>1</P_22N>
+			</NoweSrodkiTransportu>
+			<P_23>2</P_23>
+			<PMarzy>
+				<P_PMarzyN>1</P_PMarzyN>
+			</PMarzy>
+		</Adnotacje>
+		<RodzajFaktury>VAT</RodzajFaktury>
+		<FaWiersz>
+			<NrWierszaFa>1</NrWierszaFa>
+			<P_7>Pozycja &lt;23&gt; &amp; „test”</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>24</P_8B>
+			<P_9A>80</P_9A>
+			<P_11>1920.00</P_11>
+			<P_12>23</P_12>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>2</NrWierszaFa>
+			<P_7>Pozycja &lt;8&gt; &amp; „test”</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>5.5</P_8B>
+			<P_9A>10.01</P_9A>
+			<P_11>55.06</P_11>
+			<P_12>8</P_12>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>3</NrWierszaFa>
+			<P_7>Pozycja &lt;5&gt; &amp; „test”</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>1</P_8B>
+			<P_9A>99.99999999</P_9A>
+			<P_11>100.00</P_11>
+			<P_12>5</P_12>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>4</NrWierszaFa>
+			<P_7>Pozycja &lt;0 KR&gt; &amp; „test”</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>3</P_8B>
+			<P_9A>80</P_9A>
+			<P_11>240.00</P_11>
+			<P_12>0 KR</P_12>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>5</NrWierszaFa>
+			<P_7>Pozycja &lt;zw&gt; &amp; „test”</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>0.333333</P_8B>
+			<P_9A>10.01</P_9A>
+			<P_11>3.34</P_11>
+			<P_12>zw</P_12>
+		</FaWiersz>
+		<Platnosc>
+			<TerminPlatnosci>
+				<Termin>2027-01-14</Termin>
+			</TerminPlatnosci>
+			<FormaPlatnosci>6</FormaPlatnosci>
+			<RachunekBankowy>
+				<NrRB>PL61109010140000071219812874</NrRB>
+				<SWIFT>WBKPPLPP</SWIFT>
+				<NazwaBanku>Bank Testowy</NazwaBanku>
+			</RachunekBankowy>
+		</Platnosc>
+	</Fa>
+</Faktura>
