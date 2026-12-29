@@ -38,6 +38,11 @@ ol,
 fieldset {
   margin: 0;
 }
+fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
 h1 {
   font-size: 28px;
   line-height: 1.2;
@@ -390,6 +395,10 @@ button:disabled:hover {
 .readonly {
   background: var(--panel);
 }
+/* kod pocztowy z miastem przechodzi do nowego wiersza w całości */
+.unbroken {
+  display: inline-block;
+}
 
 input,
 select {
@@ -405,6 +414,7 @@ select {
   font-size: 16px; /* przy mniejszym piśmie iOS powiększa stronę po wejściu w pole */
 }
 select {
+  text-overflow: ellipsis;
   margin-left: -4px; /* przeglądarka odsuwa tekst listy od krawędzi */
 }
 input[type="checkbox"] {
@@ -789,6 +799,235 @@ tbody th a {
   gap: 16px;
 }
 
+/* ---------- formularz faktury ---------- */
+
+.invoice-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+}
+.form-main {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 28px;
+}
+.block-head :is(span, .link) {
+  align-self: center;
+  font-size: 14px;
+}
+legend {
+  padding: 0 0 8px;
+  font-weight: 600;
+}
+
+/* pozycje wyglądają jak tabela, ale każda jest osobną grupą pól */
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 1px;
+}
+.item {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 36fr) minmax(64px, 11fr) minmax(56px, 9fr) minmax(80px, 13fr) minmax(84px, 13fr)
+    minmax(100px, 18fr);
+  gap: 1px;
+}
+.item > .cell {
+  grid-column: auto;
+  gap: 0;
+  padding: 0;
+}
+.item-head span {
+  padding: 7px 10px;
+  background: var(--panel);
+  outline: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.item-head :nth-child(n + 3):not(:nth-child(5)) {
+  text-align: right;
+}
+.item > .field .cell-label,
+.item-net .cell-label {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.item > .field :is(input, select) {
+  height: 46px;
+  margin: 0;
+  padding: 0 10px;
+}
+.item > .field select {
+  padding: 0 6px;
+}
+.item [inputmode="decimal"] {
+  text-align: right;
+}
+.item > .field .cell-error {
+  padding: 0 10px 8px;
+}
+.item > .item-net {
+  padding: 0 10px;
+  text-align: right;
+  white-space: nowrap;
+}
+.item-net strong {
+  line-height: 46px;
+}
+.item-currency {
+  display: none;
+}
+.item > .item-foot {
+  grid-column: 1 / -1;
+}
+.item-foot summary {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.item-foot .small {
+  position: absolute;
+  top: 0;
+  right: 2px;
+}
+summary {
+  cursor: pointer;
+}
+summary:hover {
+  background: var(--selected);
+}
+summary:focus-visible {
+  outline-offset: -3px;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.annotations {
+  border: 1px solid var(--edge);
+}
+/* siatka wewnątrz ramki: boki i dół rysuje już ramka */
+:is(.annotations, .item-foot) .fields {
+  padding: 1px 0 0;
+}
+.annotations summary {
+  padding: 12px 14px;
+}
+.annotations h2 {
+  display: inline;
+}
+.annotations summary span {
+  font-size: 14px;
+}
+.terms {
+  display: flex;
+  gap: 6px;
+  padding-top: 6px;
+}
+.terms button {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+.terms button[aria-pressed="true"] {
+  background: var(--selected);
+}
+
+.summary {
+  flex: 1 1 304px;
+  min-width: 0;
+  position: sticky;
+  top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  border: 1px solid var(--text);
+}
+.summary-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px 18px;
+}
+.summary :is(.note, .alert) {
+  padding: 12px 18px 14px;
+  font-size: 14px;
+}
+.summary .note + .note {
+  padding-top: 0;
+}
+.summary-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  background: var(--panel);
+}
+.totals {
+  font-size: 14px;
+}
+.totals :is(th, td) {
+  height: auto;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+.totals thead th {
+  padding: 0 0 6px;
+}
+.totals th:first-child {
+  text-align: left;
+}
+.totals tbody tr:hover > * {
+  background: none;
+}
+.total {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+.total strong {
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.total-pln {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
 /* ---------- komunikaty i okna ---------- */
 
 .note,
@@ -888,6 +1127,14 @@ dialog h2 {
   }
 }
 
+/* podsumowanie nie mieści się już obok formularza (560 + 32 + 304), więc jest na jego końcu */
+@container (max-width: 895px) {
+  .summary {
+    position: static;
+    max-height: none;
+  }
+}
+
 /* 728 px to treść okna szerokiego na 760 px bez marginesów */
 @container (max-width: 728px) {
   .fields {
@@ -898,6 +1145,63 @@ dialog h2 {
   }
   .fields .half {
     grid-column: auto;
+  }
+
+  .items {
+    gap: 12px;
+  }
+  .item-head {
+    display: none;
+  }
+  .item {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .item > .cell {
+    grid-column: 1 / -1;
+  }
+  .item > .half {
+    grid-column: auto;
+  }
+  .item > .field {
+    gap: 2px;
+    padding: 9px 14px 10px;
+  }
+  .item > .field .cell-label,
+  .item-net .cell-label {
+    position: static;
+    clip-path: none;
+  }
+  .item > .field :is(input, select) {
+    height: 26px;
+    padding: 0;
+  }
+  .item > .field select {
+    margin-left: -4px;
+  }
+  .item [inputmode="decimal"] {
+    text-align: left;
+  }
+  .item > .field .cell-error {
+    padding: 0;
+  }
+  .item > .item-net {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+  }
+  .item-net strong {
+    line-height: 44px;
+  }
+  .item-currency {
+    display: inline;
+  }
+  .item-foot summary {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+  .terms button {
+    min-height: 44px;
   }
 
   /* wiersze tabeli układają się jak karty */
@@ -1012,24 +1316,6 @@ dialog h2 {
   flex-direction: column;
   gap: 0.9rem;
 }
-.summary {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.summary > p {
-  margin: 0;
-}
-.total {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-.total strong {
-  font-size: 1.6rem;
-}
 .form {
   display: flex;
   flex-direction: column;
@@ -1072,81 +1358,6 @@ dialog h2 {
 }
 .form > a.button {
   align-self: flex-start;
-}
-.checks {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-.checks label,
-label.check {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 36px;
-  color: var(--text);
-}
-fieldset {
-  border: 1px solid var(--edge);
-  margin: 0;
-  padding: 0.75rem;
-  min-width: 0;
-}
-legend {
-  padding: 0 0.3rem;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-.item-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.75rem;
-}
-.item-name {
-  grid-column: 1 / -1;
-}
-.item details {
-  margin-top: 0.75rem;
-}
-.item-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 44px;
-}
-.note-row {
-  grid-template-columns: 1fr 2fr auto;
-  align-items: end;
-  margin-bottom: 0.75rem;
-}
-summary {
-  cursor: pointer;
-  color: var(--action);
-}
-summary h2 {
-  display: inline;
-}
-.quick {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-.totals {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-.totals th,
-.totals td {
-  text-align: right;
-  padding: 0.4rem 0.25rem;
-  border-bottom: 1px solid var(--edge);
-}
-.totals th:first-child {
-  text-align: left;
-}
-p.total {
-  margin: 0;
 }
 /* szeroka tabela przewija się w swojej ramce, a nie razem ze stroną */
 .table-scroll {
