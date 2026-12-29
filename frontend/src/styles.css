@@ -121,6 +121,11 @@ a:hover {
 .small:hover {
   background: var(--selected);
 }
+.quiet,
+.quiet:hover {
+  color: var(--muted);
+  font-weight: 400;
+}
 .danger,
 .danger:hover {
   border-color: var(--error);
@@ -134,11 +139,6 @@ a:hover {
   border-color: var(--error);
   background: var(--error);
   color: #fff;
-}
-.quiet,
-.quiet:hover {
-  color: var(--muted);
-  font-weight: 400;
 }
 button:disabled,
 button:disabled:hover {
@@ -283,6 +283,15 @@ button:disabled:hover {
 .muted {
   color: var(--muted);
 }
+.hint {
+  max-width: 90ch;
+  color: var(--muted);
+  font-size: 14px;
+}
+.status {
+  color: var(--action);
+  font-weight: 600;
+}
 
 .title-row {
   display: flex;
@@ -334,6 +343,13 @@ button:disabled:hover {
 .split-body > :not(.button, button) {
   width: 100%;
 }
+/* przyciski całego formularza, pod prawą kolumną sekcji */
+.split-foot {
+  margin-left: 240px;
+}
+.title-row + .sections {
+  padding-top: 0;
+}
 
 /* ---------- siatka pól ---------- */
 
@@ -371,9 +387,6 @@ button:disabled:hover {
 }
 .span-8 {
   grid-column: span 8;
-}
-.span-10 {
-  grid-column: span 10;
 }
 .span-12 {
   grid-column: span 12;
@@ -473,6 +486,14 @@ input[type="checkbox"] {
 }
 .action button:focus-visible {
   outline-offset: -3px;
+}
+.action .primary {
+  min-height: 56px;
+  font-size: 16px;
+}
+.action .primary:focus-visible {
+  outline-color: #fff;
+  outline-offset: -6px;
 }
 /* sama rama nie tworzy komórki: ma być na stronie, zanim pojawi się w niej wynik */
 .vies-result {
@@ -621,6 +642,8 @@ thead th {
 }
 tbody :is(th, td) {
   height: 48px;
+  padding-top: 4px;
+  padding-bottom: 4px;
   border-bottom: 1px solid var(--line);
 }
 tbody th {
@@ -642,6 +665,23 @@ tbody th a {
 .currency {
   color: var(--muted);
   font-size: 13px;
+}
+.row-actions {
+  padding: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+thead .amount {
+  white-space: normal;
+}
+tfoot :is(th, td) {
+  padding-top: 12px;
+  border-top: 1px solid var(--text);
+  font-weight: 700;
+}
+/* szeroka tabela przewija się w swojej ramce, a nie razem ze stroną */
+.table-scroll {
+  overflow-x: auto;
 }
 
 /* ---------- faktury ---------- */
@@ -818,6 +858,9 @@ tbody th a {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.block > :is(table, .table-scroll) {
+  margin-top: 4px;
 }
 .block-head {
   display: flex;
@@ -1028,6 +1071,223 @@ summary:focus-visible {
   font-size: 14px;
 }
 
+/* ---------- pozostałe strony ---------- */
+
+.contractors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+}
+.contractor-list {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+.contractors thead th:first-child {
+  width: 32%;
+}
+.contractors thead th:nth-child(2) {
+  width: 21%;
+}
+.contractors tbody :is(th, td) {
+  height: 63px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  vertical-align: top;
+}
+.contractors :is(th, td):first-child {
+  padding-left: 10px;
+}
+.contractors td > span {
+  display: block;
+}
+.contractors .row-actions {
+  padding-top: 2px;
+}
+.contractors .selected > * {
+  background: var(--selected);
+}
+/* własny kontener: siatka pól dopasowuje się do szerokości panelu, a nie strony */
+.panel {
+  flex: 1 1 360px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--text);
+  background: var(--panel);
+  container-type: inline-size;
+}
+
+.costs-total strong {
+  margin-left: 8px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.costs thead th:first-child {
+  width: 13%;
+}
+.costs thead th:nth-child(2) {
+  width: 39%;
+}
+.costs thead th:nth-child(3) {
+  width: 20%;
+}
+.costs .date {
+  color: var(--muted);
+}
+.costs tbody th {
+  overflow-wrap: anywhere;
+}
+
+.equation {
+  display: flex;
+}
+.equation + .hint {
+  margin-top: -8px;
+}
+.term {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 18px 16px;
+  border: 1px solid var(--edge);
+}
+.term > :is(span, h2):first-child {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.term strong {
+  font-size: min(30px, 3.3cqi);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.result {
+  border-color: var(--action);
+  background: var(--action);
+  color: #fff;
+}
+.result .cell-note {
+  color: #dcebe4;
+}
+.operator {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  font-size: 26px;
+}
+.reports {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding-top: 8px;
+}
+.report-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px 48px;
+}
+.report-pair > :first-child {
+  flex: 1.35 1 480px;
+  min-width: 0;
+}
+.report-pair > :last-child {
+  flex: 1 1 340px;
+  min-width: 0;
+}
+.revenue {
+  min-width: 760px;
+}
+.revenue tbody :is(th, td) {
+  height: 44px;
+}
+.revenue thead th:nth-child(2) {
+  width: 30%;
+}
+.vat-ue {
+  min-width: 340px;
+}
+.cost-shares tbody :is(th, td) {
+  height: 40px;
+  font-weight: 400;
+}
+.cost-shares thead th:nth-child(2) {
+  width: 38%;
+}
+.bar {
+  display: block;
+  width: 100%;
+  height: 10px;
+  fill: var(--action);
+}
+
+h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.restore {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.restore > :is(.fields, .note) {
+  width: 100%;
+}
+.preview {
+  padding: 18px;
+  background: var(--panel);
+}
+.preview table {
+  max-width: 560px;
+}
+.preview thead td {
+  border-bottom: 1px solid var(--text);
+}
+.preview tbody :is(th, td) {
+  height: 40px;
+  font-weight: 400;
+}
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+  background: var(--panel);
+}
+.login-page .lang {
+  align-self: flex-end;
+}
+.login {
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  padding: 32px;
+  border: 1px solid var(--edge);
+  background: #fff;
+}
+.login form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 24px;
+}
+/* przycisk jest wyższy od pola, ale nie powiększa komórki */
+.login .small {
+  white-space: nowrap;
+  margin: -9px -8px;
+}
+
 /* ---------- komunikaty i okna ---------- */
 
 .note,
@@ -1125,6 +1385,15 @@ dialog h2 {
   .previews {
     margin-left: 0;
   }
+  .revenue tbody th {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .revenue a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 
 /* podsumowanie nie mieści się już obok formularza (560 + 32 + 304), więc jest na jego końcu */
@@ -1132,6 +1401,26 @@ dialog h2 {
   .summary {
     position: static;
     max-height: none;
+  }
+}
+
+/* przy oknie 1140–1280 px: miejsce na strzałkę listy zajmowałoby połowę pola jednostki */
+@container (min-width: 896px) and (max-width: 1040px) {
+  .item [list]::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+}
+
+/* panel kontrahenta nie mieści się obok listy (560 + 32 + 360), więc ją zastępuje */
+@container (max-width: 951px) {
+  .editing .contractor-list {
+    display: none;
+  }
+}
+
+@container (max-width: 779px) {
+  .split-foot {
+    margin-left: 0;
   }
 }
 
@@ -1291,93 +1580,84 @@ dialog h2 {
     font-size: inherit;
     font-weight: 600;
   }
-}
 
-/* ---------- strony czekające na przebudowę ---------- */
+  .contractors .cards tr {
+    grid-template: "name actions" auto "identifier actions" auto "address actions" 1fr / 1fr auto;
+    gap: 2px 12px;
+    padding: 12px 0;
+  }
+  .contractors tbody :is(th, td),
+  .contractors tbody th:first-child {
+    padding: 0;
+  }
+  .contractors th {
+    grid-area: name;
+  }
+  .contractors .identifier {
+    grid-area: identifier;
+    font-size: 14px;
+  }
+  .contractors .address {
+    grid-area: address;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .contractors td > span {
+    display: inline;
+  }
+  .contractors .address span:not(:last-child)::after {
+    content: ",";
+  }
+  .contractors .row-actions {
+    grid-area: actions;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .contractors .row-actions .small {
+    padding-right: 0;
+  }
 
-.card {
-  border: 1px solid var(--edge);
-  padding: 1rem;
-}
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-.narrow {
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-}
-.login {
-  width: 100%;
-  max-width: 360px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.costs {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.costs li {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 0;
-  border-top: 1px solid var(--edge);
-}
-.cost-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.cost-desc {
-  overflow-wrap: anywhere;
-}
-.cost-meta {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.cost-amount {
-  font-weight: 600;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.form > p,
-.form > h1,
-.form > h2 {
-  margin: 0;
-}
-.form > a.button {
-  align-self: flex-start;
-}
-/* szeroka tabela przewija się w swojej ramce, a nie razem ze stroną */
-.table-scroll {
-  overflow-x: auto;
-}
-.report th,
-.report td {
-  text-align: left;
-  padding: 0.5rem;
-  white-space: nowrap;
-}
-.report thead th {
-  white-space: normal;
-  vertical-align: bottom;
-}
-.report .amount {
-  text-align: right;
-}
-.report .wrap {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  min-width: 9rem;
+  .costs tr {
+    grid-template: "name name amount" "date category delete" / auto 1fr auto;
+    gap: 0 4px;
+    padding: 10px 0 4px;
+  }
+  .costs th {
+    grid-area: name;
+  }
+  .costs .amount {
+    grid-area: amount;
+  }
+  .costs .date {
+    grid-area: date;
+  }
+  .costs .date::after {
+    content: ",";
+  }
+  .costs .category {
+    grid-area: category;
+  }
+  .costs .row-actions {
+    grid-area: delete;
+  }
+  .costs :is(.date, .category) {
+    align-self: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .cards .row-actions .small:last-child {
+    padding-right: 0;
+  }
+
+  .equation {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .operator {
+    display: none;
+  }
+  .term strong {
+    font-size: 30px;
+  }
 }

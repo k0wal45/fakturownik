@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../api";
 import FileField from "../components/FileField";
+import Split from "../components/Split";
 import { useConfirm } from "../components/useConfirm";
 import { useLang, useT, type Lang } from "../i18n";
 import { formatDate } from "../lib/dates";
@@ -24,47 +25,60 @@ export default function Backup({ ksefEnv, onError }: Props) {
   const { data, reload } = useLoad(api.backups, onError);
 
   return (
-    <div className="stack narrow">
-      <h1>{t("backup.title")}</h1>
-      <section className="card form">
-        <p>{t("backup.contents")}</p>
-        <p className="note">{t("backup.private")}</p>
-        <a className="button primary" href="/api/backup/download" download>
-          {t("backup.download")}
-        </a>
-      </section>
-
-      {data && (
-        <section className="card form">
-          <h2>{t("backup.stored")}</h2>
-          <p className="muted">{data.keep > 0 ? t("backup.keep", { count: data.keep }) : t("backup.keepOff")}</p>
-          <p className="muted">{t("backup.sameDisk")}</p>
-          {data.items.length === 0 && <p>{t("backup.none")}</p>}
-          <ul className="costs">
-            {data.items.map((b) => (
-              <li key={b.name}>
-                <div className="cost-main">
-                  <span>{dateTime(b.createdAt)}</span>
-                  <span className="cost-meta">
-                    {t(`backup.${b.kind}`)}, {fileSize(b.size, lang)}
-                  </span>
-                </div>
-                <a
-                  className="button"
-                  href={`/api/backup/files/${b.name}`}
-                  aria-label={t("backup.getOne", { date: dateTime(b.createdAt) })}
-                  download
-                >
-                  {t("backup.get")}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {data && <Restore maxUpload={data.maxUpload} ksefEnv={ksefEnv} onError={onError} onRestored={reload} />}
-    </div>
+    <>
+      <div className="title-row">
+        <h1>{t("backup.title")}</h1>
+      </div>
+      <div className="sections">
+        <Split title={t("backup.downloadTitle")} text={t("backup.contents")}>
+          <a className="button primary" href="/api/backup/download" download>
+            {t("backup.download")}
+          </a>
+          <p className="note">{t("backup.private")}</p>
+        </Split>
+        {data && (
+          <Split title={t("backup.stored")} text={t("backup.sameDisk")}>
+            {data.items.length === 0 ? (
+              <p>{t("backup.none")}</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{t("backup.date")}</th>
+                    <th scope="col">{t("backup.kindAndSize")}</th>
+                    <th scope="col">
+                      <span className="visually-hidden">{t("common.actions")}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.items.map((b) => (
+                    <tr key={b.name}>
+                      <th scope="row">{dateTime(b.createdAt)}</th>
+                      <td>
+                        {t(`backup.${b.kind}`)}, {fileSize(b.size, lang)}
+                      </td>
+                      <td className="row-actions">
+                        <a
+                          className="button small"
+                          href={`/api/backup/files/${b.name}`}
+                          aria-label={t("backup.getOne", { date: dateTime(b.createdAt) })}
+                          download
+                        >
+                          {t("backup.get")}
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <p className="hint">{data.keep > 0 ? t("backup.keep", { count: data.keep }) : t("backup.keepOff")}</p>
+          </Split>
+        )}
+        {data && <Restore maxUpload={data.maxUpload} ksefEnv={ksefEnv} onError={onError} onRestored={reload} />}
+      </div>
+    </>
   );
 }
 
@@ -123,10 +137,8 @@ function Restore({ maxUpload, ksefEnv, onError, onRestored }: RestoreProps) {
   }
 
   return (
-    <section className="card form">
-      <h2>{t("backup.restore")}</h2>
-      <p className="muted">{t("backup.restoreHint")}</p>
-      <form className="form" onSubmit={check}>
+    <Split title={t("backup.restore")} text={t("backup.restoreHint")}>
+      <form className="restore" onSubmit={check}>
         <div className="fields">
           <FileField
             label={t("backup.file", { limit })}
@@ -139,9 +151,7 @@ function Restore({ maxUpload, ksefEnv, onError, onRestored }: RestoreProps) {
             }}
           />
         </div>
-        <div className="actions">
-          <button disabled={!file || busy}>{t(busy && !preview ? "backup.checking" : "backup.check")}</button>
-        </div>
+        <button disabled={!file || busy}>{t(busy && !preview ? "backup.checking" : "backup.check")}</button>
       </form>
       {saved && (
         <p className="ok" role="status">
@@ -149,39 +159,43 @@ function Restore({ maxUpload, ksefEnv, onError, onRestored }: RestoreProps) {
         </p>
       )}
       {preview && (
-        <>
-          <h2>{t("backup.preview", { date: dateTime(preview.createdAt) })}</h2>
-          <table className="totals">
+        <div className="restore preview">
+          <h3>{t("backup.preview", { date: dateTime(preview.createdAt) })}</h3>
+          <p className="hint">{t("backup.version", { version: preview.appVersion })}</p>
+          <table>
             <thead>
               <tr>
                 <td />
-                <th scope="col">{t("backup.inBackup")}</th>
-                <th scope="col">{t("backup.now")}</th>
+                <th scope="col" className="amount">
+                  {t("backup.inBackup")}
+                </th>
+                <th scope="col" className="amount">
+                  {t("backup.now")}
+                </th>
               </tr>
             </thead>
             <tbody>
               {(["invoices", "costs", "contractors"] as const).map((k) => (
                 <tr key={k}>
                   <th scope="row">{t(`backup.${k}`)}</th>
-                  <td>{preview.counts[k]}</td>
-                  <td>{preview.current[k]}</td>
+                  <td className="amount">
+                    <strong>{preview.counts[k]}</strong>
+                  </td>
+                  <td className="amount">{preview.current[k]}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="muted">{t("backup.version", { version: preview.appVersion })}</p>
           {preview.otherKsefEnv && (
             <p className="note">{t("backup.otherEnv", { backup: preview.ksefEnv, server: ksefEnv })}</p>
           )}
-          <p className="alert">{t("backup.warning")}</p>
-          <div className="actions">
-            <button className="primary" disabled={busy} onClick={() => void restore(preview)}>
-              {t(busy ? "backup.replacing" : "backup.replace")}
-            </button>
-          </div>
-        </>
+          <p className="note">{t("backup.warning")}</p>
+          <button type="button" className="danger" disabled={busy} onClick={() => void restore(preview)}>
+            {t(busy ? "backup.replacing" : "backup.replace")}
+          </button>
+        </div>
       )}
       {dialog}
-    </section>
+    </Split>
   );
 }

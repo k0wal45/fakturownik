@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, type CostList } from "../api";
+import Field from "../components/Field";
 import MonthNav from "../components/MonthNav";
 import { useConfirm } from "../components/useConfirm";
 import { useT } from "../i18n";
 import { formatDate, todayISO } from "../lib/dates";
+import { focusFirstError } from "../lib/form";
 import { formatGrosze, parseToGrosze } from "../lib/money";
 
 type Props = { onError: (e: unknown) => void; onLoaded: () => void };
@@ -56,15 +58,11 @@ export default function Costs({ onError, onLoaded }: Props) {
   }
 
   return (
-    <div className="stack narrow">
-      <h1>{t("costs.title")}</h1>
-      <section className="card summary">
+    <>
+      <div className="title-row">
+        <h1>{t("costs.title")}</h1>
         <MonthNav month={month} onChange={setMonth} />
-        <div className="total">
-          <span className="muted">{t("costs.total")}</span>
-          <strong>{data ? formatGrosze(data.total) : "—"}</strong>
-        </div>
-      </section>
+      </div>
 
       {data && (
         <CostForm
@@ -78,32 +76,60 @@ export default function Costs({ onError, onLoaded }: Props) {
         />
       )}
 
-      <section className="card">
-        <h2>{t("costs.items", { count: data?.items.length ?? 0 })}</h2>
+      <section className="block">
+        <div className="block-head">
+          <h2>{t("costs.items", { count: data?.items.length ?? 0 })}</h2>
+          <p className="costs-total">
+            {t("costs.total")} <strong>{data ? formatGrosze(data.total) : "—"}</strong>
+          </p>
+        </div>
         {data && data.items.length === 0 && <p className="muted">{t("costs.empty")}</p>}
-        <ul className="costs">
-          {data?.items.map((c) => (
-            <li key={c.id}>
-              <div className="cost-main">
-                <span className="cost-desc">{c.description}</span>
-                <span className="cost-meta">
-                  {formatDate(c.date)} · {c.category}
-                </span>
-              </div>
-              <span className="cost-amount">{formatGrosze(c.amount)}</span>
-              <button
-                className="danger"
-                onClick={() => remove(c.id, c.description)}
-                aria-label={t("costs.deleteItem", { name: c.description })}
-              >
-                {t("costs.delete")}
-              </button>
-            </li>
-          ))}
-        </ul>
+        {data && data.items.length > 0 && (
+          <table className="cards costs" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader">{t("costs.date")}</th>
+                <th role="columnheader">{t("costs.description")}</th>
+                <th role="columnheader">{t("costs.category")}</th>
+                <th role="columnheader" className="amount">
+                  {t("costs.gross")}
+                </th>
+                <th role="columnheader">
+                  <span className="visually-hidden">{t("common.actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {data.items.map((c) => (
+                <tr key={c.id} role="row">
+                  <td role="cell" className="date">
+                    {formatDate(c.date)}
+                  </td>
+                  <th role="rowheader">{c.description}</th>
+                  <td role="cell" className="category">
+                    {c.category}
+                  </td>
+                  <td role="cell" className="amount">
+                    <strong>{formatGrosze(c.amount)}</strong>
+                  </td>
+                  <td role="cell" className="row-actions">
+                    <button
+                      type="button"
+                      className="small quiet danger"
+                      onClick={() => remove(c.id, c.description)}
+                      aria-label={t("costs.deleteItem", { name: c.description })}
+                    >
+                      {t("costs.delete")}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
       {dialog}
-    </div>
+    </>
   );
 }
 
@@ -121,18 +147,21 @@ function CostForm({
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState(categories[0] ?? "");
   const [amount, setAmount] = useState("");
+  const [amountError, setAmountError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const grosze = parseToGrosze(amount);
+    setError("");
+    setAmountError("");
     if (grosze === null || grosze <= 0) {
-      setError(t("costs.badAmount"));
+      setAmountError(t("costs.badAmount"));
+      focusFirstError();
       return;
     }
     setBusy(true);
-    setError("");
     try {
       await api.createCost({ date, description: description.trim(), category, amount: grosze });
       setDescription("");
@@ -147,50 +176,56 @@ function CostForm({
   }
 
   return (
-    <form className="card form" onSubmit={submit}>
+    <form className="block" onSubmit={submit}>
       <h2>{t("costs.add")}</h2>
-      <div className="fields">
-        <label>
-          {t("costs.date")}
-          <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
-        </label>
-        <label>
-          {t("costs.amount")}
-          <input
-            inputMode="decimal"
-            placeholder="0,00"
-            required
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-          />
-        </label>
-        <label className="wide">
-          {t("costs.description")}
-          <input
-            required
-            maxLength={200}
-            placeholder={t("costs.descriptionHint")}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </label>
-        <label className="wide">
-          {t("costs.category")}
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            {categories.map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
-        </label>
-      </div>
       {error && (
         <div className="alert" role="alert">
           {error}
         </div>
       )}
-      <button className="primary" disabled={busy}>
-        {busy ? t("costs.saving") : t("costs.submit")}
-      </button>
+      <div className="fields">
+        <Field label={t("costs.date")} span={2} half>
+          {(p) => <input {...p} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />}
+        </Field>
+        <Field label={t("costs.amount")} error={amountError} span={2} half>
+          {(p) => (
+            <input
+              {...p}
+              inputMode="decimal"
+              placeholder="0,00"
+              required
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label={t("costs.description")} span={4}>
+          {(p) => (
+            <input
+              {...p}
+              required
+              maxLength={200}
+              placeholder={t("costs.descriptionHint")}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label={t("costs.category")} span={2}>
+          {(p) => (
+            <select {...p} value={category} onChange={(e) => setCategory(e.target.value)}>
+              {categories.map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <div className="cell action span-2">
+          <button className="primary" disabled={busy}>
+            {busy ? t("costs.saving") : t("costs.submit")}
+          </button>
+        </div>
+      </div>
     </form>
   );
 }

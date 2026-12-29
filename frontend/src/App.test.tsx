@@ -28,7 +28,12 @@ test("bez sesji pokazuje logowanie, a po zalogowaniu aplikację", async () => {
     }),
   );
   render(<App />);
-  await userEvent.type(await screen.findByLabelText("Hasło"), "tajne-haslo");
+  const password = await screen.findByLabelText("Hasło");
+  await userEvent.type(password, "tajne-haslo");
+  await userEvent.click(screen.getByRole("button", { name: "Pokaż hasło" }));
+  expect(password).toHaveAttribute("type", "text");
+  await userEvent.click(screen.getByRole("button", { name: "Ukryj hasło" }));
+  expect(password).toHaveAttribute("type", "password");
   await userEvent.click(screen.getByRole("button", { name: "Zaloguj" }));
   expect(await screen.findByRole("navigation", { name: "Menu" })).toBeInTheDocument();
   expect(await screen.findByText("Nie masz jeszcze faktur.")).toBeInTheDocument();
