@@ -282,6 +282,13 @@ export const pl = {
   "ksef.verify": "Sprawdź fakturę w KSeF",
   "ksef.downloadUpo": "Pobierz UPO",
   "ksef.fromKsef": "Obowiązuje plik pobrany z KSeF.",
+  "outside.title": "Od {date} faktury trzeba wystawiać w KSeF.",
+  "outside.text":
+    "Kończy się wtedy zwolnienie dla sprzedaży do 10 000 zł miesięcznie. Tryb „poza KSeF” jest dla faktur wystawionych wcześniej.",
+  "outside.exceptions":
+    "Wyjątki to między innymi faktura dla osoby prywatnej, która nie prowadzi działalności, oraz ogłoszona awaria całkowita KSeF.",
+  "outside.confirm": "Rozumiem, chcę utworzyć PDF faktury poza KSeF",
+
   "pdf.title": "PDF dla nabywcy",
   "pdf.needNumber": "PDF utworzysz po wpisaniu numeru KSeF: musi go zawierać razem z kodem QR.",
   "pdf.language": "Język",

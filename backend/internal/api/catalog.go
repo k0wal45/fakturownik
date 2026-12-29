@@ -38,8 +38,9 @@ type dictionaries struct {
 }
 
 type ksefInfo struct {
-	Env    string `json:"env"`
-	AppURL string `json:"appUrl"`
+	Env      string `json:"env"`
+	AppURL   string `json:"appUrl"`
+	OnlyFrom string `json:"onlyFrom"` // od tej daty wystawienia KSeF jest obowiązkowy
 }
 
 var pdfLanguageNames = map[string]model.Label{
@@ -67,7 +68,7 @@ func (s *Server) dictionaries(w http.ResponseWriter, _ *http.Request) error {
 	for _, lang := range pdf.Languages {
 		d.PDFLanguages = append(d.PDFLanguages, country{lang, pdfLanguageNames[lang]})
 	}
-	d.Ksef = ksefInfo{Env: s.ksef.Name, AppURL: s.ksef.AppURL}
+	d.Ksef = ksefInfo{Env: s.ksef.Name, AppURL: s.ksef.AppURL, OnlyFrom: model.KsefOnlyFrom}
 	writeJSON(w, http.StatusOK, d)
 	return nil
 }

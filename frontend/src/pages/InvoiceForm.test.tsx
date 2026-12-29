@@ -236,6 +236,19 @@ test("pod kursem widać, od której daty jest liczony", async () => {
   );
 });
 
+test("faktura poza KSeF od 2027 r. pokazuje ostrzeżenie", async () => {
+  fakeBackend({});
+  const user = userEvent.setup();
+  render(<App />);
+  const date = await screen.findByLabelText(/Data wystawienia/);
+  fireEvent.change(date, { target: { value: "2027-01-01" } });
+  expect(screen.queryByText(/faktury trzeba wystawiać w KSeF/)).not.toBeInTheDocument();
+  await user.click(screen.getByLabelText(/Faktura poza KSeF/));
+  expect(screen.getByRole("alert")).toHaveTextContent("Od 01.01.2027 faktury trzeba wystawiać w KSeF.");
+  fireEvent.change(date, { target: { value: "2026-12-31" } });
+  expect(screen.queryByText(/faktury trzeba wystawiać w KSeF/)).not.toBeInTheDocument();
+});
+
 test("zmiana typu nabywcy odznacza procedurę trójstronną", async () => {
   const calls = fakeBackend({ "POST /api/invoices": { status: 201, body: { id: 8 } } });
   const user = userEvent.setup();

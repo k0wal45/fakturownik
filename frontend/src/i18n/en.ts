@@ -285,6 +285,13 @@ export const en: Messages = {
   "ksef.verify": "Check the invoice in KSeF",
   "ksef.downloadUpo": "Download UPO",
   "ksef.fromKsef": "The file downloaded from KSeF applies.",
+  "outside.title": "From {date} invoices must be issued in KSeF.",
+  "outside.text":
+    "The exemption for sales of up to PLN 10,000 a month ends then. “Outside KSeF” is for invoices issued earlier.",
+  "outside.exceptions":
+    "Exceptions include invoices for private individuals who do not run a business and an announced total failure of KSeF.",
+  "outside.confirm": "I understand, create a PDF of an invoice outside KSeF",
+
   "pdf.title": "PDF for the buyer",
   "pdf.needNumber": "You can create the PDF after entering the KSeF number: it must include it with the QR code.",
   "pdf.language": "Language",

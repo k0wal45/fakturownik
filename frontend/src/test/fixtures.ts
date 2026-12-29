@@ -65,7 +65,7 @@ export const dict: Dictionaries = {
     { code: "pl", label: label("polski") },
     { code: "cs", label: label("czeski") },
   ],
-  ksef: { env: "test", appUrl: "https://ap-test.ksef.mf.gov.pl" },
+  ksef: { env: "test", appUrl: "https://ap-test.ksef.mf.gov.pl", onlyFrom: "2027-01-01" },
 };
 
 export const seller: Seller = {

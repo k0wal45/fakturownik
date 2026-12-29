@@ -1,18 +1,20 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import { useLang, useT } from "../i18n";
-import type { Country, InvoiceView } from "../types";
+import type { Dictionaries, InvoiceView } from "../types";
 import Field from "./Field";
+import OutsideKsefWarning from "./OutsideKsefWarning";
 
 type Props = {
   invoice: InvoiceView;
-  languages: Country[];
+  dict: Dictionaries;
   onChange: (v: InvoiceView) => void;
   onError: (e: unknown) => void;
 };
 
 /** Tworzenie i pobieranie wizualizacji PDF. */
-export default function PdfPanel({ invoice, languages, onChange, onError }: Props) {
+export default function PdfPanel({ invoice, dict, onChange, onError }: Props) {
+  const languages = dict.pdfLanguages;
   const t = useT();
   const lang = useLang();
   const [busy, setBusy] = useState(false);
@@ -21,6 +23,8 @@ export default function PdfPanel({ invoice, languages, onChange, onError }: Prop
   const [bilingual, setBilingual] = useState(false);
   const [includePolish, setIncludePolish] = useState(true);
   const [showPln, setShowPln] = useState(invoice.invoice.showPlnConversion);
+  const [confirmed, setConfirmed] = useState(false);
+  const needsKsef = invoice.outsideKsef && invoice.issueDate >= dict.ksef.onlyFrom;
 
   if (!invoice.outsideKsef && !invoice.ksefNumber) {
     return (
@@ -49,6 +53,7 @@ export default function PdfPanel({ invoice, languages, onChange, onError }: Prop
           bilingual: bilingual && language !== "pl",
           includePolish,
           showPlnConversion: foreign && showPln,
+          outsideConfirmed: needsKsef && confirmed,
         }),
       );
     } catch (err) {
@@ -98,8 +103,20 @@ export default function PdfPanel({ invoice, languages, onChange, onError }: Prop
             </label>
           )}
         </div>
+        {needsKsef && (
+          <>
+            <OutsideKsefWarning from={dict.ksef.onlyFrom} />
+            <label className="check">
+              <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+              {t("outside.confirm")}
+            </label>
+          </>
+        )}
         <div className="actions">
-          <button className={invoice.files.length > 0 ? undefined : "primary"} disabled={busy}>
+          <button
+            className={invoice.files.length > 0 ? undefined : "primary"}
+            disabled={busy || (needsKsef && !confirmed)}
+          >
             {t(busy ? "pdf.creating" : invoice.files.length > 0 ? "pdf.recreate" : "pdf.create")}
           </button>
         </div>

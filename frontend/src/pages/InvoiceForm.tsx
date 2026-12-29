@@ -4,6 +4,7 @@ import { useFieldArray, useForm, useWatch, type FieldPath } from "react-hook-for
 import { api, ApiError } from "../api";
 import BuyerFields from "../components/BuyerFields";
 import Field from "../components/Field";
+import OutsideKsefWarning from "../components/OutsideKsefWarning";
 import { translate, useLang, useT } from "../i18n";
 import { addDays, daysBetween, formatDate, MIN_DATE, todayISO } from "../lib/dates";
 import { focusFirstError } from "../lib/form";
@@ -180,6 +181,9 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onIssued
               {t("form.outsideKsef")}
             </label>
           </div>
+          {values.outsideKsef && values.issueDate >= dict.ksef.onlyFrom && (
+            <OutsideKsefWarning from={dict.ksef.onlyFrom} />
+          )}
         </section>
 
         <section className="card">

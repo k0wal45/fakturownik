@@ -70,6 +70,17 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 - W CSV numer faktury ma postać `="1/12/2026"`: zwykły zapis Excel zamienia na datę. Teksty zaczynające się
   jak formuła dostają na początku apostrof.
 
+## Faktury poza KSeF od 2027 r.
+
+- Zwolnienie z KSeF dla sprzedaży do 10 000 zł miesięcznie (art. 145m ustawy o VAT) obowiązuje do 31.12.2026
+  ([ksef.podatki.gov.pl](https://ksef.podatki.gov.pl/ponizej-10-000-zl/)). Data graniczna jest w jednym miejscu:
+  `model.KsefOnlyFrom`. Decyduje data wystawienia.
+- Aplikacja ostrzega, a nie blokuje, bo po tej dacie zostają wyjątki (art. 106ga ust. 2), np. nabywca, który nie
+  prowadzi działalności, oraz awaria całkowita. Zwykła awaria, niedostępność i tryb offline24 wyjątkami nie są:
+  taką fakturę trzeba później dosłać do KSeF.
+- PDF wymaga zaznaczenia „Rozumiem”. Sprawdza to też serwer (`409 outside_ksef_unconfirmed`). Potwierdzenie dotyczy
+  jednego utworzenia PDF i nie jest zapisywane.
+
 ## Zapis i edycja faktur
 
 - Fakturę można zmienić lub usunąć, dopóki nie ma numeru KSeF. Potem jest zablokowana: zostaje korekta.

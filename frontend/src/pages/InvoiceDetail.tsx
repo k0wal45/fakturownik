@@ -119,9 +119,7 @@ export default function InvoiceDetail({ id, dict, notices, onError }: Props) {
       {v.status !== "DRAFT" && !v.outsideKsef && (
         <KsefPanel invoice={v} ksef={dict.ksef} onChange={setData} onError={onError} />
       )}
-      {v.status !== "DRAFT" && (
-        <PdfPanel invoice={v} languages={dict.pdfLanguages} onChange={setData} onError={onError} />
-      )}
+      {v.status !== "DRAFT" && <PdfPanel invoice={v} dict={dict} onChange={setData} onError={onError} />}
     </main>
   );
 }

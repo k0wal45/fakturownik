@@ -33,6 +33,7 @@ Jeśli faktura w KSeF różni się od pliku z aplikacji, pobierz jej XML z KSeF 
 Kod QR i PDF powstaną wtedy z tego pliku.
 
 Faktura **poza KSeF** (pole wyboru w formularzu) pomija kroki 3 i 4, a PDF nie ma numeru KSeF ani kodu QR.
+Od 1.01.2027 KSeF jest obowiązkowy: przy takiej dacie wystawienia aplikacja ostrzega i przed utworzeniem PDF prosi o potwierdzenie.
 
 ### Najpierw środowisko testowe
 
@@ -322,7 +323,7 @@ Język komunikatów wybiera nagłówek `Accept-Language` (`pl`, `en`). Błędy m
 | `POST /api/invoices/{id}/ksef` | `multipart/form-data`: `ksefNumber`, opcjonalnie pliki `upo` i `xml` |
 | `DELETE /api/invoices/{id}/ksef` | cofnięcie wpisania numeru |
 | `GET /api/invoices/{id}/upo` | zapisane UPO |
-| `POST /api/invoices/{id}/pdf` | `{"languages": ["en"], "bilingual": false, "includePolish": true, "showPlnConversion": true}` |
+| `POST /api/invoices/{id}/pdf` | `{"languages": ["en"], "bilingual": false, "includePolish": true, "showPlnConversion": true, "outsideConfirmed": false}` |
 | `GET /api/invoices/{id}/pdf/{lang}` | plik, np. `en`, `pl`, `cs`, `en-pl` |
 | `POST /api/invoices/{id}/duplicate` | wersja robocza z nowym numerem i datami |
 | `GET /api/costs?month=RRRR-MM`, `POST /api/costs`, `DELETE /api/costs/{id}` | ewidencja kosztów |

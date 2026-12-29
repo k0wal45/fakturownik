@@ -135,7 +135,11 @@ export type Dictionaries = {
   countries: Country[];
   euVatPrefixes: Country[];
   pdfLanguages: Country[];
-  ksef: { env: "test" | "demo" | "prod"; appUrl: string };
+  ksef: {
+    env: "test" | "demo" | "prod";
+    appUrl: string;
+    onlyFrom: string; // od tej daty wystawienia KSeF jest obowiązkowy
+  };
 };
 
 export type Totals = {
@@ -217,6 +221,7 @@ export type PdfRequest = {
   bilingual: boolean;
   includePolish: boolean;
   showPlnConversion: boolean;
+  outsideConfirmed: boolean; // „Rozumiem” przy fakturze poza KSeF od 2027 r.
 };
 
 export type ViesResult = { valid: boolean; name: string; address: string };

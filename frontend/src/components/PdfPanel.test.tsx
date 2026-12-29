@@ -31,6 +31,27 @@ test("poza KSeF PDF powstaje od razu", async () => {
   expect(screen.queryByRole("button", { name: "Wpisz numer KSeF" })).not.toBeInTheDocument();
 });
 
+test("poza KSeF od 2027 r. PDF wymaga potwierdzenia", async () => {
+  const outside = { ...xmlView, outsideKsef: true, issueDate: "2026-12-31" };
+  fakeBackend({ "GET /api/invoices/7": outside });
+  const { unmount } = render(<App />);
+  expect(await screen.findByRole("button", { name: "Utwórz PDF" })).toBeEnabled();
+  expect(screen.queryByText(/faktury trzeba wystawiać w KSeF/)).not.toBeInTheDocument();
+  unmount();
+
+  const calls = fakeBackend({
+    "GET /api/invoices/7": { ...outside, issueDate: "2027-01-01" },
+    "POST /api/invoices/7/pdf": withFiles,
+  });
+  const user = userEvent.setup();
+  render(<App />);
+  expect(await screen.findByText("Od 01.01.2027 faktury trzeba wystawiać w KSeF.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Utwórz PDF" })).toBeDisabled();
+  await user.click(screen.getByLabelText(/^Rozumiem/));
+  await user.click(screen.getByRole("button", { name: "Utwórz PDF" }));
+  expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({ outsideConfirmed: true });
+});
+
 test("domyślnie angielski z polską wersją i przeliczeniem", async () => {
   const calls = fakeBackend({ "GET /api/invoices/7": savedView, "POST /api/invoices/7/pdf": withFiles });
   const user = userEvent.setup();
@@ -41,6 +62,7 @@ test("domyślnie angielski z polską wersją i przeliczeniem", async () => {
     bilingual: false,
     includePolish: true,
     showPlnConversion: true,
+    outsideConfirmed: false,
   });
   expect(await screen.findByRole("link", { name: "Pobierz PDF: czeski + polski" })).toHaveAttribute(
     "href",

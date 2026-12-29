@@ -108,6 +108,24 @@ func TestPDFOutsideKsef(t *testing.T) {
 	expectError(t, "brak faktury", e.do("POST", invPath(999, "/pdf"), `{"languages":["pl"]}`), 404, "not_found")
 }
 
+// Od 2027 r. PDF faktury poza KSeF wymaga potwierdzenia, także gdy ktoś ominie stronę.
+func TestPDFOutsideKsefFrom2027(t *testing.T) {
+	e := newInvoiceEnv(t)
+	inv := euInvoice()
+	inv.OutsideKsef, inv.ShowPlnConversion = true, false
+	inv.IssueDate = "2026-12-31"
+	req := pdfRequest{Languages: []string{"pl"}}
+	call[invoiceView](e, "POST", invPath(e.create(inv).ID, "/pdf"), req, 200)
+
+	inv.Number, inv.IssueDate = "1/01/2027", "2027-01-01"
+	v := e.create(inv)
+	expectError(t, "bez potwierdzenia", e.do("POST", invPath(v.ID, "/pdf"), req), 409, "outside_ksef_unconfirmed")
+	req.OutsideConfirmed = true
+	if got := call[invoiceView](e, "POST", invPath(v.ID, "/pdf"), req, 200); len(got.Files) != 1 {
+		t.Errorf("%+v", got)
+	}
+}
+
 func TestPDFRate(t *testing.T) {
 	e := newInvoiceEnv(t)
 	outside := func(number string, change func(*model.Invoice)) invoiceView {

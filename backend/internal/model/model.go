@@ -233,6 +233,15 @@ func (i Invoice) RateRequired() bool {
 	return i.Currency != "PLN" && (!i.OutsideKsef || i.HasTaxedItems())
 }
 
+// KsefOnlyFrom to pierwszy dzień wystawienia, od którego kończy się zwolnienie z KSeF dla sprzedaży
+// do 10 000 zł miesięcznie (art. 145m ustawy o VAT obowiązuje do 31.12.2026).
+// Źródło: https://ksef.podatki.gov.pl/ponizej-10-000-zl/
+const KsefOnlyFrom = "2027-01-01"
+
+// NeedsKsef mówi, że faktura oznaczona „poza KSeF” ma datę, od której KSeF jest obowiązkowy.
+// Zostają wyjątki (np. konsument), dlatego tylko ostrzegamy i prosimy o potwierdzenie.
+func (i Invoice) NeedsKsef() bool { return i.OutsideKsef && i.IssueDate >= KsefOnlyFrom }
+
 // ReverseCharge to ostateczna wartość P_18.
 func (i Invoice) ReverseCharge() bool {
 	return i.Annotations.ReverseCharge || i.HasRate(RateNpII, RateOO)

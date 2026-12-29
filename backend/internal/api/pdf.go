@@ -21,6 +21,7 @@ type pdfRequest struct {
 	Bilingual         bool     `json:"bilingual"` // drugim językiem jest polski
 	IncludePolish     bool     `json:"includePolish"`
 	ShowPlnConversion bool     `json:"showPlnConversion"`
+	OutsideConfirmed  bool     `json:"outsideConfirmed"` // „Rozumiem” przy fakturze poza KSeF od 2027 r.
 }
 
 // pdfVariant to jeden plik: język główny i opcjonalnie drugi.
@@ -79,6 +80,11 @@ func (s *Server) createPDF(w http.ResponseWriter, r *http.Request) error {
 	}
 	if v.Status == store.Draft {
 		return fail(http.StatusConflict, "draft", xmlFirst)
+	}
+	if v.Data.NeedsKsef() && !req.OutsideConfirmed {
+		return fail(http.StatusConflict, "outside_ksef_unconfirmed", msg.T(
+			"Od 1.01.2027 faktury trzeba wystawiać w KSeF. Potwierdź, że mimo to chcesz utworzyć PDF faktury poza KSeF.",
+			"From 1 January 2027 invoices must be issued in KSeF. Confirm that you still want to create a PDF for an invoice outside KSeF."))
 	}
 	opt := pdf.Options{}
 	if !v.Data.OutsideKsef {

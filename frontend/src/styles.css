@@ -387,6 +387,9 @@ a.button.primary {
   border: 1px solid #f0d999;
   color: #5c4708;
 }
+.note p {
+  margin: 0.4rem 0 0;
+}
 .alert p {
   margin: 0.2rem 0;
 }

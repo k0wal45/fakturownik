@@ -166,6 +166,23 @@ func TestDateWarnings(t *testing.T) {
 	}
 }
 
+func TestNeedsKsef(t *testing.T) {
+	for _, tt := range []struct {
+		date    string
+		outside bool
+		want    bool
+	}{
+		{"2026-12-31", true, false},
+		{"2027-01-01", true, true},
+		{"2027-01-01", false, false},
+		{"", true, false}, // wersja robocza bez daty
+	} {
+		if got := (Invoice{IssueDate: tt.date, OutsideKsef: tt.outside}).NeedsKsef(); got != tt.want {
+			t.Errorf("%+v: %v", tt, got)
+		}
+	}
+}
+
 func TestNormalize(t *testing.T) {
 	inv := validInvoice(RateNpII)
 	inv.Buyer.NrVatUE, inv.Buyer.NIP = "cz 1234 5678", "111"
