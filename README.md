@@ -7,7 +7,7 @@ w Aplikacji Podatnika KSeF.
 - 7 scenariuszy: usługi dla firmy z UE (odwrotne obciążenie), krajowa z VAT, krajowa ze zwolnieniem, usługi poza UE,
   krajowe odwrotne obciążenie, WDT, eksport towarów
 - każdy XML przechodzi walidację oficjalnego XSD Ministerstwa Finansów, zanim da się go pobrać
-- kurs NBP z dnia poprzedzającego, sprawdzanie numerów VAT w VIES
+- kurs NBP z ostatniego dnia roboczego przed wykonaniem usługi, sprawdzanie numerów VAT w VIES
 - PDF po angielsku, polsku i czesku, także dwujęzyczny z polskim
 - historia faktur, wersje robocze, „Wystaw podobną”, zapisani kontrahenci
 - ewidencja kosztów w osobnej zakładce

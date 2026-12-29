@@ -111,15 +111,43 @@ func TestReverseChargeIsForced(t *testing.T) {
 
 func TestRateReferenceDate(t *testing.T) {
 	inv := Invoice{IssueDate: "2026-12-31", SaleDateMode: Period, PeriodFrom: "2026-11-23", PeriodTo: "2026-12-28"}
-	if got := inv.RateReferenceDate(); got != "2026-12-28" {
-		t.Errorf("okres zakończony przed wystawieniem: %s", got)
+	if got := inv.RateReference(); got != (RateReference{"2026-12-28", ReferenceSale}) {
+		t.Errorf("okres zakończony przed wystawieniem: %v", got)
 	}
-	inv.PeriodTo = "2027-01-15"
-	if got := inv.RateReferenceDate(); got != "2026-12-31" {
-		t.Errorf("faktura przed wykonaniem usługi: %s", got)
+	// zmiana samej daty wystawienia nie zmienia dnia odniesienia, dopóki faktura jest po usłudze
+	for _, issued := range []string{"2026-12-28", "2027-01-05", "2027-02-20"} {
+		inv.IssueDate = issued
+		if got := inv.RateReference().Date; got != "2026-12-28" {
+			t.Errorf("wystawiona %s: %s", issued, got)
+		}
 	}
-	if got := (Invoice{IssueDate: "2026-12-31", SaleDateMode: SingleDate}).RateReferenceDate(); got != "2026-12-31" {
-		t.Errorf("bez daty sprzedaży: %s", got)
+	inv.IssueDate, inv.PeriodTo = "2026-12-31", "2027-01-15"
+	if got := inv.RateReference(); got != (RateReference{"2026-12-31", ReferenceIssue}) {
+		t.Errorf("faktura przed wykonaniem usługi: %v", got)
+	}
+	if got := (Invoice{IssueDate: "2026-12-31", SaleDateMode: SingleDate}).RateReference(); got != (RateReference{"2026-12-31", ReferenceSale}) {
+		t.Errorf("bez daty sprzedaży: %v", got)
+	}
+}
+
+func TestRateReferenceForWDT(t *testing.T) {
+	inv := Invoice{SaleDateMode: SingleDate, SaleDate: "2026-12-10", Items: []Item{{VatRate: RateWDT}}}
+	for issued, want := range map[string]RateReference{
+		"2026-12-10": {"2026-12-10", ReferenceWDT},
+		"2027-01-05": {"2027-01-05", ReferenceWDT}, // dostawa w grudniu, obowiązek w styczniu
+		"2027-01-15": {"2027-01-15", ReferenceWDT},
+		"2027-01-20": {"2027-01-15", ReferenceWDTLimit},
+		"2026-12-08": {"2026-12-08", ReferenceWDT},
+	} {
+		inv.IssueDate = issued
+		if got := inv.RateReference(); got != want {
+			t.Errorf("wystawiona %s: %v, oczekiwano %v", issued, got, want)
+		}
+	}
+	inv.IssueDate = "2027-01-05"
+	inv.Items = append(inv.Items, Item{VatRate: RateNpII})
+	if got := inv.RateReference(); got != (RateReference{"2026-12-10", ReferenceSale}) {
+		t.Errorf("WDT razem z usługą: %v", got)
 	}
 }
 

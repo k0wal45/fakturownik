@@ -209,6 +209,33 @@ test("brak kursu z NBP widać już w trakcie wypełniania", async () => {
   expect(await screen.findByLabelText("Kurs EUR w złotych")).toHaveAccessibleDescription(message);
 });
 
+test("pod kursem widać, od której daty jest liczony", async () => {
+  const rate = { rate: "4.4313", table: "252/A/NBP/2026", date: "2026-12-30", provisional: false };
+  const body = (kind: string, provisional = false) => ({
+    ...preview,
+    rate: { ...rate, provisional },
+    rateReference: { date: "2026-12-31", kind },
+  });
+  const responses = { "POST /api/invoices/preview": { body: body("SALE") } };
+  fakeBackend(responses);
+  const user = userEvent.setup();
+  render(<App />);
+  await scenario();
+  await waitFor(() =>
+    expect(screen.getByLabelText("Kurs waluty")).toHaveAccessibleDescription(
+      "Kurs 4.4313 z 30.12.2026, tabela 252/A/NBP/2026. Liczy się ostatni dzień roboczy przed datą wykonania (31.12.2026).",
+    ),
+  );
+  responses["POST /api/invoices/preview"].body = body("WDT_ISSUE", true);
+  fakeBackend(responses);
+  await user.type(screen.getByLabelText("Nazwa nabywcy"), "x");
+  await waitFor(() =>
+    expect(screen.getByLabelText("Kurs waluty")).toHaveAccessibleDescription(
+      /przed datą wystawienia \(31\.12\.2026\): przy WDT .* Kurs tymczasowy/,
+    ),
+  );
+});
+
 test("zmiana typu nabywcy odznacza procedurę trójstronną", async () => {
   const calls = fakeBackend({ "POST /api/invoices": { status: 201, body: { id: 8 } } });
   const user = userEvent.setup();

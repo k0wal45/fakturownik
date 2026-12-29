@@ -296,6 +296,59 @@ func TestDuplicate(t *testing.T) {
 	}
 }
 
+// Kurs liczy się od końca usługi; „Wystaw podobną” bierze go od nowej daty.
+func TestRateFollowsSaleDate(t *testing.T) {
+	e := newInvoiceEnv(t)
+	type preview struct {
+		Rate          *store.Rate          `json:"rate"`
+		RateReference *model.RateReference `json:"rateReference"`
+	}
+	inv := euInvoice()
+	inv.PeriodTo = "2026-11-30"
+	for _, issued := range []string{"2026-12-14", "2026-12-15"} {
+		inv.IssueDate = issued
+		p := call[preview](e, "POST", "/api/invoices/preview", inv, 200)
+		if p.Rate == nil || p.Rate.Date != "2026-11-27" || p.RateReference == nil || *p.RateReference != (model.RateReference{Date: "2026-11-30", Kind: model.ReferenceSale}) {
+			t.Fatalf("wystawiona %s: %+v", issued, p)
+		}
+	}
+	v := e.create(inv)
+	if v.Rate.Date != "2026-11-27" {
+		t.Fatalf("zapisany kurs: %+v", v.Rate)
+	}
+	draft := call[invoiceView](e, "POST", invPath(v.ID, "/duplicate"), nil, 201)
+	if p := call[preview](e, "POST", "/api/invoices/preview", draft.Invoice, 200); p.Rate == nil || p.Rate.Date != "2026-12-14" || p.RateReference.Date != "2026-12-15" {
+		t.Fatalf("podobna faktura: %+v", p)
+	}
+	inv.ExchangeRate = model.ExchangeRate{Mode: model.RateManual, Rate: "4.3"}
+	if p := call[preview](e, "POST", "/api/invoices/preview", inv, 200); p.RateReference != nil {
+		t.Fatalf("kurs ręczny nie ma dnia odniesienia: %+v", p)
+	}
+}
+
+func TestWDTRate(t *testing.T) {
+	e := newInvoiceEnv(t)
+	seller := testSeller()
+	seller.VatStatus = model.ActiveVAT
+	call[model.Seller](e, "PUT", "/api/seller", seller, 200)
+	inv := euInvoice()
+	inv.Scenario, inv.SaleDateMode, inv.SaleDate, inv.Items[0].VatRate = "WDT", model.SingleDate, "2026-11-30", model.RateWDT
+	v := e.create(inv) // wystawiona 15.12, więc kurs z 14.12, a nie sprzed dostawy
+	if v.Rate.Date != "2026-12-14" {
+		t.Fatalf("%+v", v.Rate)
+	}
+	// PDF liczy dzień odniesienia z pliku XML i musi dojść do tego samego kursu
+	e.upload(v.ID, map[string]string{"ksefNumber": testKsefNumber})
+	v = call[invoiceView](e, "POST", invPath(v.ID, "/pdf"), pdfRequest{Languages: []string{"pl"}, ShowPlnConversion: true}, 200)
+	if v.Rate == nil || v.Rate.Table != "242/A/NBP/2026" || len(v.Warnings) != 0 {
+		t.Fatalf("po utworzeniu PDF: %+v %v", v.Rate, v.Warnings)
+	}
+	inv.Number, inv.Items = "2/12/2026", append(inv.Items, model.Item{Name: "Usługa", Unit: "usł.", Quantity: "1", UnitPrice: "10", VatRate: "np II"})
+	if v := e.create(inv); !slices.ContainsFunc(v.Warnings, func(w string) bool { return strings.Contains(w, "WDT") }) {
+		t.Fatalf("brak ostrzeżenia o łączeniu WDT z usługą: %v", v.Warnings)
+	}
+}
+
 func TestSplitPaymentWarning(t *testing.T) {
 	e := newInvoiceEnv(t)
 	seller := testSeller()

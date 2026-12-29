@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/k0wal45/fakturownik/internal/model"
+	"github.com/k0wal45/fakturownik/internal/workdays"
 )
 
 // BaseURL to adres API NBP.
@@ -141,8 +142,8 @@ func (c *Client) fetch(ctx context.Context, currency, end string) (Quote, error)
 }
 
 // workingDayAhead mówi, czy między znalezioną tabelą a ostatnim możliwym dniem
-// jest dzisiejszy lub przyszły dzień od poniedziałku do piątku, czyli czy może
-// się jeszcze pojawić nowsza tabela. Święta traktujemy ostrożnie jak dni robocze.
+// jest dzisiejszy lub przyszły dzień roboczy, czyli czy może się jeszcze pojawić
+// nowsza tabela.
 func workingDayAhead(found, last, today string) bool {
 	day, err := time.Parse(time.DateOnly, max(found, today))
 	if err != nil {
@@ -152,7 +153,7 @@ func workingDayAhead(found, last, today string) bool {
 		day = day.AddDate(0, 0, 1)
 	}
 	for ; day.Format(time.DateOnly) <= last; day = day.AddDate(0, 0, 1) {
-		if wd := day.Weekday(); wd != time.Saturday && wd != time.Sunday {
+		if workdays.Working(day) {
 			return true
 		}
 	}

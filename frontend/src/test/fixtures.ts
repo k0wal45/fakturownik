@@ -92,6 +92,7 @@ export const preview: Preview = {
     netPln: "8220.48",
   },
   rate: { rate: "4.2815", table: "242/A/NBP/2026", date: "2026-12-14" },
+  rateReference: { date: "2026-12-15", kind: "SALE" },
   fields: {},
   warnings: ["Przykładowe ostrzeżenie"],
 };

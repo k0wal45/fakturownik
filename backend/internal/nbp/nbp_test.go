@@ -8,12 +8,17 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/k0wal45/fakturownik/internal/model"
 )
 
 // tabele z końca grudnia 2026: przerwa świąteczna 24–27 grudnia
 var tables = []struct{ date, no, mid string }{
 	{"2026-12-21", "247/A/NBP/2026", "4.4290"}, {"2026-12-22", "248/A/NBP/2026", "4.4316"}, {"2026-12-23", "249/A/NBP/2026", "4.4388"},
 	{"2026-12-28", "250/A/NBP/2026", "4.4261"}, {"2026-12-29", "251/A/NBP/2026", "4.4313"},
+	// dalsze tabele są zmyślone
+	{"2026-12-30", "252/A/NBP/2026", "4.4350"}, {"2026-12-31", "253/A/NBP/2026", "4.4400"}, {"2027-01-04", "1/A/NBP/2027", "4.4500"}, {"2027-01-05", "2/A/NBP/2027", "4.4600"},
+	{"2027-11-08", "215/A/NBP/2027", "4.5000"}, {"2027-11-09", "216/A/NBP/2027", "4.5100"}, {"2027-11-10", "217/A/NBP/2027", "4.5200"},
 }
 
 // fakeNBP naśladuje prawdziwe API: 400 dla zakresu w przyszłość, 404 bez danych,
@@ -71,6 +76,47 @@ func TestRateBefore(t *testing.T) {
 		if q.Date != tc.wantDate || q.Provisional != tc.provisional {
 			t.Errorf("%s: %+v, oczekiwano %s, tymczasowy=%v", tc.name, q, tc.wantDate, tc.provisional)
 		}
+	}
+}
+
+// Kurs zależy od dnia wykonania, a nie wystawienia.
+func TestRateForInvoiceDates(t *testing.T) {
+	period := func(issued, to string) model.Invoice {
+		return model.Invoice{IssueDate: issued, SaleDateMode: model.Period, PeriodTo: to, Items: []model.Item{{VatRate: model.RateNpII}}}
+	}
+	single := func(issued, sold, rate string) model.Invoice {
+		return model.Invoice{IssueDate: issued, SaleDateMode: model.SingleDate, SaleDate: sold, Items: []model.Item{{VatRate: rate}}}
+	}
+	for _, tc := range []struct {
+		name, today string
+		inv         model.Invoice
+		want        string
+		provisional bool
+	}{
+		{"usługa 31.12, faktura 5.01", "2027-01-05", single("2027-01-05", "2026-12-31", model.RateNpII), "2026-12-30", false},
+		{"ta sama usługa, faktura 4.01", "2027-01-05", single("2027-01-04", "2026-12-31", model.RateNpII), "2026-12-30", false},
+		{"okres kończący się w sobotę 2.01", "2027-01-05", period("2027-01-05", "2027-01-02"), "2026-12-31", false},
+		{"dzień przed usługą jest świętem", "2027-11-12", single("2027-11-12", "2027-11-12", model.RateNpII), "2027-11-10", false},
+		{"usługa w poniedziałek po świętach", "2026-12-29", single("2026-12-29", "2026-12-28", model.RateNpII), "2026-12-23", false},
+		{"faktura przed końcem okresu", "2026-12-29", period("2026-12-29", "2026-12-31"), "2026-12-28", false},
+		{"WDT z grudnia, faktura 5.01", "2027-01-05", single("2027-01-05", "2026-12-10", model.RateWDT), "2027-01-04", false},
+		{"faktura na przyszły dzień", "2026-12-29", single("2026-12-31", "2026-12-31", model.RateNpII), "2026-12-29", true},
+	} {
+		srv, _ := fakeNBP(t, &tc.today, &tc.today)
+		q, err := New(srv.URL, time.Now).Before(t.Context(), "EUR", tc.inv.RateReference().Date, tc.today)
+		if err != nil || q.Date != tc.want || q.Provisional != tc.provisional {
+			t.Errorf("%s: %+v %v, oczekiwano %s, tymczasowy=%v", tc.name, q, err, tc.want, tc.provisional)
+		}
+	}
+}
+
+// Przed świętem ostatnia tabela jest już ostateczna: w dzień wolny nowej nie będzie.
+func TestHolidayIsNotProvisional(t *testing.T) {
+	if workingDayAhead("2027-11-10", "2027-11-11", "2027-11-10") {
+		t.Error("11 listopada nie ma tabeli")
+	}
+	if !workingDayAhead("2027-11-10", "2027-11-12", "2027-11-11") {
+		t.Error("12 listopada tabela będzie")
 	}
 }
 

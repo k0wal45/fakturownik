@@ -589,9 +589,15 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onIssued
 function rateText(preview: Preview | undefined, t: ReturnType<typeof useT>): string | undefined {
   const r = preview?.rate;
   if (!r) return undefined;
-  return r.table
-    ? t("form.rateInfo", { rate: r.rate, table: r.table, date: formatDate(r.date ?? "") })
-    : t("form.rateInfoManual", { rate: r.rate });
+  if (!r.table) return t("form.rateInfoManual", { rate: r.rate });
+  const from = preview.rateReference;
+  return [
+    t("form.rateInfo", { rate: r.rate, table: r.table, date: formatDate(r.date ?? "") }),
+    from && t(`form.rateFrom.${from.kind}`, { date: formatDate(from.date) }),
+    r.provisional && t("form.rateProvisional"),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function TotalsTable({ preview, currency }: { preview: Preview | undefined; currency: string }) {

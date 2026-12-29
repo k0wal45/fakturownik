@@ -418,6 +418,10 @@ func (i Invoice) softWarnings() (out []msg.Text) {
 		out = append(out, msg.T("Dla jednostki JST lub członka grupy VAT KSeF wymaga dodatkowo danych Podmiot3, których ta wersja nie obsługuje.",
 			"For a local government unit or a VAT group member KSeF also requires Podmiot3 data, which this version does not support."))
 	}
+	if i.Currency != "PLN" && i.HasRate(RateWDT) && !i.onlyWDT() {
+		out = append(out, msg.T("Faktura łączy WDT z inną sprzedażą, a dla WDT kurs liczy się od innej daty. Wystaw dwie osobne faktury.",
+			"The invoice mixes an intra-Community supply of goods with other sales, and the supply uses a rate from a different date. Issue two separate invoices."))
+	}
 	if i.HasRate(RateNpI) && !i.Annotations.ReverseCharge {
 		out = append(out, msg.T("Jeśli podatek rozlicza nabywca w swoim kraju, zaznacz adnotację „odwrotne obciążenie”.",
 			"If the buyer accounts for the tax in their country, tick the “reverse charge” annotation."))

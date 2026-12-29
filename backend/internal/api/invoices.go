@@ -123,7 +123,7 @@ func (s *Server) resolveRate(ctx context.Context, inv model.Invoice, c *checked)
 	if inv.ExchangeRate.Mode == model.RateManual {
 		c.rate = &store.Rate{Rate: inv.ExchangeRate.Rate}
 	} else {
-		q, err := s.nbp.Before(ctx, inv.Currency, inv.RateReferenceDate(), s.today())
+		q, err := s.nbp.Before(ctx, inv.Currency, inv.RateReference().Date, s.today())
 		switch {
 		case errors.Is(err, nbp.ErrNoRate):
 			problem(nbpNoRate)
@@ -154,10 +154,12 @@ func (s *Server) resolveRate(ctx context.Context, inv model.Invoice, c *checked)
 }
 
 type previewResponse struct {
-	Totals   *calc.Result      `json:"totals"`
-	Rate     *store.Rate       `json:"rate"`
-	Fields   map[string]string `json:"fields"`
-	Warnings []string          `json:"warnings"`
+	Totals *calc.Result `json:"totals"`
+	Rate   *store.Rate  `json:"rate"`
+	// RateReference: od którego dnia liczony jest kurs NBP; nil, gdy kursu nie ma albo jest ręczny
+	RateReference *model.RateReference `json:"rateReference"`
+	Fields        map[string]string    `json:"fields"`
+	Warnings      []string             `json:"warnings"`
 }
 
 func texts(list []msg.Text, r *http.Request) []string {
@@ -183,9 +185,14 @@ func (s *Server) previewInvoice(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, previewResponse{
+	out := previewResponse{
 		Totals: c.totals, Rate: c.rate, Fields: c.fields.In(msg.Lang(r.Header.Get("Accept-Language"))), Warnings: texts(c.warnings, r),
-	})
+	}
+	if c.rate != nil && c.rate.Table != "" {
+		reference := inv.RateReference()
+		out.RateReference = &reference
+	}
+	writeJSON(w, http.StatusOK, out)
 	return nil
 }
 

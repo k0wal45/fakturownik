@@ -150,9 +150,13 @@ export type Totals = {
 
 export type Rate = { rate: string; table?: string; date?: string; provisional?: boolean };
 
+/** Dzień, przed którym szukamy tabeli NBP, i skąd się wziął. */
+export type RateReference = { date: string; kind: "SALE" | "ISSUE" | "WDT_ISSUE" | "WDT_LIMIT" };
+
 export type Preview = {
   totals: Totals | null;
   rate: Rate | null;
+  rateReference: RateReference | null; // null dla kursu ręcznego
   fields: Record<string, string>;
   warnings: string[];
 };

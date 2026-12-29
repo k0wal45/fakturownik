@@ -186,14 +186,10 @@ func (s *Server) findRate(ctx context.Context, v store.Invoice, doc fa3.Faktura)
 	if currency == "PLN" {
 		return nil, nil, nil
 	}
-	dates := model.Invoice{IssueDate: doc.Fa.P1, SaleDateMode: model.SingleDate, SaleDate: doc.Fa.P6}
-	if p := doc.Fa.OkresFa; p != nil {
-		dates.SaleDateMode, dates.PeriodTo = model.Period, p.Do
-	}
-	reference := dates.RateReferenceDate()
+	reference := datesOf(doc).RateReference().Date
 	// plik z KSeF mógł zmienić walutę albo daty, wtedy zapisany kurs już nie pasuje
 	saved := v.Rate
-	if saved != nil && (saved.Provisional || currency != v.Data.Currency || saved.Table != "" && reference != v.Data.RateReferenceDate()) {
+	if saved != nil && (saved.Provisional || currency != v.Data.Currency || saved.Table != "" && reference != v.Data.RateReference().Date) {
 		saved = nil
 	}
 	// kurs zapisany w fakturze jest wiążący: inny byłby niezgodny z XML
@@ -226,6 +222,18 @@ func (s *Server) findRate(ctx context.Context, v store.Invoice, doc fa3.Faktura)
 			"The applicable NBP rate has not been published yet, so the PDF has no PLN conversion. Create it again later.")}, nil
 	}
 	return &store.Rate{Rate: q.Rate, Table: q.Table, Date: q.Date}, nil, nil
+}
+
+// datesOf odczytuje z pliku XML to, od czego zależą daty podatkowe: daty i stawki pozycji.
+func datesOf(doc fa3.Faktura) model.Invoice {
+	inv := model.Invoice{IssueDate: doc.Fa.P1, SaleDateMode: model.SingleDate, SaleDate: doc.Fa.P6}
+	if p := doc.Fa.OkresFa; p != nil {
+		inv.SaleDateMode, inv.PeriodTo = model.Period, p.Do
+	}
+	for _, l := range doc.Fa.FaWiersz {
+		inv.Items = append(inv.Items, model.Item{VatRate: l.P12})
+	}
+	return inv
 }
 
 func sameNumber(a, b string) bool {

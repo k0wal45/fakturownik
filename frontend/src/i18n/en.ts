@@ -197,7 +197,7 @@ export const en: Messages = {
   "form.paid": "Paid",
   "form.paidDate": "Payment date",
   "form.rate": "Exchange rate",
-  "form.rateNBP": "NBP average from the preceding day",
+  "form.rateNBP": "NBP average (automatic)",
   "form.rateManual": "entered manually",
   "form.rateValue": "PLN per 1 {currency}",
   "form.showPln": "Show the PLN conversion on the PDF",
@@ -208,7 +208,15 @@ export const en: Messages = {
   "form.total": "Total due",
   "form.vatPln": "VAT in PLN",
   "form.netPln": "Net value in PLN",
-  "form.rateInfo": "Rate {rate}, table {table} of {date}",
+  "form.rateInfo": "Rate {rate} of {date}, table {table}.",
+  "form.rateFrom.SALE": "The last working day before the completion date ({date}) applies.",
+  "form.rateFrom.ISSUE":
+    "The last working day before the issue date ({date}) applies, which is earlier than the completion date.",
+  "form.rateFrom.WDT_ISSUE":
+    "The last working day before the issue date ({date}) applies: for intra-Community supplies it decides, not the delivery date.",
+  "form.rateFrom.WDT_LIMIT":
+    "The last working day before {date} applies: for intra-Community supplies the tax point is no later than the 15th of the month after delivery.",
+  "form.rateProvisional": "Provisional rate: the applicable table has not been published yet.",
   "form.rateInfoManual": "Rate {rate}, entered manually",
   "form.noTotals": "Amounts appear once the items are complete.",
   "form.generate": "Generate XML",

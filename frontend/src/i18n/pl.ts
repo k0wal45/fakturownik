@@ -195,7 +195,7 @@ export const pl = {
   "form.paid": "Zapłacono",
   "form.paidDate": "Data zapłaty",
   "form.rate": "Kurs waluty",
-  "form.rateNBP": "średni NBP z dnia poprzedzającego",
+  "form.rateNBP": "średni NBP (automatycznie)",
   "form.rateManual": "wpisany ręcznie",
   "form.rateValue": "Kurs {currency} w złotych",
   "form.showPln": "Pokaż przeliczenie na złote na PDF",
@@ -206,7 +206,15 @@ export const pl = {
   "form.total": "Razem do zapłaty",
   "form.vatPln": "VAT w złotych",
   "form.netPln": "Wartość netto w złotych",
-  "form.rateInfo": "Kurs {rate}, tabela {table} z {date}",
+  "form.rateInfo": "Kurs {rate} z {date}, tabela {table}.",
+  "form.rateFrom.SALE": "Liczy się ostatni dzień roboczy przed datą wykonania ({date}).",
+  "form.rateFrom.ISSUE":
+    "Liczy się ostatni dzień roboczy przed datą wystawienia ({date}), bo jest wcześniejsza niż data wykonania.",
+  "form.rateFrom.WDT_ISSUE":
+    "Liczy się ostatni dzień roboczy przed datą wystawienia ({date}): przy WDT decyduje ona, a nie data dostawy.",
+  "form.rateFrom.WDT_LIMIT":
+    "Liczy się ostatni dzień roboczy przed {date}: przy WDT obowiązek podatkowy powstaje najpóźniej 15. dnia miesiąca po dostawie.",
+  "form.rateProvisional": "Kurs tymczasowy: właściwej tabeli jeszcze nie ma.",
   "form.rateInfoManual": "Kurs {rate}, wpisany ręcznie",
   "form.noTotals": "Kwoty pojawią się po uzupełnieniu pozycji.",
   "form.generate": "Generuj XML",

@@ -2,6 +2,11 @@
 // i reguły walidacji. Backend jest źródłem prawdy: frontend tylko je powiela.
 package model
 
+import (
+	"slices"
+	"time"
+)
+
 // Status podatnika VAT sprzedawcy.
 const (
 	ActiveVAT = "ACTIVE_VAT" // czynny podatnik VAT
@@ -155,14 +160,49 @@ func (i Invoice) SaleEnd() string {
 	}
 }
 
-// RateReferenceDate to dzień, przed którym szukamy tabeli NBP: wcześniejsza
-// z dat wykonania i wystawienia (art. 31a ust. 1 i 2 ustawy o VAT).
+// Skąd pochodzi dzień odniesienia kursu.
+const (
+	ReferenceSale     = "SALE"      // wykonanie usługi lub dostawa
+	ReferenceIssue    = "ISSUE"     // faktura wystawiona przed wykonaniem
+	ReferenceWDT      = "WDT_ISSUE" // WDT: wystawienie faktury
+	ReferenceWDTLimit = "WDT_LIMIT" // WDT: 15. dzień miesiąca po dostawie, bo faktura jest późniejsza
+)
+
+// RateReference to dzień, przed którym szukamy tabeli NBP.
+type RateReference struct {
+	Date string `json:"date"`
+	Kind string `json:"kind"`
+}
+
+// RateReference wybiera dzień odniesienia według art. 31a ust. 1 i 2 ustawy o VAT: dzień
+// wykonania, a gdy faktura powstała wcześniej, dzień jej wystawienia. Dla WDT liczy się
+// obowiązek podatkowy, czyli zwykle wystawienie faktury.
 // Daty w formacie RRRR-MM-DD porównują się poprawnie jako tekst.
-func (i Invoice) RateReferenceDate() string {
-	if end := i.SaleEnd(); end != "" && end < i.IssueDate {
-		return end
+func (i Invoice) RateReference() RateReference {
+	if i.onlyWDT() {
+		if point := i.WDTTaxPoint(); point < i.IssueDate {
+			return RateReference{point, ReferenceWDTLimit}
+		}
+		return RateReference{i.IssueDate, ReferenceWDT}
 	}
-	return i.IssueDate
+	if end := i.SaleEnd(); end != "" && end <= i.IssueDate {
+		return RateReference{end, ReferenceSale}
+	}
+	return RateReference{i.IssueDate, ReferenceIssue}
+}
+
+// WDTTaxPoint to dzień powstania obowiązku podatkowego w WDT: wystawienie faktury, nie później
+// niż 15. dzień miesiąca po miesiącu dostawy (art. 20 ust. 1 ustawy o VAT).
+func (i Invoice) WDTTaxPoint() string {
+	d, err := time.Parse(time.DateOnly, i.SaleEnd())
+	if err != nil {
+		return i.IssueDate
+	}
+	return min(i.IssueDate, time.Date(d.Year(), d.Month()+1, 15, 0, 0, 0, 0, time.UTC).Format(time.DateOnly))
+}
+
+func (i Invoice) onlyWDT() bool {
+	return len(i.Items) > 0 && !slices.ContainsFunc(i.Items, func(it Item) bool { return it.VatRate != RateWDT })
 }
 
 // HasRate mówi, czy któraś pozycja ma podaną stawkę.

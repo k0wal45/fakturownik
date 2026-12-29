@@ -33,10 +33,17 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 
 ## Kurs NBP
 
-- Dzień odniesienia to wcześniejsza z dat: wykonania usługi (`P_6` albo `P_6_Do`) i wystawienia faktury (`P_1`).
-  Gdy faktura jest wystawiona przed wykonaniem usługi, art. 31a ust. 2 ustawy o VAT wskazuje dzień wystawienia.
+- Dniem odniesienia jest dzień wykonania usługi lub dostawy (`P_6` albo `P_6_Do`), a nie wystawienia faktury.
+- **Wyjątek: faktura wystawiona przed wykonaniem.** Wymaganie mówiło, żeby zawsze liczyć od daty wykonania, ale
+  art. 31a ust. 2 ustawy o VAT wskazuje wtedy dzień wystawienia. Inaczej faktury z 29.12 za okres do 31.12
+  nie dałoby się wystawić, bo tabeli z 30.12 jeszcze nie ma.
+- **Wyjątek: WDT.** Obowiązek podatkowy powstaje z chwilą wystawienia faktury, najpóźniej 15. dnia miesiąca po dostawie
+  (art. 20 ust. 1), więc od tego dnia liczony jest kurs. Faktura w walucie obcej łącząca WDT z inną sprzedażą
+  dostaje zwykły kurs i ostrzeżenie, bo w jednej fakturze zapisujemy jeden kurs.
+- Aplikacja nie obsługuje kursu EBC ani przeliczania według zasad podatku dochodowego (art. 31a ust. 2a): wtedy kurs
+  trzeba wpisać ręcznie.
 - Kurs pochodzi z ostatniej tabeli A sprzed dnia odniesienia. Jeśli właściwa tabela nie została jeszcze
-  opublikowana, kurs jest oznaczany jako tymczasowy.
+  opublikowana, kurs jest oznaczany jako tymczasowy. Dni wolne pochodzą z ustawy (Wigilia od 2025 r.).
 - Kurs trafia do XML każdej faktury w walucie obcej, więc kurs tymczasowy albo jego brak blokuje wystawienie
   (można wpisać kurs ręcznie). Wyjątkiem jest faktura poza KSeF bez polskiego VAT-u: tam kurs jest tylko informacją
   na PDF, a jego brak to ostrzeżenie.
