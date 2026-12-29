@@ -220,8 +220,16 @@ Po wystawieniu aplikacji przez reverse proxy z certyfikatem (Caddy, Traefik, Ngi
 Uwaga: limit prób logowania (5 nieudanych na 15 minut) liczony jest według adresu IP połączenia, więc za proxy
 wszyscy klienci dzielą jeden limit. Dla aplikacji jednoosobowej to akceptowalne.
 
-Przywracanie kopii wysyła na serwer plik do 200 MB, a proxy często ma niższy limit (Nginx domyślnie 1 MB).
-W Nginx ustaw `client_max_body_size 200m;`.
+W Nginx dopisz w bloku `location`:
+```nginx
+proxy_set_header Host $http_host;
+client_max_body_size 200m;
+```
+
+- `Host`: aplikacja odrzuca żądania z obcych stron, porównując adres w przeglądarce z tym nagłówkiem, a Nginx domyślnie
+  go podmienia. Bez tej linii logowanie po zwykłym HTTP kończy się błędem „Żądanie z innej strony zostało odrzucone”.
+- `client_max_body_size`: przywracanie kopii wysyła plik do 200 MB, a Nginx domyślnie przyjmuje 1 MB.
+  Inne proxy też mogą mieć niższy limit.
 
 ---
 
