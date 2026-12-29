@@ -79,6 +79,7 @@ frontend/                React + Vite
 docs/ksef/               schematy XSD i przykłady MF, używane w testach
 docs/DECISIONS.md        decyzje i odstępstwa
 docs/FRONTEND.md         strony, pola i przyciski interfejsu
+docs/ROADMAP.md          plany na kolejne wersje
 seed.example.json        wzór danych startowych
 Dockerfile               budowanie wieloetapowe z testami
 compose.yaml             uruchomienie lokalne (budowa obrazu)

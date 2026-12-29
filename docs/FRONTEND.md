@@ -12,7 +12,9 @@ Wszystkie strony, pola i przyciski aplikacji (stan na wersję 0.2.0). Nazwy są 
 6. [Kontrahenci](#6-kontrahenci)
 7. [Moja firma](#7-moja-firma)
 8. [Koszty](#8-koszty)
-9. [Czego nie ma w interfejsie](#9-czego-nie-ma-w-interfejsie)
+9. [Podsumowanie](#9-podsumowanie)
+10. [Kopia zapasowa](#10-kopia-zapasowa)
+11. [Czego nie ma w interfejsie](#11-czego-nie-ma-w-interfejsie)
 
 | Strona | Adres |
 |---|---|
@@ -23,6 +25,8 @@ Wszystkie strony, pola i przyciski aplikacji (stan na wersję 0.2.0). Nazwy są 
 | Kontrahenci | `#/contractors` |
 | Moja firma | `#/seller` |
 | Koszty | `#/costs` |
+| Podsumowanie | `#/summary` |
+| Kopia zapasowa | `#/backup` |
 
 Oznaczenia w tabelach: **tak** = pole wymagane, **—** = nieobowiązkowe, **warunkowo** = zależy od innych pól (opis obok).
 
@@ -32,7 +36,7 @@ Oznaczenia w tabelach: **tak** = pole wymagane, **—** = nieobowiązkowe, **war
 
 | Element | Działanie |
 |---|---|
-| Menu | Faktury, Kontrahenci, Moja firma, Koszty |
+| Menu | Faktury, Kontrahenci, Moja firma, Koszty, Podsumowanie, Kopia zapasowa |
 | Język interfejsu | PL albo EN; wybór jest pamiętany w przeglądarce. Dotyczy też komunikatów z serwera. Języka PDF nie zmienia |
 | Wyloguj | kończy sesję; gdy nie ma połączenia, pokazuje błąd zamiast udawać wylogowanie |
 
@@ -105,6 +109,10 @@ Przy edycji faktury z gotowym XML jest przypomnienie, żeby nie zmieniać jej, j
 | Scenariusz | lista | Usługi dla firmy z UE | ustawia wartości domyślne z tabeli poniżej |
 | Faktura poza KSeF (PDF bez numeru KSeF i kodu QR) | pole wyboru | nie | pomija wysyłkę do KSeF, PDF można utworzyć od razu |
 
+Gdy zaznaczono „Faktura poza KSeF”, a data wystawienia to 1.01.2027 lub późniejsza, pod polem jest ostrzeżenie: od tego
+dnia faktury trzeba wystawiać w KSeF, bo kończy się zwolnienie dla sprzedaży do 10 000 zł miesięcznie. Wymienia też
+wyjątki: osobę prywatną, która nie prowadzi działalności, i awarię całkowitą KSeF. Ostrzeżenie nie blokuje zapisu.
+
 | Scenariusz | Identyfikator nabywcy | Stawki (pierwsza domyślna) | Waluta | Data sprzedaży | Jednostka | Odwrotne obciążenie |
 |---|---|---|---|---|---|---|
 | Usługi dla firmy z UE (odwrotne obciążenie) | VAT UE | np II | EUR | okres | dzień | tak |
@@ -161,7 +169,7 @@ Nabywca z wystawionej faktury zapisuje się sam na liście kontrahentów (opróc
 | Okres od | data | warunkowo | pierwszy dzień miesiąca | widoczne i wymagane dla „okres” |
 | Okres do | data | warunkowo | dzisiaj | jak wyżej; nie wcześniej niż początek okresu |
 | Waluta | lista | tak | według scenariusza | PLN, EUR, USD, CZK, GBP, CHF |
-| Kurs waluty | lista | warunkowo | średni NBP z dnia poprzedzającego | widoczny dla waluty innej niż PLN; albo „wpisany ręcznie”. Pod polem widać kurs, numer i datę tabeli NBP |
+| Kurs waluty | lista | warunkowo | średni NBP (automatycznie) | widoczny dla waluty innej niż PLN; albo „wpisany ręcznie”. Pod polem widać kurs, numer i datę tabeli NBP oraz dzień, od którego kurs jest liczony |
 | Kurs (waluta) w złotych | liczba | warunkowo | puste | widoczny przy kursie ręcznym albo gdy nie udało się pobrać kursu z NBP; do 6 miejsc po przecinku |
 | Pokaż przeliczenie na złote na PDF | pole wyboru | — | tak dla waluty innej niż PLN | tabela NBP i wartość netto w złotych; sam kurs jest na PDF zawsze |
 
@@ -169,6 +177,17 @@ Zmiana daty wystawienia:
 
 - przesuwa termin płatności o tyle samo dni,
 - podpowiada numer z nowego miesiąca, o ile numeru nie zmieniono ręcznie.
+
+Kurs NBP pochodzi z ostatniego dnia roboczego (z uwzględnieniem polskich świąt) przed dniem odniesienia:
+
+| Faktura | Dzień odniesienia |
+|---|---|
+| wystawiona w dniu wykonania albo później | data wykonania, dla okresu jego ostatni dzień |
+| wystawiona przed wykonaniem | data wystawienia |
+| dostawa towarów do UE (WDT) | data wystawienia, najpóźniej 15. dzień miesiąca po dostawie |
+
+Jeśli NBP nie opublikował jeszcze właściwej tabeli, pod polem jest dopisek „Kurs tymczasowy”. Faktury, w której kurs trafia
+do XML, nie da się wtedy wystawić: trzeba poczekać na tabelę albo wpisać kurs ręcznie.
 
 ### 4.5 Dodatkowy opis
 
@@ -259,6 +278,7 @@ Sekcja zwinięta. Same pola wyboru, domyślnie wyłączone.
   - brak terminu płatności albo termin przed datą wystawienia,
   - kwota powyżej 15 000 zł z VAT bez podzielonej płatności,
   - stawka np I bez zaznaczonego odwrotnego obciążenia,
+  - WDT razem z inną sprzedażą na fakturze w obcej walucie (każda może wymagać innego kursu),
   - nabywca JST lub członek grupy VAT (KSeF wymaga wtedy danych, których aplikacja nie obsługuje),
   - znaki, których nie da się pokazać na PDF.
 
@@ -330,6 +350,7 @@ Przyciski: **Zapisz**, **Anuluj**.
 | Wersja dwujęzyczna (z polskim) | pole wyboru | nie | widoczne dla języka innego niż polski |
 | Dołącz wersję polską | pole wyboru | tak | widoczne dla języka innego niż polski; tworzy drugi plik |
 | Pokaż przeliczenie na złote | pole wyboru | jak w formularzu faktury | widoczne dla waluty innej niż PLN |
+| Rozumiem, chcę utworzyć PDF faktury poza KSeF | pole wyboru | nie | widoczne razem z ostrzeżeniem przy fakturze poza KSeF z datą wystawienia od 1.01.2027; bez zaznaczenia nie da się utworzyć PDF |
 
 | Przycisk | Działanie |
 |---|---|
@@ -412,11 +433,92 @@ Przycisk **Dodaj**. Jeśli data jest z innego miesiąca, strona przełącza się
 
 ---
 
-## 9. Czego nie ma w interfejsie
+## 9. Podsumowanie
+
+Przychód, dane do VAT-UE, koszty i dochód z jednego miesiąca. Strona niczego nie zmienia w fakturach.
+
+| Element | Działanie |
+|---|---|
+| Miesiąc | strzałki ‹ › albo wybór z kalendarza, jak w Kosztach; domyślnie bieżący |
+| Pobierz CSV | cała strona w pliku dla Excela (UTF-8, średnik, przecinek dziesiętny), w języku interfejsu |
+
+**Zasada:** faktura należy do miesiąca, w którym wykonano usługę lub dostawę (dla okresu liczy się jego ostatni dzień),
+a nie do miesiąca wystawienia. Bez osobnej daty wykonania liczy się data wystawienia. Wersje robocze są pomijane.
+
+### Przychód
+
+Tabela: numer (link do faktury), nabywca, data wykonania, netto w walucie faktury, kurs zapisany w fakturze i netto
+w złotych. Pod nią jest **Suma netto**. Faktura bez zapisanego kursu ma dopisek „brak kursu” i nie wchodzi do sumy,
+a strona informuje, że suma jest niepełna. Dotyczy to faktur poza KSeF oraz pliku z KSeF z różnymi kursami w pozycjach.
+
+### VAT-UE (informacja podsumowująca)
+
+Tylko stawki np II (usługi) i 0% WDT (dostawa towarów), zsumowane dla każdego nabywcy.
+
+| Kolumna | Zawartość |
+|---|---|
+| Kod kraju, Numer VAT | numer VAT UE nabywcy podzielony tak jak w formularzu VAT-UE |
+| Rodzaj | usługi albo dostawa towarów; transakcja trójstronna ma osobny wiersz |
+| Netto, pełne złote | suma zaokrąglona do złotówki |
+| Kopiuj | kopiuje kod kraju, numer i kwotę, rozdzielone tabulatorami |
+
+- Usługi są w miesiącu wykonania, a WDT w miesiącu wystawienia faktury, najpóźniej 15. dnia miesiąca po dostawie.
+  Dlatego WDT może być tu w innym miesiącu niż w przychodzie.
+- **Termin złożenia** to 25. dzień następnego miesiąca, a gdy wypada w dzień wolny, najbliższy dzień roboczy.
+  Na przykład za listopad 2026 jest to 28.12.2026.
+
+### Koszty i dochód
+
+- **Koszty:** sumy brutto według kategorii i razem.
+- **Dochód:** przychód netto minus koszty brutto, z podpisem „Dochód orientacyjny – bez korekt i składek ZUS”.
+  Czynny podatnik VAT widzi też uwagę, że przy odliczaniu VAT od zakupów dochód jest wyższy.
+
+---
+
+## 10. Kopia zapasowa
+
+### Pobieranie
+
+**Pobierz kopię zapasową** tworzy plik `fakturownik-backup-RRRR-MM-DD-HHMM.zip` z całą bazą oraz osobnymi plikami XML,
+UPO i PDF. Plik nie jest zaszyfrowany i zawiera dane kontrahentów. Nie ma w nim hasła do aplikacji ani pliku `.env`.
+
+### Kopie na serwerze
+
+Lista od najnowszej: data, rodzaj, rozmiar i przycisk **Pobierz**.
+
+| Rodzaj | Kiedy powstaje |
+|---|---|
+| dzienna | sama, raz dziennie |
+| sprzed przywrócenia | przed każdym przywracaniem, z danymi, które zostaną zastąpione |
+
+Z każdego rodzaju zostaje 14 najnowszych; liczbę ustawia się na serwerze (`BACKUP_KEEP`). Kopie leżą na tym samym dysku
+co baza, więc co jakiś czas trzeba pobrać kopię na swój komputer.
+
+### Przywróć z kopii
+
+| Krok | Działanie |
+|---|---|
+| Plik kopii | wybór pliku ZIP pobranego z aplikacji, do 200 MB |
+| Sprawdź plik | sprawdza sumy kontrolne i wersję. Pokazuje datę kopii, wersję aplikacji oraz liczbę faktur, kosztów i kontrahentów w kopii i teraz w aplikacji. Danych nie zmienia |
+| Zastąp obecne dane | po potwierdzeniu zastępuje **wszystkie** dane danymi z kopii; wcześniej serwer zapisuje kopię obecnych |
+
+- Sprawdzony plik czeka na potwierdzenie 15 minut. Potem trzeba go sprawdzić ponownie.
+- Kopię ze starszej wersji aplikacji można przywrócić. Kopia z nowszej jest odrzucana z prośbą o aktualizację.
+- Uszkodzony plik, brakujący plik w środku albo zła suma kontrolna dają komunikat pod polem, a dane się nie zmieniają.
+- Gdy kopia pochodzi z innego środowiska KSeF niż serwer, jest ostrzeżenie o kodach QR i linkach.
+- Po przywróceniu nadal jesteś zalogowany.
+
+---
+
+## 11. Czego nie ma w interfejsie
 
 - faktur korygujących, zaliczkowych, rozliczeniowych i uproszczonych,
 - wysyłki do KSeF z aplikacji: plik XML wysyłasz sam w Aplikacji Podatnika,
 - wysyłania faktur e-mailem,
 - rabatów, procedury marży, załączników i dodatkowych podmiotów (np. odbiorcy innego niż nabywca),
 - wielu użytkowników i wielu firm,
-- eksportu listy faktur i kosztów, raportów oraz zmiany hasła.
+- edycji zapisanego kosztu, numeru dokumentu i sprzedawcy przy koszcie,
+- eksportu list faktur i kosztów (jest tylko CSV z podsumowania miesiąca),
+- zmiany hasła.
+
+Plany na kolejne wersje: [ROADMAP.md](ROADMAP.md).
