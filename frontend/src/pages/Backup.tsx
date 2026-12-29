@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../api";
-import Field from "../components/Field";
+import FileField from "../components/FileField";
+import { useConfirm } from "../components/useConfirm";
 import { useLang, useT, type Lang } from "../i18n";
 import { formatDate } from "../lib/dates";
 import { useLoad } from "../lib/useLoad";
@@ -23,7 +24,7 @@ export default function Backup({ ksefEnv, onError }: Props) {
   const { data, reload } = useLoad(api.backups, onError);
 
   return (
-    <main className="stack narrow">
+    <div className="stack narrow">
       <h1>{t("backup.title")}</h1>
       <section className="card form">
         <p>{t("backup.contents")}</p>
@@ -63,7 +64,7 @@ export default function Backup({ ksefEnv, onError }: Props) {
       )}
 
       {data && <Restore maxUpload={data.maxUpload} ksefEnv={ksefEnv} onError={onError} onRestored={reload} />}
-    </main>
+    </div>
   );
 }
 
@@ -77,6 +78,7 @@ function Restore({ maxUpload, ksefEnv, onError, onRestored }: RestoreProps) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
+  const { ask, dialog } = useConfirm();
   const limit = fileSize(maxUpload, lang);
 
   /** Błędy samego pliku pokazujemy przy polu, a pozostałe na górze strony. */
@@ -105,8 +107,13 @@ function Restore({ maxUpload, ksefEnv, onError, onRestored }: RestoreProps) {
     void run(async () => setPreview(await api.inspectBackup(file)));
   }
 
-  function restore(p: BackupPreview) {
-    if (!confirm(t("backup.confirm", { date: dateTime(p.createdAt) }))) return;
+  async function restore(p: BackupPreview) {
+    const confirmed = await ask({
+      title: t("backup.confirmTitle"),
+      text: t("backup.confirmText", { date: dateTime(p.createdAt) }),
+      action: t("backup.confirmAction"),
+    });
+    if (!confirmed) return;
     void run(async () => {
       const done = await api.restoreBackup(p.token);
       setPreview(undefined);
@@ -120,20 +127,18 @@ function Restore({ maxUpload, ksefEnv, onError, onRestored }: RestoreProps) {
       <h2>{t("backup.restore")}</h2>
       <p className="muted">{t("backup.restoreHint")}</p>
       <form className="form" onSubmit={check}>
-        <Field label={t("backup.file", { limit })} error={error}>
-          {(p) => (
-            <input
-              {...p}
-              type="file"
-              accept=".zip,application/zip"
-              onChange={(e) => {
-                setFile(e.target.files?.[0]);
-                setPreview(undefined);
-                setError("");
-              }}
-            />
-          )}
-        </Field>
+        <div className="fields">
+          <FileField
+            label={t("backup.file", { limit })}
+            error={error}
+            accept=".zip,application/zip"
+            onChange={(e) => {
+              setFile(e.target.files?.[0]);
+              setPreview(undefined);
+              setError("");
+            }}
+          />
+        </div>
         <div className="actions">
           <button disabled={!file || busy}>{t(busy && !preview ? "backup.checking" : "backup.check")}</button>
         </div>
@@ -170,12 +175,13 @@ function Restore({ maxUpload, ksefEnv, onError, onRestored }: RestoreProps) {
           )}
           <p className="alert">{t("backup.warning")}</p>
           <div className="actions">
-            <button className="primary" disabled={busy} onClick={() => restore(preview)}>
+            <button className="primary" disabled={busy} onClick={() => void restore(preview)}>
               {t(busy ? "backup.replacing" : "backup.replace")}
             </button>
           </div>
         </>
       )}
+      {dialog}
     </section>
   );
 }

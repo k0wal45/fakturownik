@@ -55,11 +55,11 @@ function SellerForm({ initial, dict, onError }: Props & { initial: Seller }) {
   }
 
   return (
-    <main className="narrow">
+    <div className="narrow">
       <form className="card form" onSubmit={submit} noValidate>
         <h1>{t("seller.title")}</h1>
         <p className="muted">{t("seller.hint")}</p>
-        <div className="grid">
+        <div className="fields">
           <Field label={t("seller.nip")} error={errors.nip}>
             {(p) => <input {...p} inputMode="numeric" {...text("nip")} />}
           </Field>
@@ -78,7 +78,7 @@ function SellerForm({ initial, dict, onError }: Props & { initial: Seller }) {
               </select>
             )}
           </Field>
-          <Field label={t("seller.name")} error={errors.name} wide>
+          <Field label={t("seller.name")} error={errors.name}>
             {(p) => <input {...p} {...text("name")} />}
           </Field>
           <Field label={t("party.address1")} error={errors.addressL1} hint={t("party.address1Hint")}>
@@ -87,7 +87,7 @@ function SellerForm({ initial, dict, onError }: Props & { initial: Seller }) {
           <Field label={t("party.address2")} error={errors.addressL2} hint={t("party.address2Hint")}>
             {(p) => <input {...p} {...text("addressL2")} />}
           </Field>
-          <Field label={t("party.country")} error={errors.countryCode} wide>
+          <Field label={t("party.country")} error={errors.countryCode}>
             {(p) => <CountrySelect {...p} countries={dict.countries} {...text("countryCode")} />}
           </Field>
           <Field label={t("party.email")} error={errors.email} hint={t("common.optional")}>
@@ -98,8 +98,8 @@ function SellerForm({ initial, dict, onError }: Props & { initial: Seller }) {
           </Field>
         </div>
         <h2>{t("seller.bank")}</h2>
-        <div className="grid">
-          <Field label={t("party.iban")} error={errors.iban} wide>
+        <div className="fields">
+          <Field label={t("party.iban")} error={errors.iban}>
             {(p) => <input {...p} {...text("iban")} />}
           </Field>
           <Field label={t("party.swift")} error={errors.swift}>
@@ -116,6 +116,6 @@ function SellerForm({ initial, dict, onError }: Props & { initial: Seller }) {
           {state === "saved" && t("common.saved")}
         </p>
       </form>
-    </main>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import App from "../App";
 import { fakeBackend } from "../test/fixtures";
 import type { BackupList, BackupPreview } from "../types";
@@ -53,7 +53,6 @@ test("przywracanie: sprawdzenie, podgląd, potwierdzenie", async () => {
     "POST /api/backup/restore": { saved: "fakturownik-przed-przywroceniem-2026-12-29-200000.zip" },
   });
   const posts = () => calls.filter((c) => c.method === "POST").map((c) => c.url);
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   const user = userEvent.setup();
   render(<App />);
   const check = await screen.findByRole("button", { name: "Sprawdź plik" });
@@ -68,11 +67,13 @@ test("przywracanie: sprawdzenie, podgląd, potwierdzenie", async () => {
 
   const replace = screen.getByRole("button", { name: "Zastąp obecne dane" });
   await user.click(replace);
-  expect(confirm).toHaveBeenCalledWith("Zastąpić wszystkie obecne dane danymi z kopii z 20.12.2026 10:30?");
+  const dialog = screen.getByRole("dialog", { name: "Zastąpić wszystkie dane?" });
+  expect(dialog).toHaveAccessibleDescription(/zostaną zastąpione danymi z kopii z 20\.12\.2026 10:30\./);
+  await user.click(within(dialog).getByRole("button", { name: "Anuluj" }));
   expect(posts()).toEqual(["/api/backup/inspect"]);
 
-  confirm.mockReturnValue(true);
   await user.click(replace);
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Zastąp dane" }));
   expect(await screen.findByText(/Dane zostały przywrócone/)).toHaveTextContent("przed-przywroceniem-2026-12-29");
   expect(calls.find((c) => c.url === "/api/backup/restore")!.body).toEqual({ token: "TOKEN" });
   expect(replace).not.toBeInTheDocument();

@@ -159,7 +159,7 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onIssued
     (values.exchangeRate.mode === "NBP" ? preview?.fields["exchangeRate.rate"] : undefined);
 
   return (
-    <main className="stack">
+    <div className="stack">
       <h1>{id ? t("form.editTitle", { number: existing?.number || t("invoices.noNumber") }) : t("form.newTitle")}</h1>
       {existing?.status === "XML_GENERATED" && !existing.outsideKsef && <p className="note">{t("form.resent")}</p>}
       <form className="stack" onSubmit={submit} noValidate>
@@ -232,7 +232,7 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onIssued
 
         <section className="card form">
           <h2>{t("form.details")}</h2>
-          <div className="grid">
+          <div className="fields">
             <Field label={t("form.number")} error={numberError}>
               {(p) => <input {...p} {...register("number")} />}
             </Field>
@@ -275,7 +275,7 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onIssued
                 {(p) => <input {...p} type="date" {...register("saleDate")} />}
               </Field>
             ) : (
-              <div className="grid period">
+              <div className="fields period">
                 <Field label={t("form.periodFrom")} error={errors.periodFrom?.message}>
                   {(p) => <input {...p} type="date" {...register("periodFrom")} />}
                 </Field>
@@ -335,7 +335,7 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onIssued
           <fieldset className="notes">
             <legend>{t("form.notes")}</legend>
             {notes.fields.map((n, i) => (
-              <div className="grid note-row" key={n.id}>
+              <div className="note-row" key={n.id}>
                 <Field label={t("form.noteKey")} error={errors.notes?.[i]?.key?.message}>
                   {(p) => <input {...p} placeholder={t("form.noteKeyHint")} {...register(`notes.${i}.key`)} />}
                 </Field>
@@ -440,7 +440,7 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onIssued
             </label>
           </div>
           {usesRate("zw") && (
-            <fieldset className="grid">
+            <fieldset className="fields">
               <legend>{t("form.exemption")}</legend>
               <datalist id="exemptions">
                 {dict.exemptionBases.map((b) => (
@@ -506,7 +506,7 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onIssued
 
         <section className="card form">
           <h2>{t("form.payment")}</h2>
-          <div className="grid">
+          <div className="fields">
             <div>
               <Field label={t("form.dueDate")} error={errors.payment?.dueDate?.message}>
                 {(p) => <input {...p} type="date" {...register("payment.dueDate")} />}
@@ -536,7 +536,7 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onIssued
                 </select>
               )}
             </Field>
-            <Field label={t("party.iban")} error={errors.payment?.iban?.message} wide>
+            <Field label={t("party.iban")} error={errors.payment?.iban?.message}>
               {(p) => <input {...p} {...register("payment.iban")} />}
             </Field>
             <Field label={t("party.swift")} error={errors.payment?.swift?.message}>
@@ -586,7 +586,7 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onIssued
           </div>
         </section>
       </form>
-    </main>
+    </div>
   );
 }
 

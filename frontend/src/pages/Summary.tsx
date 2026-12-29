@@ -22,7 +22,7 @@ export default function Summary({ onError, onLoaded }: Props) {
   const { data } = useLoad(load, onError);
 
   return (
-    <main className="stack">
+    <div className="stack">
       <div className="title-row">
         <h1>{t("summary.title")}</h1>
         <a className="button" href={`/api/summary/csv?${new URLSearchParams({ month, lang })}`} download>
@@ -34,7 +34,7 @@ export default function Summary({ onError, onLoaded }: Props) {
         <p className="muted">{t("summary.rule")}</p>
       </section>
       {data?.month === month ? <Report data={data} /> : <p className="muted">{t("app.loading")}</p>}
-    </main>
+    </div>
   );
 }
 

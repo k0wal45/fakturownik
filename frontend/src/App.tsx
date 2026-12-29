@@ -13,14 +13,15 @@ import SellerPage from "./pages/Seller";
 import Summary from "./pages/Summary";
 import type { Dictionaries, InvoiceView } from "./types";
 
-const NAV: { path: string; label: MessageKey }[] = [
+const NAV: { path: string; label: MessageKey; apart?: boolean }[] = [
   { path: "invoices", label: "nav.invoices" },
-  { path: "contractors", label: "nav.contractors" },
-  { path: "seller", label: "nav.seller" },
   { path: "costs", label: "nav.costs" },
   { path: "summary", label: "nav.summary" },
+  { path: "contractors", label: "nav.contractors" },
+  { path: "seller", label: "nav.seller", apart: true },
   { path: "backup", label: "nav.backup" },
 ];
+const LANGS: Lang[] = ["pl", "en"];
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(initialLang);
@@ -31,6 +32,8 @@ export default function App() {
   const route = useRoute();
   const [section = NAV[0].path, ...rest] = route;
   const place = route.join("/");
+  const [menu, setMenu] = useState({ open: false, place });
+  if (menu.place !== place) setMenu({ open: false, place }); // przejście na inną stronę zamyka menu
   const t = useMemo(() => translate.bind(null, lang), [lang]);
 
   useEffect(() => {
@@ -69,15 +72,13 @@ export default function App() {
   }
 
   const languageSwitch = (
-    <select
-      className="lang"
-      aria-label={t("app.language")}
-      value={lang}
-      onChange={(e) => setLang(e.target.value === "en" ? "en" : "pl")}
-    >
-      <option value="pl">PL</option>
-      <option value="en">EN</option>
-    </select>
+    <div className="lang" role="group" aria-label={t("app.language")}>
+      {LANGS.map((l) => (
+        <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)}>
+          {l.toUpperCase()}
+        </button>
+      ))}
+    </div>
   );
 
   // błąd pokazujemy tylko na stronie, na której wystąpił
@@ -88,33 +89,57 @@ export default function App() {
       {!authed || !dict ? (
         <Login onSuccess={() => setAuthed(true)} languageSwitch={languageSwitch} />
       ) : (
-        <div className="page">
-          <header className="topbar">
-            <nav aria-label={t("app.menu")}>
-              {NAV.map((n) => (
-                <a key={n.path} href={`#/${n.path}`} aria-current={section === n.path ? "page" : undefined}>
-                  {t(n.label)}
-                </a>
-              ))}
-            </nav>
-            <div className="topbar-side">
-              {languageSwitch}
-              <button className="link" onClick={logout}>
-                {t("app.logout")}
+        <div className="shell">
+          <header className="menu">
+            <div className="menu-bar">
+              <a className="logo" href="#/invoices">
+                Fakturownik
+              </a>
+              <button
+                type="button"
+                className="menu-toggle"
+                aria-expanded={menu.open}
+                aria-controls="menu-links"
+                onClick={() => setMenu({ open: !menu.open, place })}
+              >
+                {t("app.menu")}
               </button>
             </div>
-          </header>
-          {errorText && (
-            <div className="alert" role="alert">
-              {errorText}
+            <div id="menu-links" className={menu.open ? "menu-links open" : "menu-links"}>
+              <nav aria-label={t("app.menu")}>
+                {NAV.map((n) => (
+                  <a
+                    key={n.path}
+                    className={n.apart ? "apart" : undefined}
+                    href={`#/${n.path}`}
+                    aria-current={section === n.path ? "page" : undefined}
+                    onClick={() => setMenu({ open: false, place })}
+                  >
+                    {t(n.label)}
+                  </a>
+                ))}
+              </nav>
+              <div className="menu-foot">
+                {languageSwitch}
+                <button type="button" className="logout" onClick={logout}>
+                  {t("app.logout")}
+                </button>
+              </div>
             </div>
-          )}
-          {section === "invoices" && <InvoicePages rest={rest} dict={dict} onError={onError} />}
-          {section === "contractors" && <Contractors dict={dict} onError={onError} />}
-          {section === "seller" && <SellerPage dict={dict} onError={onError} />}
-          {section === "summary" && <Summary onError={onError} onLoaded={clearError} />}
-          {section === "backup" && <Backup ksefEnv={dict.ksef.env} onError={onError} />}
-          {section === "costs" && <Costs onError={onError} onLoaded={clearError} />}
+          </header>
+          <main className="content">
+            {errorText && (
+              <div className="alert" role="alert">
+                {errorText}
+              </div>
+            )}
+            {section === "invoices" && <InvoicePages rest={rest} dict={dict} onError={onError} />}
+            {section === "costs" && <Costs onError={onError} onLoaded={clearError} />}
+            {section === "summary" && <Summary onError={onError} onLoaded={clearError} />}
+            {section === "contractors" && <Contractors dict={dict} onError={onError} />}
+            {section === "seller" && <SellerPage dict={dict} onError={onError} />}
+            {section === "backup" && <Backup ksefEnv={dict.ksef.env} onError={onError} />}
+          </main>
         </div>
       )}
     </LangContext>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../api";
 import BuyerFields from "../components/BuyerFields";
+import { useConfirm } from "../components/useConfirm";
 import { useT } from "../i18n";
 import { firstErrors, focusFirstError } from "../lib/form";
 import { emptyBuyer } from "../lib/invoice";
@@ -27,9 +28,15 @@ export default function Contractors({ dict, onError }: Props) {
   const t = useT();
   const { data: list, reload } = useLoad(api.contractors, onError);
   const [edited, setEdited] = useState<Contractor | "new" | null>(null);
+  const { ask, dialog } = useConfirm();
 
   async function remove(c: Contractor) {
-    if (!confirm(t("contractors.deleteConfirm", { name: c.name }))) return;
+    const confirmed = await ask({
+      title: t("contractors.deleteTitle"),
+      text: t("contractors.deleteText", { name: c.name }),
+      action: t("contractors.deleteAction"),
+    });
+    if (!confirmed) return;
     try {
       await api.deleteContractor(c.id);
       reload();
@@ -51,7 +58,7 @@ export default function Contractors({ dict, onError }: Props) {
       />
     );
   return (
-    <main className="stack narrow">
+    <div className="stack narrow">
       <div className="title-row">
         <h1>{t("contractors.title")}</h1>
         <button onClick={() => setEdited("new")}>{t("contractors.add")}</button>
@@ -75,7 +82,8 @@ export default function Contractors({ dict, onError }: Props) {
           ))}
         </ul>
       </section>
-    </main>
+      {dialog}
+    </div>
   );
 }
 
@@ -120,7 +128,7 @@ function ContractorForm({
   }
 
   return (
-    <main className="narrow">
+    <div className="narrow">
       <form className="card form" onSubmit={submit} noValidate>
         <h1>{t(contractor ? "contractors.editTitle" : "contractors.add")}</h1>
         <BuyerFields
@@ -143,6 +151,6 @@ function ContractorForm({
           </button>
         </div>
       </form>
-    </main>
+    </div>
   );
 }

@@ -1,19 +1,21 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api, ApiError } from "../api";
 import { useT } from "../i18n";
 import { BUYER_ID_TYPES, type Buyer, type BuyerIdType, type Dictionaries, type ViesResult } from "../types";
 import { countryOf, withIdType } from "../lib/invoice";
 import CountrySelect from "./CountrySelect";
-import Field from "./Field";
+import Field, { Check } from "./Field";
 
 type Props = {
   value: Buyer;
   errors: Partial<Record<keyof Buyer, string>>;
   dict: Dictionaries;
   onChange: (patch: Partial<Buyer>) => void;
+  /** Komórka na początku siatki, szeroka na pół wiersza. */
+  first?: ReactNode;
 };
 
-export default function BuyerFields({ value, errors, dict, onChange }: Props) {
+export default function BuyerFields({ value, errors, dict, onChange, first }: Props) {
   const t = useT();
   const text = (field: "nip" | "nrVatUE" | "nrId" | "name" | "addressL1" | "addressL2" | "email" | "phone") => ({
     value: value[field],
@@ -21,8 +23,9 @@ export default function BuyerFields({ value, errors, dict, onChange }: Props) {
   });
 
   return (
-    <div className="grid">
-      <Field label={t("buyer.idType")} error={errors.idType} wide>
+    <div className="fields">
+      {first}
+      <Field label={t("buyer.idType")} error={errors.idType} span={first ? 6 : 12}>
         {(p) => (
           <select
             {...p}
@@ -39,13 +42,13 @@ export default function BuyerFields({ value, errors, dict, onChange }: Props) {
       </Field>
 
       {value.idType === "PL_NIP" && (
-        <Field label={t("buyer.nip")} error={errors.nip} wide>
+        <Field label={t("buyer.nip")} error={errors.nip} span={4}>
           {(p) => <input {...p} inputMode="numeric" {...text("nip")} />}
         </Field>
       )}
       {value.idType === "EU_VAT" && (
         <>
-          <Field label={t("buyer.kodUE")} error={errors.kodUE}>
+          <Field label={t("buyer.kodUE")} error={errors.kodUE} span={3} half>
             {(p) => (
               <CountrySelect
                 {...p}
@@ -59,7 +62,7 @@ export default function BuyerFields({ value, errors, dict, onChange }: Props) {
               />
             )}
           </Field>
-          <Field label={t("buyer.nrVatUE")} error={errors.nrVatUE}>
+          <Field label={t("buyer.nrVatUE")} error={errors.nrVatUE} span={5} half>
             {(p) => <input {...p} {...text("nrVatUE")} />}
           </Field>
           <Vies key={value.kodUE + value.nrVatUE} buyer={value} onUse={onChange} />
@@ -67,7 +70,7 @@ export default function BuyerFields({ value, errors, dict, onChange }: Props) {
       )}
       {value.idType === "OTHER_ID" && (
         <>
-          <Field label={t("buyer.idCountry")} error={errors.idCountry} hint={t("common.optional")}>
+          <Field label={t("buyer.idCountry")} error={errors.idCountry} optional span={6}>
             {(p) => (
               <CountrySelect
                 {...p}
@@ -81,22 +84,22 @@ export default function BuyerFields({ value, errors, dict, onChange }: Props) {
               />
             )}
           </Field>
-          <Field label={t("buyer.nrId")} error={errors.nrId}>
+          <Field label={t("buyer.nrId")} error={errors.nrId} span={6}>
             {(p) => <input {...p} {...text("nrId")} />}
           </Field>
         </>
       )}
 
-      <Field label={t("buyer.name")} error={errors.name} wide>
+      <Field label={t("buyer.name")} error={errors.name} span={value.idType === "PL_NIP" ? 8 : 12}>
         {(p) => <input {...p} {...text("name")} />}
       </Field>
-      <Field label={t("party.address1")} error={errors.addressL1} hint={t("party.address1Hint")}>
+      <Field label={t("party.address1")} error={errors.addressL1} hint={t("party.address1Hint")} span={5}>
         {(p) => <input {...p} {...text("addressL1")} />}
       </Field>
-      <Field label={t("party.address2")} error={errors.addressL2} hint={t("party.address2Hint")}>
+      <Field label={t("party.address2")} error={errors.addressL2} hint={t("party.address2Hint")} optional span={4}>
         {(p) => <input {...p} {...text("addressL2")} />}
       </Field>
-      <Field label={t("party.country")} error={errors.countryCode} wide>
+      <Field label={t("party.country")} error={errors.countryCode} span={3}>
         {(p) => (
           <CountrySelect
             {...p}
@@ -106,28 +109,33 @@ export default function BuyerFields({ value, errors, dict, onChange }: Props) {
           />
         )}
       </Field>
-      <Field label={t("party.email")} error={errors.email} hint={t("common.optional")}>
+      <Field label={t("party.email")} error={errors.email} optional span={6}>
         {(p) => <input {...p} type="email" {...text("email")} />}
       </Field>
-      <Field label={t("party.phone")} error={errors.phone} hint={t("common.optional")}>
+      <Field label={t("party.phone")} error={errors.phone} optional span={6}>
         {(p) => <input {...p} type="tel" {...text("phone")} />}
       </Field>
       {value.idType === "PL_NIP" && (
-        <div className="checks wide">
-          <label>
-            <input type="checkbox" checked={value.jst} onChange={(e) => onChange({ jst: e.target.checked })} />
-            {t("buyer.jst")}
-          </label>
-          <label>
-            <input type="checkbox" checked={value.gv} onChange={(e) => onChange({ gv: e.target.checked })} />
-            {t("buyer.gv")}
-          </label>
-        </div>
+        <>
+          <Check
+            label={t("buyer.jst")}
+            span={6}
+            checked={value.jst}
+            onChange={(e) => onChange({ jst: e.target.checked })}
+          />
+          <Check
+            label={t("buyer.gv")}
+            span={6}
+            checked={value.gv}
+            onChange={(e) => onChange({ gv: e.target.checked })}
+          />
+        </>
       )}
     </div>
   );
 }
 
+/** Przycisk sprawdzenia i wynik jako kolejne komórki siatki. */
 function Vies({ buyer, onUse }: { buyer: Buyer; onUse: (patch: Partial<Buyer>) => void }) {
   const t = useT();
   const [state, setState] = useState<"idle" | "busy" | ViesResult | { error: string }>("idle");
@@ -142,36 +150,37 @@ function Vies({ buyer, onUse }: { buyer: Buyer; onUse: (patch: Partial<Buyer>) =
   }
 
   const result = typeof state === "object" && "valid" in state ? state : null;
+  const error = typeof state === "object" && "error" in state ? state.error : "";
   return (
-    <div className="vies wide">
-      <button type="button" onClick={check} disabled={state === "busy" || !buyer.kodUE || !buyer.nrVatUE}>
-        {state === "busy" ? t("buyer.viesBusy") : t("buyer.vies")}
-      </button>
-      <div role="status">
+    <>
+      <div className="cell action span-4">
+        <button type="button" onClick={check} disabled={state === "busy" || !buyer.kodUE || !buyer.nrVatUE}>
+          {state === "busy" ? t("buyer.viesBusy") : t("buyer.vies")}
+        </button>
+      </div>
+      <div className="vies-result" role="status">
         {result && (
-          <>
-            <p className={result.valid ? "ok" : "field-error"}>
-              {t(result.valid ? "buyer.viesValid" : "buyer.viesInvalid")}
+          <div className={result.valid ? "cell ok span-12" : "cell alert span-12"}>
+            <p>
+              <strong>{t(result.valid ? "buyer.viesValid" : "buyer.viesInvalid")}</strong>
+              {result.name && ` ${result.name}, ${result.address.replaceAll("\n", ", ")}`}
             </p>
             {result.name && (
-              <p>
-                {result.name}, {result.address.replaceAll("\n", ", ")}{" "}
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => {
-                    const [addressL1, ...rest] = result.address.split("\n");
-                    onUse({ name: result.name, addressL1, addressL2: rest.join(", ") });
-                  }}
-                >
-                  {t("buyer.viesUse")}
-                </button>
-              </p>
+              <button
+                type="button"
+                className="small"
+                onClick={() => {
+                  const [addressL1, ...rest] = result.address.split("\n");
+                  onUse({ name: result.name, addressL1, addressL2: rest.join(", ") });
+                }}
+              >
+                {t("buyer.viesUse")}
+              </button>
             )}
-          </>
+          </div>
         )}
-        {typeof state === "object" && "error" in state && <p className="field-error">{state.error}</p>}
+        {error && <p className="cell alert span-12">{error}</p>}
       </div>
-    </div>
+    </>
   );
 }

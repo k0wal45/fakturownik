@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, type CostList } from "../api";
 import MonthNav from "../components/MonthNav";
+import { useConfirm } from "../components/useConfirm";
 import { useT } from "../i18n";
 import { formatDate, todayISO } from "../lib/dates";
 import { formatGrosze, parseToGrosze } from "../lib/money";
@@ -11,6 +12,7 @@ export default function Costs({ onError, onLoaded }: Props) {
   const t = useT();
   const [month, setMonth] = useState(() => todayISO().slice(0, 7));
   const [data, setData] = useState<CostList | null>(null);
+  const { ask, dialog } = useConfirm();
 
   const load = useCallback(async () => {
     try {
@@ -39,7 +41,12 @@ export default function Costs({ onError, onLoaded }: Props) {
   }, [month, onError, onLoaded]);
 
   async function remove(id: number, name: string) {
-    if (!confirm(t("costs.deleteConfirm", { name }))) return;
+    const confirmed = await ask({
+      title: t("costs.deleteTitle"),
+      text: t("costs.deleteText", { name }),
+      action: t("costs.deleteAction"),
+    });
+    if (!confirmed) return;
     try {
       await api.deleteCost(id);
       await load();
@@ -49,7 +56,7 @@ export default function Costs({ onError, onLoaded }: Props) {
   }
 
   return (
-    <main className="stack narrow">
+    <div className="stack narrow">
       <h1>{t("costs.title")}</h1>
       <section className="card summary">
         <MonthNav month={month} onChange={setMonth} />
@@ -95,7 +102,8 @@ export default function Costs({ onError, onLoaded }: Props) {
           ))}
         </ul>
       </section>
-    </main>
+      {dialog}
+    </div>
   );
 }
 
@@ -141,7 +149,7 @@ function CostForm({
   return (
     <form className="card form" onSubmit={submit}>
       <h2>{t("costs.add")}</h2>
-      <div className="grid">
+      <div className="fields">
         <label>
           {t("costs.date")}
           <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />

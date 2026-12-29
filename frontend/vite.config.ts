@@ -8,6 +8,9 @@ export default defineConfig({
       "/api": "http://localhost:8473",
     },
   },
+  build: {
+    assetsInlineLimit: 0, // CSP nie dopuszcza adresów data:, a tak Vite wstawia małe pliki
+  },
   test: {
     environment: "jsdom",
     setupFiles: ["src/test/setup.ts"],

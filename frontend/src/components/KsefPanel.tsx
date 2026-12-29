@@ -2,8 +2,11 @@ import { useState, type FormEvent } from "react";
 import { api, ApiError, type FieldErrors } from "../api";
 import { useT } from "../i18n";
 import { cleanKsefNumber, isKsefNumber } from "../lib/checks";
+import { openModal } from "../lib/dialog";
 import type { Dictionaries, InvoiceView } from "../types";
 import Field from "./Field";
+import FileField from "./FileField";
+import { useConfirm } from "./useConfirm";
 
 type Props = {
   invoice: InvoiceView;
@@ -16,10 +19,16 @@ type Props = {
 export default function KsefPanel({ invoice, ksef, onChange, onError }: Props) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const { ask, dialog } = useConfirm();
   const hasNumber = invoice.ksefNumber !== "";
 
   async function remove() {
-    if (!confirm(t("ksef.removeConfirm"))) return;
+    const confirmed = await ask({
+      title: t("ksef.removeTitle"),
+      text: t("ksef.removeText"),
+      action: t("ksef.remove"),
+    });
+    if (!confirmed) return;
     try {
       onChange(await api.removeKsef(invoice.id));
     } catch (e) {
@@ -73,6 +82,7 @@ export default function KsefPanel({ invoice, ksef, onChange, onError }: Props) {
           </button>
         )}
       </div>
+      {dialog}
       {open && (
         <KsefDialog
           invoice={invoice}
@@ -86,6 +96,8 @@ export default function KsefPanel({ invoice, ksef, onChange, onError }: Props) {
     </section>
   );
 }
+
+const XML = ".xml,application/xml,text/xml";
 
 type DialogProps = { invoice: InvoiceView; onClose: () => void; onSaved: (v: InvoiceView) => void };
 
@@ -127,26 +139,32 @@ function KsefDialog({ invoice, onClose, onSaved }: DialogProps) {
   }
 
   return (
-    <dialog
-      ref={(el) => {
-        if (el && !el.open) el.showModal();
-      }}
-      aria-labelledby="ksef-dialog-title"
-      onClose={onClose}
-    >
-      <form className="form" onSubmit={submit} noValidate>
+    <dialog className="wide" ref={openModal} aria-labelledby="ksef-dialog-title" onClose={onClose}>
+      <form className="dialog" onSubmit={submit} noValidate>
         <h2 id="ksef-dialog-title">{t(invoice.ksefNumber ? "ksef.change" : "ksef.enter")}</h2>
-        <Field label={t("ksef.number")} error={errors.ksefNumber} hint={t("ksef.numberHint")}>
-          {(c) => (
-            <input {...c} name="ksefNumber" defaultValue={invoice.ksefNumber} autoComplete="off" spellCheck={false} />
-          )}
-        </Field>
-        <Field label={t("ksef.upo")} error={errors.upo} hint={t("ksef.upoHint")}>
-          {(c) => <input {...c} name="upo" type="file" accept=".xml,application/xml,text/xml" />}
-        </Field>
-        <Field label={t("ksef.xml")} error={errors.xml} hint={t("ksef.xmlHint")}>
-          {(c) => <input {...c} name="xml" type="file" accept=".xml,application/xml,text/xml" />}
-        </Field>
+        <div className="fields">
+          <Field label={t("ksef.number")} error={errors.ksefNumber} hint={t("ksef.numberHint")}>
+            {(c) => (
+              <input {...c} name="ksefNumber" defaultValue={invoice.ksefNumber} autoComplete="off" spellCheck={false} />
+            )}
+          </Field>
+          <FileField
+            label={t("ksef.upo")}
+            error={errors.upo}
+            hint={t("ksef.upoHint")}
+            optional
+            name="upo"
+            accept={XML}
+          />
+          <FileField
+            label={t("ksef.xml")}
+            error={errors.xml}
+            hint={t("ksef.xmlHint")}
+            optional
+            name="xml"
+            accept={XML}
+          />
+        </div>
         {message.length > 0 && (
           <div className="alert" role="alert">
             {message.map((m) => (
@@ -154,13 +172,13 @@ function KsefDialog({ invoice, onClose, onSaved }: DialogProps) {
             ))}
           </div>
         )}
-        <div className="actions">
-          <button className="primary" disabled={busy}>
-            {t(busy ? "common.saving" : "common.save")}
-          </button>
+        <div className="dialog-actions">
           {/* close() oddaje fokus przyciskowi, który otworzył okno */}
           <button type="button" disabled={busy} onClick={(e) => e.currentTarget.closest("dialog")?.close()}>
             {t("common.cancel")}
+          </button>
+          <button className="primary" disabled={busy}>
+            {t(busy ? "common.saving" : "common.save")}
           </button>
         </div>
       </form>

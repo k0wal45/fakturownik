@@ -2,23 +2,12 @@ import { useState } from "react";
 import { api } from "../api";
 import DuplicateButton from "../components/DuplicateButton";
 import Field from "../components/Field";
+import Stage, { STATUSES } from "../components/Stage";
 import { useLang, useT } from "../i18n";
 import { formatDate } from "../lib/dates";
 import { formatAmount } from "../lib/money";
 import { useLoad } from "../lib/useLoad";
-import type { InvoiceStatus, InvoiceSummary } from "../types";
-
-export function StatusBadge({ invoice }: { invoice: InvoiceSummary }) {
-  const t = useT();
-  return (
-    <>
-      <span className={`badge ${invoice.status.toLowerCase()}`}>{t(`status.${invoice.status}`)}</span>
-      {invoice.outsideKsef && <span className="badge">{t("status.outside")}</span>}
-    </>
-  );
-}
-
-const STATUSES: InvoiceStatus[] = ["DRAFT", "XML_GENERATED", "KSEF_NUMBER_ADDED", "PDF_GENERATED"];
+import type { InvoiceSummary } from "../types";
 
 /** "2026-12-31" → "2026-12"; wersja robocza może nie mieć daty. */
 const monthOf = (v: InvoiceSummary) => v.issueDate.slice(0, 7);
@@ -41,7 +30,7 @@ export default function Invoices({ onError }: { onError: (e: unknown) => void })
   );
 
   return (
-    <main className="stack">
+    <div className="stack">
       <div className="title-row">
         <h1>{t("invoices.title")}</h1>
         <a className="button primary" href="#/invoices/new">
@@ -93,13 +82,13 @@ export default function Invoices({ onError }: { onError: (e: unknown) => void })
                   {[v.issueDate && formatDate(v.issueDate), v.buyerName].filter(Boolean).join(" · ")}
                 </span>
               </div>
-              <StatusBadge invoice={v} />
+              <Stage invoice={v} />
               {v.gross && <span className="cost-amount">{formatAmount(v.gross, v.currency, lang)}</span>}
               <DuplicateButton id={v.id} onError={onError} />
             </li>
           ))}
         </ul>
       </section>
-    </main>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import App from "./App";
@@ -39,7 +39,10 @@ test("przełączenie języka zmienia interfejs i nagłówek Accept-Language", as
   vi.stubGlobal("fetch", fetchMock);
   location.hash = "#/costs";
   render(<App />);
-  await userEvent.selectOptions(await screen.findByLabelText("Język interfejsu"), "en");
+  const language = within(await screen.findByRole("group", { name: "Język interfejsu" }));
+  expect(language.getByRole("button", { name: "PL" })).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(language.getByRole("button", { name: "EN" }));
+  expect(language.getByRole("button", { name: "EN" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("heading", { name: "Costs" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Previous month" }));
   const headers = fetchMock.mock.lastCall![1].headers as Record<string, string>;

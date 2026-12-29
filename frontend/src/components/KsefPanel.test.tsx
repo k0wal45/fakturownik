@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, expect, test } from "vitest";
 import App from "../App";
 import { isKsefNumber } from "../lib/checks";
 import { fakeBackend, KSEF_NUMBER, savedView as saved, xmlView as view } from "../test/fixtures";
@@ -92,11 +92,15 @@ test("samo UPO wystarcza, a błąd backendu zostaje w oknie", async () => {
 test("usunięcie numeru wymaga potwierdzenia", async () => {
   const calls = fakeBackend({ "GET /api/invoices/7": saved, "DELETE /api/invoices/7/ksef": view });
   const user = userEvent.setup();
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
   render(<App />);
-  await user.click(await screen.findByRole("button", { name: "Usuń numer" }));
+  const remove = await screen.findByRole("button", { name: "Usuń numer" });
+  await user.click(remove);
+  const dialog = screen.getByRole("dialog", { name: "Usunąć numer KSeF?" });
+  expect(dialog).toHaveAccessibleDescription(/Usuniesz też UPO, plik z KSeF i gotowe PDF-y/);
+  await user.click(within(dialog).getByRole("button", { name: "Anuluj" }));
+  expect(dialog).not.toBeInTheDocument();
   expect(calls.some((c) => c.method === "DELETE")).toBe(false);
-  confirm.mockReturnValue(true);
-  await user.click(screen.getByRole("button", { name: "Usuń numer" }));
+  await user.click(remove);
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Usuń numer" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "Wpisz numer KSeF" })).toBeInTheDocument());
 });
