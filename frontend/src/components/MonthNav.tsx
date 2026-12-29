@@ -1,6 +1,7 @@
 import { useLang, useT } from "../i18n";
 import { shiftMonth } from "../lib/dates";
-import { CalendarIcon, NextIcon, PreviousIcon } from "./icons";
+import { IconButton, Input } from "../ui";
+import { CalendarIcon, NextIcon, PreviousIcon } from "../ui/icons";
 
 type Props = { month: string; onChange: (month: string) => void };
 
@@ -16,22 +17,22 @@ export default function MonthNav({ month, onChange }: Props) {
 
   return (
     <div className="month-nav" role="group" aria-label={t("invoices.month")}>
-      <button type="button" aria-label={t("common.prevMonth")} onClick={() => onChange(shiftMonth(month, -1))}>
+      <IconButton label={t("common.prevMonth")} onClick={() => onChange(shiftMonth(month, -1))}>
         <PreviousIcon />
-      </button>
+      </IconButton>
       <label className="month-picker">
         <span className="month-name">{monthLabel}</span>
         <CalendarIcon />
-        <input
+        <Input
           type="month"
           value={month}
           onChange={(e) => e.target.value && onChange(e.target.value)}
           aria-label={t("common.pickMonth")}
         />
       </label>
-      <button type="button" aria-label={t("common.nextMonth")} onClick={() => onChange(shiftMonth(month, 1))}>
+      <IconButton label={t("common.nextMonth")} onClick={() => onChange(shiftMonth(month, 1))}>
         <NextIcon />
-      </button>
+      </IconButton>
     </div>
   );
 }

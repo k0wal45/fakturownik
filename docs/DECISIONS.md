@@ -141,9 +141,9 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 ## Wygląd
 
 - Zero zaokrągleń, cieni, gradientów i animacji. Kolory są w zmiennych na początku `frontend/src/styles.css`,
-  a ikony to małe SVG w `components/icons.tsx`. Bez Tailwinda i bibliotek komponentów: wystarcza jeden plik CSS.
+  a ikony to małe SVG w `src/ui/icons.tsx`. Bez Tailwinda i bibliotek komponentów: wystarcza jeden plik CSS.
 - Pola stykają się krawędziami jak w druku faktury. Linie rysuje `outline` komórek, a obwódka fokusu i błędu obejmuje
-  całą komórkę. Wszystko robią `Field`, `Check` i klasa `fields`, więc formularze wyglądają tak samo.
+  całą komórkę. Wszystko robią `Fields`, `Field` i `CheckboxField`, więc formularze wyglądają tak samo.
 - Pismo Archivo jest w paczce z aplikacją (`@fontsource-variable/archivo`), bo CSP nie pozwala pobierać niczego z sieci.
   Z tego samego powodu `build.assetsInlineLimit` ma wartość 0: Vite wstawiłby małe pliki jako `data:`, a CSP je blokuje.
   Serwer Vite nie wysyła CSP, więc takie błędy widać dopiero w obrazie Dockera.
@@ -154,6 +154,24 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
   który je otworzył. Daty i miesiąc zostają natywne, bo działają z klawiatury i mają na telefonie wygodny wybór.
 - Dopisek „(opcjonalnie)” stoi obok `<label>`, a nie w środku, więc nie zmienia nazwy pola dla czytnika ekranu.
   Skrócone przyciski mają pełną nazwę w `aria-label`.
+
+## Elementy interfejsu
+
+- Trzy warstwy: `src/ui` nie wie nic o fakturach ani API, `src/components` składa z niego części wspólne dla stron,
+  a `src/pages/<strona>` trzyma stronę z jej częściami i testem. Import idzie tylko w tę stronę.
+- `src/ui` działa według zasad Radix: element składa się z części (`Table.Root`, `Table.Row`, `Dialog.Title`),
+  `asChild` oddaje wygląd dziecku (`<Button asChild><a href="…" /></Button>`), zwykłe atrybuty i `ref` przechodzą do
+  znacznika, a wariant i stan są w atrybutach `data-*`, z których korzysta CSS.
+- Pakietów Radix nie ma. Część z nich (okno, lista wyboru) wstawia znaczniki `<style>`, których CSP nie dopuszcza,
+  a natywne `<dialog>`, `<select>` i pole daty dają fokus, Esc i obsługę klawiatury bez dodatkowego kodu.
+- `Button` ma domyślnie `type="button"`, więc przycisk wysyłający formularz musi mieć `type="submit"`.
+- `Field` daje polu `id`, `aria-invalid` i `aria-describedby` przez kontekst: w środku wystarcza `<Input />`.
+- `Table.Root cards` oznacza tabelę, która na telefonie zmienia się w karty, i sam wpisuje jej role.
+- ESLint nie pozwala poza `src/ui` na zwykłe `<button>`, `<select>`, `<table>`, `<dialog>`, `<dl>` i nagłówki.
+- Listy są dzielone na strony w przeglądarce (`PagedList`, 25 pozycji), bo serwer i tak zwraca całą listę, a filtry
+  i liczby przy statusach muszą obejmować wszystkie faktury. Po zmianie strony fokus zostaje na przycisku.
+- Sekcje formularza faktury biorą rejestrację pól z `useFormContext`. Fokus na pierwszym błędzie ustawia tylko
+  `focusFirstError`: react-hook-form nie zna pól nabywcy i przeskakiwał do pozycji faktury.
 
 ## Uruchomienie
 

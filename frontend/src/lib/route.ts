@@ -5,10 +5,13 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener("hashchange", onChange);
 }
 
-/** Prosty routing po adresie "#/invoices/12" → ["invoices", "12"]. */
-export function useRoute(): string[] {
-  const hash = useSyncExternalStore(subscribe, () => location.hash);
-  return hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+/** Prosty routing po adresie: "#/invoices/12" → "invoices/12". Bez adresu otwiera się lista faktur. */
+export function currentPlace(): string {
+  return location.hash.replace(/^#/, "").split("/").filter(Boolean).join("/") || "invoices";
+}
+
+export function usePlace(): string {
+  return useSyncExternalStore(subscribe, currentPlace);
 }
 
 export function navigate(path: string) {

@@ -45,6 +45,11 @@ export const en: Messages = {
   "costs.saving": "Saving…",
   "costs.badAmount": "Enter an amount, e.g. 123.45.",
 
+  "common.pages": "List pages",
+  "common.page": "Page {n}",
+  "common.prevPage": "Previous page",
+  "common.nextPage": "Next page",
+  "common.range": "Showing {from}–{to} of {all}",
   "common.save": "Save",
   "common.saving": "Saving…",
   "common.saved": "Saved.",

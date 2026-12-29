@@ -15,4 +15,16 @@ export default defineConfig([
       "@typescript-eslint/no-misused-promises": ["error", { checksVoidReturn: { attributes: false } }],
     },
   },
+  {
+    files: ["src/App.tsx", "src/components/**/*.tsx", "src/pages/**/*.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name=/^(button|select|table|dialog|dl|h[1-6])$/]",
+          message: "Użyj elementu z src/ui, żeby wygląd i dostępność były w jednym miejscu.",
+        },
+      ],
+    },
+  },
 ]);

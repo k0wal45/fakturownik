@@ -77,6 +77,12 @@ backend/                 serwer Go
   internal/api/          handlery HTTP, sesje, limit logowań
   web/                   osadzenie zbudowanego frontendu (go:embed)
 frontend/                React + Vite
+  src/ui/                elementy interfejsu: przycisk, pole, tabela, okno, stronicowanie…
+  src/components/        części wspólne dla stron, w tym nawigacja
+  src/pages/             strony, każda w swoim folderze razem z testem
+  src/lib/               daty, kwoty, walidacja formularzy, adresy stron
+  src/i18n/              teksty po polsku i angielsku
+  src/styles.css         cały wygląd
 docs/ksef/               schematy XSD i przykłady MF, używane w testach
 docs/DECISIONS.md        decyzje i odstępstwa
 docs/FRONTEND.md         strony, pola i przyciski interfejsu

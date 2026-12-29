@@ -43,13 +43,15 @@ Oznaczenia w tabelach: **tak** = pole wymagane, **—** = nieobowiązkowe, **war
 - **Pola** stykają się krawędziami jak w druku faktury, a nazwa jest nad wartością. Wybrane pole ma zieloną obwódkę,
   błędne czerwoną. Pola nieobowiązkowe mają zwykle dopisek „(opcjonalnie)”.
 - **Błędy pól** są w ramce pola. Po nieudanym zapisie faktury, kontrahenta albo danych firmy kursor przechodzi do
-  błędnego pola. W Kosztach dotyczy to kwoty, a pozostałe komunikaty są nad formularzem.
+  pierwszego błędnego pola. W Kosztach dotyczy to kwoty, a pozostałe komunikaty są nad formularzem.
 - **Błędy ogólne** (np. „Brak połączenia z serwerem. Spróbuj ponownie.”) są na górze strony, na której wystąpiły.
 - **Liczby** można wpisywać z przecinkiem albo kropką, także ze spacjami: `1 234,50`.
 - **Identyfikatory** (NIP, IBAN, SWIFT, numer VAT UE) mogą mieć spacje i myślniki; aplikacja je usuwa.
 - **Usuwanie** zawsze wymaga potwierdzenia w oknie, które mówi, co zniknie. Wyjątkiem są niezapisane jeszcze pozycje
   i opisy w formularzu faktury.
 - **Sesja** trwa 30 dni od zalogowania. Gdy wygaśnie w trakcie wypełniania formularza, niezapisane dane przepadają.
+- **Długie listy** faktur, kosztów i kontrahentów są podzielone na strony po 25 pozycji. Pod listą widać wtedy
+  „Pokazano 1–25 z 60” i przyciski stron; krótsze listy przycisków nie mają.
 - **Telefon:** układ dopasowuje się do szerokości. Listy faktur, kosztów i kontrahentów zamieniają się w karty.
 
 ---
@@ -85,7 +87,8 @@ Pojawiają się, gdy jest co najmniej jedna faktura. Działają razem.
 | Status | kafelki | wszystkie, wersja robocza, XML gotowy, numer KSeF wpisany, PDF gotowy. Każdy pokazuje liczbę faktur, która uwzględnia wyszukiwanie i miesiąc |
 | Miesiąc | lista | wszystkie oraz miesiące, w których są faktury |
 
-Pod listą jest „Pokazano X z Y”. Gdy nic nie pasuje do filtrów, **Wyczyść filtry** pokazuje znów wszystkie faktury.
+Pod listą jest „Pokazano X z Y”, a przy ponad 25 fakturach także przyciski stron. Zmiana filtru wraca na pierwszą
+stronę, a szukanie obejmuje całą listę. Gdy nic nie pasuje do filtrów, **Wyczyść filtry** pokazuje znów wszystkie faktury.
 
 ### Dane w wierszu
 

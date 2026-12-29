@@ -1,6 +1,6 @@
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useT } from "../i18n";
-import { openModal } from "../lib/dialog";
+import { Dialog } from "../ui";
 
 /** Tytuł pyta o czynność, text nazywa jej skutek, a action to czasownik na przycisku. */
 type Question = { title: string; text: string; action: string };
@@ -27,36 +27,21 @@ export function useConfirm() {
 
 function ConfirmDialog({ title, text, action, answer }: Question & { answer: Answer }) {
   const t = useT();
-  const id = useId();
   const confirmed = useRef(false);
-  // close() oddaje fokus przyciskowi, który otworzył okno
-  const close = (button: HTMLElement) => button.closest("dialog")?.close();
   return (
-    <dialog
-      ref={openModal}
-      aria-labelledby={`${id}-title`}
-      aria-describedby={`${id}-text`}
-      onClose={() => answer(confirmed.current)}
-    >
-      <div className="dialog">
-        <h2 id={`${id}-title`}>{title}</h2>
-        <p id={`${id}-text`}>{text}</p>
-        <div className="dialog-actions">
-          <button type="button" onClick={(e) => close(e.currentTarget)}>
-            {t("common.cancel")}
-          </button>
-          <button
-            type="button"
-            className="destroy"
-            onClick={(e) => {
-              confirmed.current = true;
-              close(e.currentTarget);
-            }}
-          >
-            {action}
-          </button>
+    <Dialog.Root open onOpenChange={() => answer(confirmed.current)}>
+      <Dialog.Content>
+        <div className="dialog-body">
+          <Dialog.Title>{title}</Dialog.Title>
+          <Dialog.Description>{text}</Dialog.Description>
+          <Dialog.Actions>
+            <Dialog.Close>{t("common.cancel")}</Dialog.Close>
+            <Dialog.Close variant="solid" color="danger" onClick={() => (confirmed.current = true)}>
+              {action}
+            </Dialog.Close>
+          </Dialog.Actions>
         </div>
-      </div>
-    </dialog>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }

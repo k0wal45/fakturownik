@@ -43,6 +43,11 @@ export const pl = {
   "costs.saving": "Zapisywanie…",
   "costs.badAmount": "Podaj kwotę, np. 123,45.",
 
+  "common.pages": "Strony listy",
+  "common.page": "Strona {n}",
+  "common.prevPage": "Poprzednia strona",
+  "common.nextPage": "Następna strona",
+  "common.range": "Pokazano {from}–{to} z {all}",
   "common.save": "Zapisz",
   "common.saving": "Zapisywanie…",
   "common.saved": "Zapisano.",
