@@ -195,6 +195,12 @@ func (b Buyer) Validate(prefix string) msg.Fields {
 // Normalize porządkuje dane formularza przed walidacją i zapisem.
 func (i *Invoice) Normalize() {
 	i.Buyer.Normalize()
+	if i.Items == nil { // w JSON zawsze lista, nigdy null
+		i.Items = []Item{}
+	}
+	if i.Notes == nil {
+		i.Notes = []Note{}
+	}
 	for _, p := range []*string{&i.Number, &i.IssuePlace, &i.Annotations.Exemption.Text, &i.Payment.BankName} {
 		*p = CleanText(*p)
 	}

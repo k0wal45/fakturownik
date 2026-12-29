@@ -39,7 +39,7 @@ type costList struct {
 func (s *Server) listCosts(w http.ResponseWriter, r *http.Request) error {
 	month := r.URL.Query().Get("month")
 	if month == "" {
-		month = s.now().Format("2006-01")
+		month = s.today()[:len("2006-01")]
 	}
 	start, err := time.Parse("2006-01", month)
 	if err != nil {
@@ -146,8 +146,18 @@ func (s *Server) deleteCost(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func pathID(r *http.Request) (int64, error) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+func pathID(r *http.Request) (int64, error) { return parseID(r.PathValue("id")) }
+
+// queryID czyta opcjonalny identyfikator z adresu; brak daje 0.
+func queryID(r *http.Request, name string) (int64, error) {
+	if v := r.URL.Query().Get(name); v != "" {
+		return parseID(v)
+	}
+	return 0, nil
+}
+
+func parseID(v string) (int64, error) {
+	id, err := strconv.ParseInt(v, 10, 64)
 	if err != nil || id <= 0 {
 		return 0, badRequest(msg.T("Nieprawidłowy identyfikator.", "Invalid identifier."))
 	}

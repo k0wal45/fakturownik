@@ -1,0 +1,184 @@
+// Typy zgodne z JSON-em backendu (backend/internal/model, internal/api).
+
+export const VAT_RATES = [
+  "23",
+  "22",
+  "8",
+  "7",
+  "5",
+  "4",
+  "3",
+  "0 KR",
+  "0 WDT",
+  "0 EX",
+  "zw",
+  "oo",
+  "np I",
+  "np II",
+] as const;
+export type VatRate = (typeof VAT_RATES)[number];
+
+export const BUYER_ID_TYPES = ["PL_NIP", "EU_VAT", "OTHER_ID", "NONE"] as const;
+export type BuyerIdType = (typeof BUYER_ID_TYPES)[number];
+
+export const EXEMPTION_KINDS = ["LAW", "DIRECTIVE", "OTHER"] as const;
+export type ExemptionKind = (typeof EXEMPTION_KINDS)[number];
+
+export type VatStatus = "ACTIVE_VAT" | "EXEMPT";
+export type SaleDateMode = "SINGLE_DATE" | "PERIOD";
+export type InvoiceStatus = "DRAFT" | "XML_GENERATED" | "KSEF_NUMBER_ADDED" | "PDF_GENERATED";
+
+export type Seller = {
+  nip: string;
+  name: string;
+  countryCode: string;
+  addressL1: string;
+  addressL2: string;
+  email: string;
+  phone: string;
+  vatStatus: VatStatus;
+  iban: string;
+  swift: string;
+  bankName: string;
+};
+
+export type Buyer = {
+  idType: BuyerIdType;
+  nip: string;
+  kodUE: string;
+  nrVatUE: string;
+  idCountry: string;
+  nrId: string;
+  name: string;
+  countryCode: string;
+  addressL1: string;
+  addressL2: string;
+  email: string;
+  phone: string;
+  jst: boolean;
+  gv: boolean;
+};
+
+export type Contractor = Buyer & { id: number };
+
+export type Item = {
+  name: string;
+  unit: string;
+  quantity: string;
+  unitPrice: string;
+  vatRate: VatRate;
+  gtu: string;
+  pkwiu: string;
+  cn: string;
+};
+
+export type Invoice = {
+  scenario: string;
+  outsideKsef: boolean;
+  invoiceType: string;
+  number: string;
+  issueDate: string;
+  issuePlace: string;
+  saleDateMode: SaleDateMode;
+  saleDate: string;
+  periodFrom: string;
+  periodTo: string;
+  currency: string;
+  buyer: Buyer;
+  items: Item[];
+  notes: { key: string; value: string }[];
+  annotations: {
+    cashMethod: boolean;
+    selfBilling: boolean;
+    reverseCharge: boolean;
+    splitPayment: boolean;
+    triangular: boolean;
+    exemption: { kind: ExemptionKind | ""; text: string };
+  };
+  payment: {
+    dueDate: string;
+    method: string;
+    iban: string;
+    swift: string;
+    bankName: string;
+    paid: boolean;
+    paidDate: string;
+  };
+  exchangeRate: { mode: "NBP" | "MANUAL"; rate: string };
+  showPlnConversion: boolean;
+};
+
+export type Label = { pl: string; en: string };
+type Option = { code: string; label: Label; enabled: boolean };
+export type Country = { code: string; label: Label };
+
+export type Scenario = {
+  code: string;
+  label: Label;
+  buyerIdType: BuyerIdType;
+  vatRates: VatRate[];
+  currency: string;
+  saleDateMode: SaleDateMode;
+  unit: string;
+  reverseCharge: boolean;
+};
+
+export type Dictionaries = {
+  scenarios: Scenario[];
+  vatRates: { code: VatRate; percent: number; label: Label; hidden: boolean }[];
+  paymentMethods: Option[];
+  invoiceTypes: Option[];
+  currencies: string[];
+  units: string[];
+  exemptionBases: string[];
+  gtu: string[];
+  countries: Country[];
+  euVatPrefixes: Country[];
+};
+
+export type Totals = {
+  lineNet: string[];
+  groups: { rate: VatRate; net: string; vat: string; gross: string; vatPln?: string }[];
+  net: string;
+  vat: string;
+  gross: string;
+  vatPln?: string;
+  netPln?: string;
+};
+
+export type Rate = { rate: string; table?: string; date?: string; provisional?: boolean };
+
+export type Preview = {
+  totals: Totals | null;
+  rate: Rate | null;
+  fields: Record<string, string>;
+  warnings: string[];
+};
+
+export type InvoiceSummary = {
+  id: number;
+  status: InvoiceStatus;
+  outsideKsef: boolean;
+  number: string;
+  issueDate: string;
+  buyerName: string;
+  currency: string;
+  gross: string;
+  ksefNumber: string;
+};
+
+export type InvoiceView = InvoiceSummary & {
+  invoice: Invoice;
+  seller: Seller | null;
+  totals: Totals | null;
+  rate: Rate | null;
+  hash: string;
+  hasKsefXml: boolean;
+  hasUpo: boolean;
+  files: { lang: string; createdAt: string }[];
+  createdAt: string;
+  updatedAt: string;
+  warnings: string[];
+};
+
+export type ViesResult = { valid: boolean; name: string; address: string };

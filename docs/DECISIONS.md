@@ -33,6 +33,17 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
   Gdy faktura jest wystawiona przed wykonaniem usługi, art. 31a ust. 2 ustawy o VAT wskazuje dzień wystawienia.
 - Kurs pochodzi z ostatniej tabeli A sprzed dnia odniesienia. Jeśli właściwa tabela nie została jeszcze
   opublikowana, kurs jest oznaczany jako tymczasowy.
+- Przy polskim VAT w walucie obcej kwota podatku w złotych trafia do XML, więc kurs tymczasowy albo jego brak
+  blokuje wystawienie (można wpisać kurs ręcznie). Bez VAT kurs jest tylko informacją na PDF: brak to ostrzeżenie.
+- API NBP odrzuca (403) domyślny nagłówek `User-Agent` biblioteki Go. Wysyłamy ogólną nazwę `invoice-app/1.0`,
+  bez nazwy firmy i projektu.
+
+## Zapis i edycja faktur
+
+- Fakturę można zmienić lub usunąć, dopóki nie ma numeru KSeF. Potem jest zablokowana: zostaje korekta.
+- Numer musi być unikalny wśród wystawionych faktur sprzedawcy. Wersje robocze nie rezerwują numeru.
+- Sprzedawca jest zapisywany z fakturą. Późniejsza zmiana danych firmy nie zmienia wystawionych dokumentów.
+- Prefiks `XI` (Irlandia Północna) jest dozwolona tylko dla towarów (WDT); dla usług to kraj spoza UE.
 
 ## Biblioteki
 

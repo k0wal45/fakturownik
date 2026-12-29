@@ -7,10 +7,13 @@ services:
     env_file: .env
     environment:
       APP_PASSWORD: ${APP_PASSWORD:?Ustaw APP_PASSWORD w pliku .env}
+      # dane startowe do pustej bazy (wzór: seed.example.json); brak pliku nie jest błędem
+      SEED_FILE: /seed/seed.json
     ports:
       - "${HOST_PORT:-8473}:8473"
     volumes:
       - fakturownik-data:/data
+      - ./seed:/seed:ro
 
 volumes:
   fakturownik-data:

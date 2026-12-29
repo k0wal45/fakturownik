@@ -45,7 +45,10 @@ func newEnv(t *testing.T) *env {
 		"index.html":    {Data: []byte("<!doctype html><title>app</title>")},
 		"assets/app.js": {Data: []byte("console.log(1)")},
 	}
-	s := New(Config{DB: conn, Password: testPassword, Static: static, Now: clock.Now})
+	s, err := New(Config{DB: conn, Password: testPassword, Static: static, Now: clock.Now, Version: "test", NBPURL: fakeNBP(t), VIESURL: fakeVIES(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
 	return &env{t: t, h: s.Handler(), clock: clock}
 }
 
@@ -132,7 +135,11 @@ func TestCookieSecureConfigurable(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	h := New(Config{DB: conn, Password: testPassword, CookieSecure: true}).Handler()
+	s, err := New(Config{DB: conn, Password: testPassword, CookieSecure: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := s.Handler()
 	req := httptest.NewRequest("POST", "/api/login", strings.NewReader(`{"password":"`+testPassword+`"}`))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()

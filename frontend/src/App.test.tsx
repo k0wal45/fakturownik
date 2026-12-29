@@ -2,11 +2,17 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import App from "./App";
+import { dict } from "./test/fixtures";
 
 const costs = { month: "2026-12", items: [], total: 0, categories: ["Biuro"] };
 
 function json(status: number, body: unknown) {
   return Promise.resolve(new Response(JSON.stringify(body), { status }));
+}
+
+function answer(url: string) {
+  if (url === "/api/dictionaries") return json(200, dict);
+  return json(200, url.startsWith("/api/costs") ? costs : []);
 }
 
 test("bez sesji pokazuje logowanie, a po zalogowaniu aplikację", async () => {
@@ -18,17 +24,18 @@ test("bez sesji pokazuje logowanie, a po zalogowaniu aplikację", async () => {
         loggedIn = true;
         return Promise.resolve(new Response(null, { status: 204 }));
       }
-      return loggedIn ? json(200, costs) : json(401, { error: { code: "unauthorized", message: "Zaloguj się." } });
+      return loggedIn ? answer(url) : json(401, { error: { code: "unauthorized", message: "Zaloguj się." } });
     }),
   );
   render(<App />);
   await userEvent.type(await screen.findByLabelText("Hasło"), "tajne-haslo");
   await userEvent.click(screen.getByRole("button", { name: "Zaloguj" }));
   expect(await screen.findByRole("navigation", { name: "Menu" })).toBeInTheDocument();
+  expect(await screen.findByText("Nie masz jeszcze faktur.")).toBeInTheDocument();
 });
 
 test("przełączenie języka zmienia interfejs i nagłówek Accept-Language", async () => {
-  const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() => json(200, costs));
+  const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(answer);
   vi.stubGlobal("fetch", fetchMock);
   location.hash = "#/costs";
   render(<App />);
@@ -38,4 +45,19 @@ test("przełączenie języka zmienia interfejs i nagłówek Accept-Language", as
   const headers = fetchMock.mock.lastCall![1].headers as Record<string, string>;
   expect(headers["Accept-Language"]).toBe("en");
   expect(localStorage.getItem("lang")).toBe("en");
+});
+
+test("błąd znika po przejściu na inną stronę", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string) =>
+      url === "/api/seller" ? json(500, { error: { code: "internal", message: "Błąd serwera." } }) : answer(url),
+    ),
+  );
+  location.hash = "#/seller";
+  render(<App />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Błąd serwera.");
+  await userEvent.click(screen.getByRole("link", { name: "Koszty" }));
+  expect(await screen.findByRole("heading", { name: "Koszty" })).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

@@ -1,19 +1,32 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError, setApiLang } from "./api";
 import { initialLang, LangContext, storeLang, translate, type Lang, type MessageKey } from "./i18n";
-import { todayISO } from "./lib/dates";
 import { useRoute } from "./lib/route";
+import Contractors from "./pages/Contractors";
 import Costs from "./pages/Costs";
+import InvoiceDetail from "./pages/InvoiceDetail";
+import InvoiceForm from "./pages/InvoiceForm";
+import Invoices from "./pages/Invoices";
 import Login from "./pages/Login";
+import SellerPage from "./pages/Seller";
+import type { Dictionaries } from "./types";
 
-const NAV: { path: string; label: MessageKey }[] = [{ path: "costs", label: "nav.costs" }];
+const NAV: { path: string; label: MessageKey }[] = [
+  { path: "invoices", label: "nav.invoices" },
+  { path: "contractors", label: "nav.contractors" },
+  { path: "seller", label: "nav.seller" },
+  { path: "costs", label: "nav.costs" },
+];
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(initialLang);
-  // null = jeszcze nie wiemy, czy sesja jest ważna
-  const [authed, setAuthed] = useState<boolean | null>(null);
-  const [error, setError] = useState("");
-  const [section = NAV[0].path] = useRoute();
+  const [authed, setAuthed] = useState(true);
+  // słowniki są pierwszym żądaniem po wejściu: ich brak oznacza, że sesja nie jest jeszcze sprawdzona
+  const [dict, setDict] = useState<Dictionaries | null>(null);
+  const [error, setError] = useState({ text: "", route: "" });
+  const route = useRoute();
+  const [section = NAV[0].path, ...rest] = route;
+  const place = route.join("/");
   const t = useMemo(() => translate.bind(null, lang), [lang]);
 
   useEffect(() => {
@@ -28,22 +41,19 @@ export default function App() {
         setAuthed(false);
         return;
       }
-      setError(e instanceof Error ? e.message : t("error.unknown"));
+      setError({
+        text: e instanceof Error ? e.message : t("error.unknown"),
+        route: location.hash.replace(/^#\/?/, ""),
+      });
     },
     [t],
   );
-  const clearError = useCallback(() => setError(""), []);
+  const clearError = useCallback(() => setError({ text: "", route: "" }), []);
 
   useEffect(() => {
-    if (authed !== null) return;
-    api.costs(todayISO().slice(0, 7)).then(
-      () => setAuthed(true),
-      (e: unknown) => {
-        setAuthed(false);
-        onError(e);
-      },
-    );
-  }, [authed, onError]);
+    if (!authed || dict) return;
+    api.dictionaries().then(setDict, onError);
+  }, [authed, dict, onError]);
 
   async function logout() {
     try {
@@ -65,10 +75,12 @@ export default function App() {
     </select>
   );
 
-  if (authed === null) return <div className="center muted">{t("app.loading")}</div>;
+  // błąd pokazujemy tylko na stronie, na której wystąpił
+  const errorText = error.route === place ? error.text : "";
+  if (authed && !dict) return <div className="center muted">{errorText || t("app.loading")}</div>;
   return (
     <LangContext value={lang}>
-      {!authed ? (
+      {!authed || !dict ? (
         <Login onSuccess={() => setAuthed(true)} languageSwitch={languageSwitch} />
       ) : (
         <div className="page">
@@ -87,14 +99,26 @@ export default function App() {
               </button>
             </div>
           </header>
-          {error && (
+          {errorText && (
             <div className="alert" role="alert">
-              {error}
+              {errorText}
             </div>
           )}
+          {section === "invoices" && <InvoicePages rest={rest} dict={dict} onError={onError} />}
+          {section === "contractors" && <Contractors dict={dict} onError={onError} />}
+          {section === "seller" && <SellerPage dict={dict} onError={onError} />}
           {section === "costs" && <Costs onError={onError} onLoaded={clearError} />}
         </div>
       )}
     </LangContext>
   );
+}
+
+/** Adresy: invoices, invoices/new, invoices/{id}, invoices/{id}/edit. */
+function InvoicePages({ rest, dict, onError }: { rest: string[]; dict: Dictionaries; onError: (e: unknown) => void }) {
+  const [first, second] = rest;
+  if (first === "new") return <InvoiceForm key="new" id={0} dict={dict} onError={onError} />;
+  if (!first || !/^\d+$/.test(first)) return <Invoices onError={onError} />;
+  if (second === "edit") return <InvoiceForm key={first} id={Number(first)} dict={dict} onError={onError} />;
+  return <InvoiceDetail key={first} id={Number(first)} onError={onError} />;
 }

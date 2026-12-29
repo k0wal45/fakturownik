@@ -28,6 +28,49 @@ var migrations = []string{
 		token_hash TEXT    PRIMARY KEY,
 		expires_at INTEGER NOT NULL
 	);`,
+	// 2: faktury
+	`CREATE TABLE seller (
+		id   INTEGER PRIMARY KEY CHECK (id = 1),
+		data TEXT NOT NULL
+	);
+	CREATE TABLE contractors (
+		id    INTEGER PRIMARY KEY AUTOINCREMENT,
+		ident TEXT UNIQUE, -- typ i numer identyfikatora; NULL dla nabywcy bez identyfikatora
+		name  TEXT NOT NULL,
+		data  TEXT NOT NULL
+	);
+	CREATE TABLE invoices (
+		id           INTEGER PRIMARY KEY AUTOINCREMENT,
+		status       TEXT    NOT NULL CHECK (status IN ('DRAFT', 'XML_GENERATED', 'KSEF_NUMBER_ADDED', 'PDF_GENERATED')),
+		outside_ksef INTEGER NOT NULL,
+		seller_nip   TEXT    NOT NULL,
+		number       TEXT    NOT NULL,
+		issue_date   TEXT    NOT NULL,
+		buyer_name   TEXT    NOT NULL,
+		currency     TEXT    NOT NULL,
+		gross        TEXT    NOT NULL, -- kwota jako tekst, np. "1920.00"; pusta w wersji roboczej
+		data         TEXT    NOT NULL, -- dane formularza (JSON)
+		seller       TEXT,             -- sprzedawca z chwili wystawienia (JSON)
+		totals       TEXT,             -- wyliczone kwoty (JSON)
+		rate         TEXT,             -- kurs waluty (JSON)
+		xml          BLOB,             -- wygenerowany plik, bajt w bajt
+		ksef_number  TEXT UNIQUE,
+		ksef_xml     BLOB,             -- plik pobrany z KSeF, jeśli różni się od naszego
+		upo          BLOB,
+		created_at   TEXT    NOT NULL,
+		updated_at   TEXT    NOT NULL,
+		CHECK (status = 'DRAFT' OR xml IS NOT NULL)
+	);
+	-- P_2 musi być unikalny dla sprzedawcy; wersje robocze mogą się powtarzać
+	CREATE UNIQUE INDEX idx_invoices_number ON invoices(seller_nip, number) WHERE status <> 'DRAFT';
+	CREATE INDEX idx_invoices_issue_date ON invoices(issue_date);
+	CREATE TABLE invoice_files (
+		invoice_id INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+		lang       TEXT    NOT NULL,
+		content    BLOB    NOT NULL,
+		created_at TEXT    NOT NULL,
+		PRIMARY KEY (invoice_id, lang)
+	);`,
 }
 
 // Open otwiera (lub tworzy) bazę pod path i doprowadza schemat do najnowszej wersji.

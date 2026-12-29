@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log"
@@ -14,6 +16,7 @@ import (
 
 	"github.com/k0wal45/fakturownik/internal/api"
 	"github.com/k0wal45/fakturownik/internal/db"
+	"github.com/k0wal45/fakturownik/internal/store"
 	"github.com/k0wal45/fakturownik/web"
 )
 
@@ -22,6 +25,7 @@ type config struct {
 	Port         string
 	DBPath       string
 	CookieSecure bool
+	SeedFile     string
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
@@ -29,6 +33,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		Password: getenv("APP_PASSWORD"),
 		Port:     getenv("PORT"),
 		DBPath:   getenv("DB_PATH"),
+		SeedFile: getenv("SEED_FILE"),
 	}
 	if cfg.Password == "" {
 		return cfg, errors.New("brak zmiennej APP_PASSWORD: ustaw hasło, bez niego aplikacja nie wystartuje")
@@ -81,14 +86,23 @@ func run() error {
 	}
 	defer conn.Close()
 
+	if err := seed(ctx, conn, cfg.SeedFile); err != nil {
+		return err
+	}
+	app, err := api.New(api.Config{
+		DB:           conn,
+		Password:     cfg.Password,
+		CookieSecure: cfg.CookieSecure,
+		Static:       web.FS(),
+		Version:      version,
+	})
+	if err != nil {
+		return err
+	}
+
 	srv := &http.Server{
-		Addr: ":" + cfg.Port,
-		Handler: api.New(api.Config{
-			DB:           conn,
-			Password:     cfg.Password,
-			CookieSecure: cfg.CookieSecure,
-			Static:       web.FS(),
-		}).Handler(),
+		Addr:              ":" + cfg.Port,
+		Handler:           app.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -109,6 +123,26 @@ func run() error {
 		return err
 	}
 	return nil
+}
+
+// seed wczytuje dane startowe do nowej bazy. Brak pliku to nie błąd: profil
+// firmy można też wpisać w aplikacji.
+func seed(ctx context.Context, conn *sql.DB, path string) error {
+	if path == "" {
+		return nil
+	}
+	data, err := os.ReadFile(path) //nolint:gosec // ścieżka pochodzi z konfiguracji serwera
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	loaded, err := store.New(conn, time.Now).Seed(ctx, bytes.NewReader(data))
+	if loaded {
+		log.Printf("wczytano dane startowe z %s", path)
+	}
+	return err
 }
 
 func healthcheck(url string) error {

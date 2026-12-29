@@ -1,0 +1,119 @@
+import type { Dictionaries, Invoice, Preview, Seller } from "../types";
+
+const label = (s: string) => ({ pl: s, en: `${s} (en)` });
+
+/** Skrócone słowniki o takim samym kształcie jak w backendzie. */
+export const dict: Dictionaries = {
+  scenarios: [
+    {
+      code: "EU_SERVICES_REVERSE_CHARGE",
+      label: label("Usługi dla firmy z UE"),
+      buyerIdType: "EU_VAT",
+      vatRates: ["np II"],
+      currency: "EUR",
+      saleDateMode: "PERIOD",
+      unit: "dzień",
+      reverseCharge: true,
+    },
+    {
+      code: "DOMESTIC_VAT",
+      label: label("Faktura krajowa z VAT"),
+      buyerIdType: "PL_NIP",
+      vatRates: ["23", "8", "5", "0 KR", "zw"],
+      currency: "PLN",
+      saleDateMode: "SINGLE_DATE",
+      unit: "szt.",
+      reverseCharge: false,
+    },
+    {
+      code: "DOMESTIC_EXEMPT",
+      label: label("Sprzedawca zwolniony"),
+      buyerIdType: "PL_NIP",
+      vatRates: ["zw"],
+      currency: "PLN",
+      saleDateMode: "SINGLE_DATE",
+      unit: "usł.",
+      reverseCharge: false,
+    },
+  ],
+  vatRates: [
+    { code: "23", percent: 23, label: label("23%"), hidden: false },
+    { code: "22", percent: 22, label: label("22%"), hidden: true },
+    { code: "zw", percent: 0, label: label("zw."), hidden: false },
+    { code: "np II", percent: 0, label: label("np II"), hidden: false },
+  ],
+  paymentMethods: [{ code: "6", label: label("przelew"), enabled: true }],
+  invoiceTypes: [
+    { code: "VAT", label: label("podstawowa"), enabled: true },
+    { code: "KOR", label: label("korygująca"), enabled: false },
+  ],
+  currencies: ["PLN", "EUR"],
+  units: ["szt.", "dzień"],
+  exemptionBases: ["art. 113 ust. 1 ustawy o VAT"],
+  gtu: ["GTU_12"],
+  countries: [
+    { code: "PL", label: label("Polska") },
+    { code: "CZ", label: label("Czechy") },
+  ],
+  euVatPrefixes: [
+    { code: "CZ", label: label("Czechy") },
+    { code: "PL", label: label("Polska") },
+  ],
+};
+
+export const seller: Seller = {
+  nip: "5265877635",
+  name: "Testowa Firma",
+  countryCode: "PL",
+  addressL1: "ul. Prosta 1",
+  addressL2: "",
+  email: "",
+  phone: "",
+  vatStatus: "EXEMPT",
+  iban: "PL61109010140000071219812874",
+  swift: "",
+  bankName: "",
+};
+
+export const preview: Preview = {
+  totals: {
+    lineNet: ["1920.00"],
+    groups: [{ rate: "np II", net: "1920.00", vat: "0.00", gross: "1920.00" }],
+    net: "1920.00",
+    vat: "0.00",
+    gross: "1920.00",
+    netPln: "8220.48",
+  },
+  rate: { rate: "4.2815", table: "242/A/NBP/2026", date: "2026-12-14" },
+  fields: {},
+  warnings: ["Przykładowe ostrzeżenie"],
+};
+
+export type Call = { method: string; url: string; body: Invoice };
+
+/** Podstawia backend. Zwraca listę wykonanych żądań. */
+export function fakeBackend(routes: Record<string, unknown>): Call[] {
+  const calls: Call[] = [];
+  const all: Record<string, unknown> = {
+    "GET /api/dictionaries": dict,
+    "GET /api/seller": seller,
+    "GET /api/contractors": [],
+    "GET /api/invoices": [],
+    "GET /api/invoices/next-number": { number: "3/12/2026" },
+    "POST /api/invoices/preview": preview,
+    ...routes,
+  };
+  globalThis.fetch = ((url: string, init: RequestInit) => {
+    const method = init.method ?? "GET";
+    calls.push({ method, url, body: init.body ? (JSON.parse(init.body as string) as Invoice) : (undefined as never) });
+    const answer = all[`${method} ${url.split("?")[0]}`];
+    if (answer === undefined) return Promise.resolve(new Response("{}", { status: 404 }));
+    const { status = 200, body = answer } = (answer as { status?: number; body?: unknown }) ?? {};
+    return Promise.resolve(
+      new Response(JSON.stringify(typeof status === "number" ? body : answer), {
+        status: typeof status === "number" ? status : 200,
+      }),
+    );
+  }) as typeof fetch;
+  return calls;
+}

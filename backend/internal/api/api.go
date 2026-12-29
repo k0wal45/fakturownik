@@ -2,6 +2,7 @@
 package api
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"database/sql"
 	"io/fs"
@@ -9,8 +10,12 @@ import (
 	"path"
 	"strings"
 	"time"
+	_ "time/tzdata" // strefa Europe/Warsaw także tam, gdzie system jej nie ma
 
 	"github.com/k0wal45/fakturownik/internal/msg"
+	"github.com/k0wal45/fakturownik/internal/nbp"
+	"github.com/k0wal45/fakturownik/internal/store"
+	"github.com/k0wal45/fakturownik/internal/vies"
 )
 
 const maxBodyBytes = 16 << 10
@@ -21,6 +26,9 @@ type Config struct {
 	CookieSecure bool
 	Static       fs.FS            // zbudowany frontend; nil = brak
 	Now          func() time.Time // nil = time.Now
+	Version      string
+	NBPURL       string // puste = prawdziwe API
+	VIESURL      string
 }
 
 type Server struct {
@@ -30,9 +38,18 @@ type Server struct {
 	static       fs.FS
 	now          func() time.Time
 	limiter      *loginLimiter
+	store        *store.Store
+	nbp          *nbp.Client
+	vies         *vies.Client
+	version      string
+	zone         *time.Location
 }
 
-func New(cfg Config) *Server {
+func New(cfg Config) (*Server, error) {
+	zone, err := time.LoadLocation("Europe/Warsaw")
+	if err != nil {
+		return nil, err
+	}
 	now := cfg.Now
 	if now == nil {
 		now = time.Now
@@ -44,8 +61,16 @@ func New(cfg Config) *Server {
 		static:       cfg.Static,
 		now:          now,
 		limiter:      newLoginLimiter(maxLoginFails, loginWindow, now),
-	}
+		store:        store.New(cfg.DB, now),
+		nbp:          nbp.New(cmp.Or(cfg.NBPURL, nbp.BaseURL), now),
+		vies:         vies.New(cmp.Or(cfg.VIESURL, vies.BaseURL)),
+		version:      cfg.Version,
+		zone:         zone,
+	}, nil
 }
+
+// today to bieżąca data w Polsce (RRRR-MM-DD), niezależnie od strefy serwera.
+func (s *Server) today() string { return s.now().In(s.zone).Format(time.DateOnly) }
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -63,6 +88,26 @@ func (s *Server) Handler() http.Handler {
 	private("GET /api/costs", s.listCosts)
 	private("POST /api/costs", s.createCost)
 	private("DELETE /api/costs/{id}", s.deleteCost)
+
+	private("GET /api/dictionaries", s.dictionaries)
+	private("GET /api/seller", s.getSeller)
+	private("PUT /api/seller", s.putSeller)
+	private("GET /api/contractors", s.listContractors)
+	private("POST /api/contractors", s.createContractor)
+	private("PUT /api/contractors/{id}", s.updateContractor)
+	private("DELETE /api/contractors/{id}", s.deleteContractor)
+	private("GET /api/nbp-rate", s.nbpRate)
+	private("GET /api/vies", s.checkVIES)
+
+	private("GET /api/invoices", s.listInvoices)
+	private("POST /api/invoices", s.createInvoice)
+	private("POST /api/invoices/preview", s.previewInvoice)
+	private("GET /api/invoices/next-number", s.nextNumber)
+	private("GET /api/invoices/{id}", s.getInvoice)
+	private("PUT /api/invoices/{id}", s.updateInvoice)
+	private("DELETE /api/invoices/{id}", s.deleteInvoice)
+	private("GET /api/invoices/{id}/xml", s.invoiceXML)
+	private("POST /api/invoices/{id}/duplicate", s.duplicateInvoice)
 
 	public("/api/", func(http.ResponseWriter, *http.Request) error {
 		return notFound(msg.T("Nie znaleziono.", "Not found."))

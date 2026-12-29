@@ -21,6 +21,7 @@ RUN go mod download
 COPY backend/ ./
 # oficjalne schematy i przykłady MF: używają ich testy
 COPY docs/ksef /src/docs/ksef
+COPY seed.example.json /src/
 COPY --from=frontend /src/frontend/dist ./web/dist
 RUN REQUIRE_XMLLINT=1 go test ./... \
  && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o /out/fakturownik . \

@@ -1,0 +1,44 @@
+{
+  "seller": {
+    "nip": "5265877635",
+    "name": "Przykładowa Firma Jan Nowak",
+    "countryCode": "PL",
+    "addressL1": "ul. Prosta 1/2",
+    "addressL2": "00-001 Warszawa",
+    "email": "",
+    "phone": "",
+    "vatStatus": "EXEMPT",
+    "iban": "",
+    "swift": "",
+    "bankName": ""
+  },
+  "contractors": [
+    {
+      "idType": "EU_VAT",
+      "kodUE": "CZ",
+      "nrVatUE": "12345678",
+      "name": "Example s.r.o.",
+      "countryCode": "CZ",
+      "addressL1": "Dlouhá 1",
+      "addressL2": "110 00 Praha"
+    }
+  ],
+  "invoice": {
+    "scenario": "EU_SERVICES_REVERSE_CHARGE",
+    "invoiceType": "VAT",
+    "number": "1/12/2026",
+    "issueDate": "2026-12-31",
+    "saleDateMode": "PERIOD",
+    "periodFrom": "2026-12-01",
+    "periodTo": "2026-12-31",
+    "currency": "EUR",
+    "buyer": { "idType": "EU_VAT", "kodUE": "CZ", "countryCode": "CZ" },
+    "items": [
+      { "name": "Software development services", "unit": "dzień", "quantity": "20", "unitPrice": "100.00", "vatRate": "np II" }
+    ],
+    "annotations": { "reverseCharge": true },
+    "payment": { "dueDate": "2027-01-14", "method": "6" },
+    "exchangeRate": { "mode": "NBP" },
+    "showPlnConversion": true
+  }
+}

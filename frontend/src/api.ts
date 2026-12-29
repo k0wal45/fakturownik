@@ -1,4 +1,15 @@
 import type { Lang } from "./i18n";
+import type {
+  Buyer,
+  Contractor,
+  Dictionaries,
+  Invoice,
+  InvoiceSummary,
+  InvoiceView,
+  Preview,
+  Seller,
+  ViesResult,
+} from "./types";
 import { translate } from "./i18n";
 
 export type Cost = {
@@ -68,4 +79,24 @@ export const api = {
   costs: (month: string) => request<CostList>("GET", `/api/costs?month=${encodeURIComponent(month)}`),
   createCost: (c: Omit<Cost, "id">) => request<Cost>("POST", "/api/costs", c),
   deleteCost: (id: number) => request<void>("DELETE", `/api/costs/${id}`),
+
+  dictionaries: () => request<Dictionaries>("GET", "/api/dictionaries"),
+  seller: () => request<Seller | null>("GET", "/api/seller"),
+  saveSeller: (s: Seller) => request<Seller>("PUT", "/api/seller", s),
+  contractors: () => request<Contractor[]>("GET", "/api/contractors"),
+  createContractor: (b: Buyer) => request<Contractor>("POST", "/api/contractors", b),
+  updateContractor: (id: number, b: Buyer) => request<Contractor>("PUT", `/api/contractors/${id}`, b),
+  deleteContractor: (id: number) => request<void>("DELETE", `/api/contractors/${id}`),
+  vies: (country: string, number: string) =>
+    request<ViesResult>("GET", `/api/vies?${new URLSearchParams({ country, number })}`),
+
+  invoices: () => request<InvoiceSummary[]>("GET", "/api/invoices"),
+  invoice: (id: number) => request<InvoiceView>("GET", `/api/invoices/${id}`),
+  nextNumber: (date: string) =>
+    request<{ number: string }>("GET", `/api/invoices/next-number?${new URLSearchParams({ date })}`),
+  previewInvoice: (inv: Invoice, id = 0) =>
+    request<Preview>("POST", `/api/invoices/preview${id ? `?id=${id}` : ""}`, inv),
+  saveInvoice: (inv: Invoice, id = 0, draft = false) =>
+    request<InvoiceView>(id ? "PUT" : "POST", `/api/invoices${id ? `/${id}` : ""}${draft ? "?draft=true" : ""}`, inv),
+  deleteInvoice: (id: number) => request<void>("DELETE", `/api/invoices/${id}`),
 };
