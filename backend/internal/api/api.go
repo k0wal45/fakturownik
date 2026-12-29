@@ -12,6 +12,7 @@ import (
 	"time"
 	_ "time/tzdata" // strefa Europe/Warsaw także tam, gdzie system jej nie ma
 
+	"github.com/k0wal45/fakturownik/internal/backup"
 	"github.com/k0wal45/fakturownik/internal/ksef"
 	"github.com/k0wal45/fakturownik/internal/msg"
 	"github.com/k0wal45/fakturownik/internal/nbp"
@@ -31,6 +32,7 @@ type Config struct {
 	NBPURL       string // puste = prawdziwe API
 	VIESURL      string
 	Ksef         ksef.Env
+	Backup       *backup.Service
 }
 
 type Server struct {
@@ -45,6 +47,7 @@ type Server struct {
 	vies         *vies.Client
 	version      string
 	ksef         ksef.Env
+	backup       *backup.Service
 	zone         *time.Location
 }
 
@@ -69,6 +72,7 @@ func New(cfg Config) (*Server, error) {
 		vies:         vies.New(cmp.Or(cfg.VIESURL, vies.BaseURL)),
 		version:      cfg.Version,
 		ksef:         cfg.Ksef,
+		backup:       cfg.Backup,
 		zone:         zone,
 	}, nil
 }
@@ -120,6 +124,12 @@ func (s *Server) Handler() http.Handler {
 	private("GET /api/invoices/{id}/upo", s.invoiceUPO)
 	private("POST /api/invoices/{id}/pdf", s.createPDF)
 	private("GET /api/invoices/{id}/pdf/{lang}", s.invoicePDF)
+
+	private("GET /api/backup", s.listBackups)
+	private("GET /api/backup/download", s.downloadBackup)
+	private("GET /api/backup/files/{name}", s.storedBackup)
+	private("POST /api/backup/inspect", s.inspectBackup)
+	private("POST /api/backup/restore", s.restoreBackup)
 
 	public("/api/", func(http.ResponseWriter, *http.Request) error {
 		return notFound(msg.T("Nie znaleziono.", "Not found."))

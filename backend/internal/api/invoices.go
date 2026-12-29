@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"regexp"
 	"strings"
 	"time"
 
@@ -388,18 +387,7 @@ func (s *Server) invoiceXML(w http.ResponseWriter, r *http.Request) error {
 	if v.Status == store.Draft {
 		return notFound(msg.T("Wersja robocza nie ma jeszcze pliku XML.", "A draft has no XML file yet."))
 	}
-	return sendFile(w, "application/xml", "attachment", "FA_"+safeName(v.Number)+".xml", v.ValidXML())
-}
-
-var unsafeChars = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
-
-// safeName robi z numeru faktury bezpieczną nazwę pliku.
-func safeName(number string) string {
-	name := strings.Trim(unsafeChars.ReplaceAllString(number, "-"), "-.")
-	if name == "" {
-		return "faktura"
-	}
-	return name[:min(len(name), 100)]
+	return sendFile(w, "application/xml", "attachment", "FA_"+fa3.SafeName(v.Number)+".xml", v.ValidXML())
 }
 
 // sendFile wysyła plik. "inline" (otwarcie w przeglądarce) jest tylko dla PDF, które sami rysujemy.

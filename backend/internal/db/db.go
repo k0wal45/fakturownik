@@ -73,6 +73,9 @@ var migrations = []string{
 	);`,
 }
 
+// Version to wersja schematu znana temu programowi.
+var Version = len(migrations)
+
 // Open otwiera (lub tworzy) bazę pod path i doprowadza schemat do najnowszej wersji.
 func Open(ctx context.Context, path string) (*sql.DB, error) {
 	if dir := filepath.Dir(path); dir != "" {
@@ -92,14 +95,60 @@ func Open(ctx context.Context, path string) (*sql.DB, error) {
 		conn.Close()
 		return nil, fmt.Errorf("otwieranie bazy %s: %w", path, err)
 	}
-	if err := migrate(ctx, conn); err != nil {
+	if err := Migrate(ctx, conn); err != nil {
 		conn.Close()
 		return nil, err
 	}
 	return conn, nil
 }
 
-func migrate(ctx context.Context, conn *sql.DB) error {
+// OpenCopy otwiera kopię bazy, która może pochodzić z zewnątrz: nic nie migruje, wyłącza funkcje
+// wywoływane ze schematu i nie zostawia obok plików -wal i -shm.
+func OpenCopy(path string) (*sql.DB, error) {
+	conn, err := sql.Open("sqlite", "file:"+filepath.ToSlash(path)+
+		"?mode=rw&_pragma=trusted_schema(0)&_pragma=foreign_keys(1)&_pragma=secure_delete(1)&_pragma=journal_mode(DELETE)")
+	if err != nil {
+		return nil, err
+	}
+	conn.SetMaxOpenConns(1)
+	return conn, nil
+}
+
+// Schema zwraca definicje wszystkich tabel, indeksów, widoków i wyzwalaczy.
+func Schema(ctx context.Context, conn *sql.DB) ([]string, error) {
+	rows, err := conn.QueryContext(ctx, `SELECT type || ' ' || name || ': ' || COALESCE(sql, '') FROM sqlite_schema
+		WHERE name NOT LIKE 'sqlite\_%' ESCAPE '\' ORDER BY 1`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var s string
+		if err := rows.Scan(&s); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}
+
+// CurrentSchema zwraca Schema nowej, pustej bazy.
+func CurrentSchema(ctx context.Context) ([]string, error) {
+	conn, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Close()
+	conn.SetMaxOpenConns(1)
+	if err := Migrate(ctx, conn); err != nil {
+		return nil, err
+	}
+	return Schema(ctx, conn)
+}
+
+// Migrate doprowadza schemat do wersji Version.
+func Migrate(ctx context.Context, conn *sql.DB) error {
 	if _, err := conn.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
 		version    INTEGER PRIMARY KEY,
 		applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))

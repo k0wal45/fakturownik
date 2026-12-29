@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 )
 
@@ -39,6 +40,23 @@ func TestConfigCookieSecure(t *testing.T) {
 	}
 	if _, err := loadConfig(env(map[string]string{"APP_PASSWORD": "dlugie-haslo", "PORT": "99999"})); err == nil {
 		t.Fatal("niepoprawny PORT powinien dać błąd")
+	}
+}
+
+func TestConfigBackup(t *testing.T) {
+	load := func(dir, keep string) (config, error) {
+		return loadConfig(env(map[string]string{"APP_PASSWORD": "dlugie-haslo", "DB_PATH": "/data/app.db", "BACKUP_DIR": dir, "BACKUP_KEEP": keep}))
+	}
+	if cfg, err := load("", ""); err != nil || filepath.ToSlash(cfg.BackupDir) != "/data/backups" || cfg.BackupKeep != 14 {
+		t.Fatalf("wartości domyślne: %+v %v", cfg, err)
+	}
+	if cfg, err := load("/kopie", "0"); err != nil || cfg.BackupDir != "/kopie" || cfg.BackupKeep != 0 {
+		t.Fatalf("własne ustawienia: %+v %v", cfg, err)
+	}
+	for _, keep := range []string{"-1", "dwa"} {
+		if _, err := load("", keep); err == nil {
+			t.Errorf("BACKUP_KEEP=%s powinno dać błąd", keep)
+		}
 	}
 }
 

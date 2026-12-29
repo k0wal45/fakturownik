@@ -164,7 +164,7 @@ func (s *Server) previewPDF(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return sendFile(w, "application/pdf", "inline", "podglad_"+safeName(v.Number)+"_"+lang+".pdf", data)
+	return sendFile(w, "application/pdf", "inline", "podglad_"+fa3.SafeName(v.Number)+"_"+lang+".pdf", data)
 }
 
 var (
@@ -254,5 +254,5 @@ func (s *Server) invoicePDF(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return sendFile(w, "application/pdf", "attachment", "FA_"+safeName(v.Number)+"_"+safeName(lang)+".pdf", data)
+	return sendFile(w, "application/pdf", "attachment", "FA_"+fa3.SafeName(v.Number)+"_"+fa3.SafeName(lang)+".pdf", data)
 }

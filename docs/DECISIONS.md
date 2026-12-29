@@ -101,6 +101,26 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 - Data w numerze KSeF to dzień jego nadania, więc nie może być wcześniejsza niż data wystawienia (`P_1`).
 - Numer można usunąć (pomyłka przy wpisywaniu). Usuwa to też UPO, plik z KSeF i gotowe PDF-y.
 
+## Kopia zapasowa
+
+- Pliki faktur są w bazie, więc do przywrócenia wystarcza zrzut `app.db` (`VACUUM INTO`). Osobne pliki XML, UPO i PDF
+  w ZIP są po to, żeby dało się je otworzyć bez aplikacji. Ich sumy też są sprawdzane.
+- Kopia nie zawiera sesji logowania, hasła ani `.env`. Nie jest szyfrowana: hasło do pliku, które łatwo zgubić,
+  byłoby większym ryzykiem. Strona o tym uprzedza.
+- Przywracanie ma dwa kroki: sprawdzenie pliku i potwierdzenie. Sprawdzona baza czeka na serwerze 15 minut,
+  więc dużego pliku nie wysyła się dwa razy.
+- Dane są podmieniane w jednej transakcji (`ATTACH`), a nie przez zamianę pliku bazy. Błąd w połowie zostawia stare
+  dane, a użytkownik pozostaje zalogowany.
+- Przyjmowany jest tylko plik, w którym zgadzają się manifest, lista plików, sumy i budowa bazy (te same tabele,
+  bez dodatkowych wyzwalaczy i widoków). Starszy schemat dostaje migracje, nowszy jest odrzucany.
+- Ochrona przed zip-slip: nazwy z archiwum nigdy nie stają się ścieżkami, a na dysk trafia tylko baza do pliku
+  o naszej nazwie. Ochrona przed „bombą ZIP”: 200 MB wysłanego pliku, 1 GB i 100 000 plików po rozpakowaniu.
+  Sumy SHA-256 wykrywają uszkodzenie, ale nie celową podmianę, bo manifest nie jest podpisany.
+- Manifest zapisuje środowisko KSeF. Kopia z testowego przywracana na produkcji (i odwrotnie) dostaje ostrzeżenie,
+  a nie blokadę: tak przenosi się dane firmy i kontrahentów.
+- Pliki tymczasowe powstają w `BACKUP_DIR`, bo `/tmp` w kontenerze zajmuje pamięć RAM. Pozostałości są usuwane przy starcie.
+- Kopie dzienne są domyślnie włączone (`BACKUP_KEEP=14`). Wymaganie nazywało je opcjonalnymi; `0` je wyłącza.
+
 ## PDF
 
 - Danymi wejściowymi jest plik XML, a nie formularz, więc PDF nie może pokazać czegoś innego niż faktura w KSeF.

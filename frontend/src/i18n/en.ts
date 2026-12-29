@@ -14,6 +14,7 @@ export const en: Messages = {
   "nav.seller": "My company",
   "nav.costs": "Costs",
   "nav.summary": "Summary",
+  "nav.backup": "Backup",
 
   "login.password": "Password",
   "login.submit": "Log in",
@@ -172,6 +173,47 @@ export const en: Messages = {
   "summary.incomeNote": "Estimated income – without corrections and social security contributions",
   "summary.vatPayerNote":
     "You are an active VAT payer and costs are counted gross. If you deduct VAT on purchases, your income is higher.",
+
+  "backup.title": "Backup",
+  "backup.download": "Download a backup",
+  "backup.contents":
+    "The ZIP file contains the whole database (invoices, drafts, contractors, costs and company details) and separate XML, UPO and PDF files that you can open without this app.",
+  "backup.private":
+    "The file is not encrypted and contains your contractors’ data, so keep it in a safe place. It does not include the app password or the .env file.",
+  "backup.stored": "Backups on the server",
+  "backup.keep":
+    "The server makes a backup once a day and saves the current data before every restore. It keeps this many of the newest of each kind: {count}.",
+  "backup.keepOff":
+    "Daily backups are off (BACKUP_KEEP=0). The server only saves the current data before every restore.",
+  "backup.sameDisk":
+    "These backups are on the same disk as the database. From time to time, download one to your computer.",
+  "backup.none": "There are no backups yet.",
+  "backup.auto": "daily",
+  "backup.przed-przywroceniem": "before a restore",
+  "backup.get": "Download",
+  "backup.getOne": "Download the backup from {date}",
+  "backup.restore": "Restore from a backup",
+  "backup.restoreHint":
+    "Choose a ZIP file downloaded from this app. You will first see what is inside. The data changes only after you confirm.",
+  "backup.file": "Backup file (ZIP, up to {limit})",
+  "backup.check": "Check the file",
+  "backup.checking": "Checking…",
+  "backup.tooBig": "The file is too large. The limit is {limit}.",
+  "backup.preview": "Backup from {date}",
+  "backup.inBackup": "In the backup",
+  "backup.now": "Now in the app",
+  "backup.invoices": "Invoices and drafts",
+  "backup.costs": "Costs",
+  "backup.contractors": "Contractors",
+  "backup.version": "App version: {version}",
+  "backup.otherEnv":
+    "The backup comes from the “{backup}” KSeF environment, but this server uses “{server}”. QR codes and links of the invoices in the backup will point to “{server}”, where those invoices do not exist.",
+  "backup.warning":
+    "All current data will be replaced with the data from the backup. The server will save a backup of the current data first.",
+  "backup.replace": "Replace current data",
+  "backup.replacing": "Restoring…",
+  "backup.confirm": "Replace all current data with the backup from {date}?",
+  "backup.done": "The data has been restored. The previous data was saved on the server as {name}.",
 
   "form.newTitle": "New invoice",
   "form.editTitle": "Invoice {number}",

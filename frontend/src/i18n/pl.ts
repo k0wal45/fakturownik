@@ -12,6 +12,7 @@ export const pl = {
   "nav.seller": "Moja firma",
   "nav.costs": "Koszty",
   "nav.summary": "Podsumowanie",
+  "nav.backup": "Kopia zapasowa",
 
   "login.password": "Hasło",
   "login.submit": "Zaloguj",
@@ -170,6 +171,46 @@ export const pl = {
   "summary.incomeNote": "Dochód orientacyjny – bez korekt i składek ZUS",
   "summary.vatPayerNote":
     "Jesteś czynnym podatnikiem VAT, a koszty są liczone brutto. Jeśli odliczasz VAT od zakupów, dochód jest wyższy.",
+
+  "backup.title": "Kopia zapasowa",
+  "backup.download": "Pobierz kopię zapasową",
+  "backup.contents":
+    "Plik ZIP zawiera całą bazę (faktury, wersje robocze, kontrahentów, koszty i dane firmy) oraz osobno pliki XML, UPO i PDF, które otworzysz bez tej aplikacji.",
+  "backup.private":
+    "Plik nie jest zaszyfrowany i zawiera dane Twoich kontrahentów, więc przechowuj go w bezpiecznym miejscu. Nie ma w nim hasła do aplikacji ani pliku .env.",
+  "backup.stored": "Kopie na serwerze",
+  "backup.keep":
+    "Serwer sam robi kopię raz dziennie, a przed każdym przywracaniem zapisuje obecne dane. Z każdego rodzaju zostawia najnowsze: {count}.",
+  "backup.keepOff":
+    "Kopie dzienne są wyłączone (BACKUP_KEEP=0). Serwer zapisuje tylko kopię obecnych danych przed każdym przywracaniem.",
+  "backup.sameDisk": "Te kopie leżą na tym samym dysku co baza. Co jakiś czas pobierz kopię na swój komputer.",
+  "backup.none": "Nie ma jeszcze żadnej kopii.",
+  "backup.auto": "dzienna",
+  "backup.przed-przywroceniem": "sprzed przywrócenia",
+  "backup.get": "Pobierz",
+  "backup.getOne": "Pobierz kopię z {date}",
+  "backup.restore": "Przywróć z kopii",
+  "backup.restoreHint":
+    "Wybierz plik ZIP pobrany z tej aplikacji. Najpierw zobaczysz, co jest w środku. Dane zmienią się dopiero po potwierdzeniu.",
+  "backup.file": "Plik kopii (ZIP, do {limit})",
+  "backup.check": "Sprawdź plik",
+  "backup.checking": "Sprawdzanie…",
+  "backup.tooBig": "Plik jest za duży. Limit to {limit}.",
+  "backup.preview": "Kopia z {date}",
+  "backup.inBackup": "W kopii",
+  "backup.now": "Teraz w aplikacji",
+  "backup.invoices": "Faktury i wersje robocze",
+  "backup.costs": "Koszty",
+  "backup.contractors": "Kontrahenci",
+  "backup.version": "Wersja aplikacji: {version}",
+  "backup.otherEnv":
+    "Kopia pochodzi ze środowiska KSeF „{backup}”, a ten serwer używa „{server}”. Kody QR i linki do faktur z kopii będą prowadzić do środowiska „{server}”, w którym tych faktur nie ma.",
+  "backup.warning":
+    "Wszystkie obecne dane zostaną zastąpione danymi z kopii. Przedtem serwer zapisze kopię obecnych danych.",
+  "backup.replace": "Zastąp obecne dane",
+  "backup.replacing": "Przywracanie…",
+  "backup.confirm": "Zastąpić wszystkie obecne dane danymi z kopii z {date}?",
+  "backup.done": "Dane zostały przywrócone. Poprzednie zapisano na serwerze w pliku {name}.",
 
   "form.newTitle": "Nowa faktura",
   "form.editTitle": "Faktura {number}",

@@ -189,6 +189,26 @@ export type MonthSummary = {
   sellerPaysVat: boolean;
 };
 
+export type BackupCounts = { invoices: number; costs: number; contractors: number };
+
+export type BackupList = {
+  items: { name: string; kind: "auto" | "przed-przywroceniem"; size: number; createdAt: string }[];
+  keep: number; // 0 = kopie dzienne wyłączone
+  maxUpload: number; // bajty
+};
+
+/** Sprawdzona kopia, która czeka na potwierdzenie. */
+export type BackupPreview = {
+  token: string;
+  createdAt: string;
+  appVersion: string;
+  schemaVersion: number;
+  ksefEnv: string;
+  otherKsefEnv: boolean;
+  counts: BackupCounts;
+  current: BackupCounts; // dane, które zostaną zastąpione
+};
+
 export type InvoiceSummary = {
   id: number;
   status: InvoiceStatus;

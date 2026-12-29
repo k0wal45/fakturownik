@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ApiError, setApiLang } from "./api";
 import { initialLang, LangContext, storeLang, translate, type Lang, type MessageKey } from "./i18n";
 import { useRoute } from "./lib/route";
+import Backup from "./pages/Backup";
 import Contractors from "./pages/Contractors";
 import Costs from "./pages/Costs";
 import InvoiceDetail from "./pages/InvoiceDetail";
@@ -18,6 +19,7 @@ const NAV: { path: string; label: MessageKey }[] = [
   { path: "seller", label: "nav.seller" },
   { path: "costs", label: "nav.costs" },
   { path: "summary", label: "nav.summary" },
+  { path: "backup", label: "nav.backup" },
 ];
 
 export default function App() {
@@ -111,6 +113,7 @@ export default function App() {
           {section === "contractors" && <Contractors dict={dict} onError={onError} />}
           {section === "seller" && <SellerPage dict={dict} onError={onError} />}
           {section === "summary" && <Summary onError={onError} onLoaded={clearError} />}
+          {section === "backup" && <Backup ksefEnv={dict.ksef.env} onError={onError} />}
           {section === "costs" && <Costs onError={onError} onLoaded={clearError} />}
         </div>
       )}

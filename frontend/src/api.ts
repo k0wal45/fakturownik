@@ -1,5 +1,7 @@
 import type { Lang } from "./i18n";
 import type {
+  BackupList,
+  BackupPreview,
   Buyer,
   Contractor,
   Dictionaries,
@@ -55,12 +57,14 @@ export function setApiLang(next: Lang) {
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { "Accept-Language": lang };
   const form = body instanceof FormData; // nagłówek z granicą multipart ustawia przeglądarka
-  if (body !== undefined && !form) headers["Content-Type"] = "application/json";
+  const file = body instanceof Blob; // kopia zapasowa; Windows podaje dla ZIP różne typy
+  if (file) headers["Content-Type"] = "application/zip";
+  else if (body !== undefined && !form) headers["Content-Type"] = "application/json";
   const res = await fetch(url, {
     method,
     credentials: "same-origin",
     headers,
-    body: body === undefined || form ? body : JSON.stringify(body),
+    body: body === undefined || form || file ? body : JSON.stringify(body),
   }).catch((cause: unknown) => {
     throw new Error(translate(lang, "error.network"), { cause });
   });
@@ -86,6 +90,10 @@ export const api = {
   deleteCost: (id: number) => request<void>("DELETE", `/api/costs/${id}`),
 
   summary: (month: string) => request<MonthSummary>("GET", `/api/summary?${new URLSearchParams({ month })}`),
+
+  backups: () => request<BackupList>("GET", "/api/backup"),
+  inspectBackup: (file: File) => request<BackupPreview>("POST", "/api/backup/inspect", file),
+  restoreBackup: (token: string) => request<{ saved: string }>("POST", "/api/backup/restore", { token }),
 
   dictionaries: () => request<Dictionaries>("GET", "/api/dictionaries"),
   seller: () => request<Seller | null>("GET", "/api/seller"),

@@ -348,3 +348,13 @@ func TestDiff(t *testing.T) {
 		t.Errorf("różnice: %v %v", d, err)
 	}
 }
+
+func TestSafeName(t *testing.T) {
+	for in, want := range map[string]string{
+		"1/12/2026": "1-12-2026", `a"; filename="x.exe`: "a-filename-x.exe", "../../etc": "etc", "żółć": "faktura", "\r\nX: y": "X-y",
+	} {
+		if got := SafeName(in); got != want {
+			t.Errorf("%q → %q, oczekiwano %q", in, got, want)
+		}
+	}
+}

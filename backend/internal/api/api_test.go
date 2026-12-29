@@ -14,6 +14,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/k0wal45/fakturownik/internal/backup"
 	"github.com/k0wal45/fakturownik/internal/db"
 )
 
@@ -47,7 +48,11 @@ func newEnv(t *testing.T) *env {
 		"index.html":    {Data: []byte("<!doctype html><title>app</title>")},
 		"assets/app.js": {Data: []byte("console.log(1)")},
 	}
-	s, err := New(Config{DB: conn, Password: testPassword, Static: static, Now: clock.Now, Version: "test", NBPURL: fakeNBP(t), VIESURL: fakeVIES(t), Ksef: testKsef(t)})
+	backups, err := backup.New(backup.Config{DB: conn, Dir: filepath.Join(t.TempDir(), "backups"), Keep: 2, AppVersion: "test", KsefEnv: "test", Now: clock.Now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(Config{Backup: backups, DB: conn, Password: testPassword, Static: static, Now: clock.Now, Version: "test", NBPURL: fakeNBP(t), VIESURL: fakeVIES(t), Ksef: testKsef(t)})
 	if err != nil {
 		t.Fatal(err)
 	}

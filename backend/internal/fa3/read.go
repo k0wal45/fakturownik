@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -54,6 +55,17 @@ func (fa Fa) Rate() string {
 		}
 	}
 	return ""
+}
+
+var unsafeChars = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
+
+// SafeName robi z numeru faktury bezpieczną nazwę pliku.
+func SafeName(number string) string {
+	name := strings.Trim(unsafeChars.ReplaceAllString(number, "-"), "-.")
+	if name == "" {
+		return "faktura"
+	}
+	return name[:min(len(name), 100)]
 }
 
 // Parse czyta fakturę sprawdzoną wcześniej przez validate.Invoice.

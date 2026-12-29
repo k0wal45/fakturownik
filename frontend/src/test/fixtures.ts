@@ -150,7 +150,8 @@ export function fakeBackend(routes: Record<string, unknown>): Call[] {
   globalThis.fetch = (async (url: string, init: RequestInit) => {
     const method = init.method ?? "GET";
     const form = init.body instanceof FormData ? init.body : undefined;
-    const body = (init.body && !form ? JSON.parse(init.body as string) : undefined) as Invoice;
+    const json = init.body && !form && !(init.body instanceof Blob);
+    const body = (json ? JSON.parse(init.body as string) : undefined) as Invoice;
     calls.push({ method, url, body, form });
     const answer = await all[`${method} ${url.split("?")[0]}`];
     if (answer === undefined) return new Response("{}", { status: 404 });

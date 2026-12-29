@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -10,11 +11,14 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
+	"sync"
 	"syscall"
 	"time"
 
 	"github.com/k0wal45/fakturownik/internal/api"
+	"github.com/k0wal45/fakturownik/internal/backup"
 	"github.com/k0wal45/fakturownik/internal/db"
 	"github.com/k0wal45/fakturownik/internal/ksef"
 	"github.com/k0wal45/fakturownik/internal/store"
@@ -29,6 +33,8 @@ type config struct {
 	CookieSecure bool
 	SeedFile     string
 	Ksef         ksef.Env
+	BackupDir    string
+	BackupKeep   int
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
@@ -60,6 +66,12 @@ func loadConfig(getenv func(string) string) (config, error) {
 		}
 		cfg.CookieSecure = b
 	}
+	cfg.BackupDir = cmp.Or(getenv("BACKUP_DIR"), filepath.Join(filepath.Dir(cfg.DBPath), "backups"))
+	keep, err := strconv.Atoi(cmp.Or(getenv("BACKUP_KEEP"), "14"))
+	if err != nil || keep < 0 {
+		return cfg, fmt.Errorf("nieprawidłowe BACKUP_KEEP: %q (liczba kopii, 0 wyłącza kopie dzienne)", getenv("BACKUP_KEEP"))
+	}
+	cfg.BackupKeep = keep
 	env, err := ksef.NewEnv(getenv("KSEF_ENV"), getenv("KSEF_QR_BASE_URL"))
 	if err != nil {
 		return cfg, err
@@ -100,7 +112,12 @@ func run() error {
 	if err := seed(ctx, conn, cfg.SeedFile); err != nil {
 		return err
 	}
+	backups, err := backup.New(backup.Config{DB: conn, Dir: cfg.BackupDir, Keep: cfg.BackupKeep, AppVersion: version, KsefEnv: cfg.Ksef.Name})
+	if err != nil {
+		return err
+	}
 	app, err := api.New(api.Config{
+		Backup:       backups,
 		DB:           conn,
 		Password:     cfg.Password,
 		CookieSecure: cfg.CookieSecure,
@@ -120,6 +137,13 @@ func run() error {
 		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
+
+	// kopia dzienna musi się skończyć, zanim zamkniemy bazę
+	daily, stopDaily := context.WithCancel(ctx)
+	var jobs sync.WaitGroup
+	jobs.Go(func() { backups.Daily(daily) })
+	defer jobs.Wait()
+	defer stopDaily()
 
 	go func() {
 		<-ctx.Done()
