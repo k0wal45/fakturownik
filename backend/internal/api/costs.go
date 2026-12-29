@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"net/http"
 	"slices"
 	"strconv"
@@ -36,14 +37,19 @@ type costList struct {
 	Categories []string `json:"categories"`
 }
 
-func (s *Server) listCosts(w http.ResponseWriter, r *http.Request) error {
-	month := r.URL.Query().Get("month")
-	if month == "" {
-		month = s.today()[:len("2006-01")]
-	}
-	start, err := time.Parse("2006-01", month)
+// queryMonth czyta parametr month (RRRR-MM); bez niego wybiera bieżący miesiąc.
+func (s *Server) queryMonth(r *http.Request) (time.Time, error) {
+	start, err := time.Parse("2006-01", cmp.Or(r.URL.Query().Get("month"), s.today()[:len("2006-01")]))
 	if err != nil {
-		return badRequest(msg.T("Nieprawidłowy miesiąc, oczekiwano formatu RRRR-MM.", "Invalid month, expected YYYY-MM."))
+		return start, badRequest(msg.T("Nieprawidłowy miesiąc, oczekiwano formatu RRRR-MM.", "Invalid month, expected YYYY-MM."))
+	}
+	return start, nil
+}
+
+func (s *Server) listCosts(w http.ResponseWriter, r *http.Request) error {
+	start, err := s.queryMonth(r)
+	if err != nil {
+		return err
 	}
 	from := start.Format("2006-01-02")
 	to := start.AddDate(0, 1, 0).Format("2006-01-02")
@@ -54,7 +60,7 @@ func (s *Server) listCosts(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	defer rows.Close()
-	res := costList{Month: month, Items: []Cost{}, Categories: Categories}
+	res := costList{Month: start.Format("2006-01"), Items: []Cost{}, Categories: Categories}
 	for rows.Next() {
 		var c Cost
 		if err := rows.Scan(&c.ID, &c.Date, &c.Description, &c.Category, &c.Amount); err != nil {

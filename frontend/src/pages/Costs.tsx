@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api, ApiError, type CostList } from "../api";
-import { useLang, useT } from "../i18n";
-import { formatDate, shiftMonth, todayISO } from "../lib/dates";
+import MonthNav from "../components/MonthNav";
+import { useT } from "../i18n";
+import { formatDate, todayISO } from "../lib/dates";
 import { formatGrosze, parseToGrosze } from "../lib/money";
 
 type Props = { onError: (e: unknown) => void; onLoaded: () => void };
 
 export default function Costs({ onError, onLoaded }: Props) {
   const t = useT();
-  const lang = useLang();
   const [month, setMonth] = useState(() => todayISO().slice(0, 7));
   const [data, setData] = useState<CostList | null>(null);
 
@@ -48,33 +48,11 @@ export default function Costs({ onError, onLoaded }: Props) {
     }
   }
 
-  const [year, monthIndex] = month.split("-").map(Number);
-  const monthLabel = new Date(year, monthIndex - 1, 1).toLocaleDateString(lang === "en" ? "en-GB" : "pl-PL", {
-    month: "long",
-    year: "numeric",
-  });
-
   return (
     <main className="stack narrow">
       <h1>{t("costs.title")}</h1>
       <section className="card summary">
-        <div className="month-nav">
-          <button aria-label={t("costs.prevMonth")} onClick={() => setMonth(shiftMonth(month, -1))}>
-            ‹
-          </button>
-          <label className="month-picker">
-            <span className="month-name">{monthLabel}</span>
-            <input
-              type="month"
-              value={month}
-              onChange={(e) => e.target.value && setMonth(e.target.value)}
-              aria-label={t("costs.pickMonth")}
-            />
-          </label>
-          <button aria-label={t("costs.nextMonth")} onClick={() => setMonth(shiftMonth(month, 1))}>
-            ›
-          </button>
-        </div>
+        <MonthNav month={month} onChange={setMonth} />
         <div className="total">
           <span className="muted">{t("costs.total")}</span>
           <strong>{data ? formatGrosze(data.total) : "—"}</strong>

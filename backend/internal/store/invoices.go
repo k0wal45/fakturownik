@@ -95,6 +95,38 @@ func (s *Store) Invoices(ctx context.Context) ([]Summary, error) {
 	return out, rows.Err()
 }
 
+// Issued to wystawiona faktura w zakresie potrzebnym do podsumowań.
+type Issued struct {
+	ID   int64
+	XML  []byte // plik obowiązujący
+	Rate *Rate  // nil, gdy nie zapisano kursu albo obowiązuje inny plik z KSeF
+}
+
+// Issued zwraca wszystkie faktury oprócz wersji roboczych.
+func (s *Store) Issued(ctx context.Context) ([]Issued, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, COALESCE(ksef_xml, xml), CASE WHEN ksef_xml IS NULL THEN rate END
+		FROM invoices WHERE status <> 'DRAFT' ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Issued
+	for rows.Next() {
+		var v Issued
+		var rate sql.NullString
+		if err := rows.Scan(&v.ID, &v.XML, &rate); err != nil {
+			return nil, err
+		}
+		if rate.Valid {
+			if err := json.Unmarshal([]byte(rate.String), &v.Rate); err != nil {
+				return nil, err
+			}
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
 // Invoice zwraca jedną fakturę.
 func (s *Store) Invoice(ctx context.Context, id int64) (Invoice, error) {
 	var v Invoice

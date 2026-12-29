@@ -161,6 +161,30 @@ export type Preview = {
   warnings: string[];
 };
 
+/** Podsumowanie miesiąca. Kwoty są tekstem, np. "1920.00". */
+export type MonthSummary = {
+  month: string;
+  invoices: {
+    id: number;
+    number: string;
+    buyer: string;
+    saleDate: string;
+    currency: string;
+    net: string;
+    rate: string; // pusty dla PLN i gdy kursu nie ma
+    netPln: string | null; // null, gdy brakuje kursu
+  }[];
+  revenue: string;
+  missingRates: number;
+  vatUe: { country: string; number: string; kind: "SERVICES" | "GOODS"; triangular: boolean; total: string }[];
+  vatUeDeadline: string;
+  vatUeMissing: number;
+  costs: { category: string; total: string }[];
+  costsTotal: string;
+  income: string;
+  sellerPaysVat: boolean;
+};
+
 export type InvoiceSummary = {
   id: number;
   status: InvoiceStatus;

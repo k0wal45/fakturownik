@@ -92,6 +92,8 @@ func (s *Server) Handler() http.Handler {
 	private("GET /api/costs", s.listCosts)
 	private("POST /api/costs", s.createCost)
 	private("DELETE /api/costs/{id}", s.deleteCost)
+	private("GET /api/summary", s.monthSummary)
+	private("GET /api/summary/csv", s.summaryCSV)
 
 	private("GET /api/dictionaries", s.dictionaries)
 	private("GET /api/seller", s.getSeller)

@@ -6,6 +6,7 @@ import type {
   Invoice,
   InvoiceSummary,
   InvoiceView,
+  MonthSummary,
   PdfRequest,
   Preview,
   Seller,
@@ -83,6 +84,8 @@ export const api = {
   costs: (month: string) => request<CostList>("GET", `/api/costs?month=${encodeURIComponent(month)}`),
   createCost: (c: Omit<Cost, "id">) => request<Cost>("POST", "/api/costs", c),
   deleteCost: (id: number) => request<void>("DELETE", `/api/costs/${id}`),
+
+  summary: (month: string) => request<MonthSummary>("GET", `/api/summary?${new URLSearchParams({ month })}`),
 
   dictionaries: () => request<Dictionaries>("GET", "/api/dictionaries"),
   seller: () => request<Seller | null>("GET", "/api/seller"),

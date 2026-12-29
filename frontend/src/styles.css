@@ -200,6 +200,9 @@ button.danger:hover {
   flex-direction: column;
   gap: 0.75rem;
 }
+.summary > p {
+  margin: 0;
+}
 .month-nav {
   display: flex;
   align-items: center;
@@ -482,6 +485,29 @@ p.total {
   margin: 0;
 }
 
+/* szeroka tabela przewija się w swojej ramce, a nie razem ze stroną */
+.table-scroll {
+  overflow-x: auto;
+}
+.report th,
+.report td {
+  text-align: left;
+  padding: 0.5rem;
+  white-space: nowrap;
+}
+.report thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+.report .amount {
+  text-align: right;
+}
+.report .wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 9rem;
+}
+
 .facts {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -539,6 +565,10 @@ dialog::backdrop {
 }
 
 @media (max-width: 640px) {
+  .report th,
+  .report td {
+    padding: 0.4rem 0.25rem;
+  }
   .item-grid {
     grid-template-columns: 1fr 1fr;
   }

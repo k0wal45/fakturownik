@@ -51,6 +51,25 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 - API NBP odrzuca (403) domyślny nagłówek `User-Agent` biblioteki Go. Wysyłamy ogólną nazwę `invoice-app/1.0`,
   bez nazwy firmy i projektu.
 
+## Podsumowanie miesiąca
+
+- Faktura należy do miesiąca wykonania (`P_6`, `P_6_Do`, a bez nich `P_1`). Wersje robocze są pomijane.
+- **Odstępstwo dla WDT w VAT-UE.** Wymaganie mówiło o dacie wykonania dla wszystkich faktur, ale informacja
+  podsumowująca obejmuje miesiąc powstania obowiązku podatkowego (art. 100 ust. 3 ustawy o VAT). Dla WDT to miesiąc
+  wystawienia faktury, najpóźniej 15. dzień miesiąca po dostawie. Przychód z tej samej faktury zostaje w miesiącu dostawy.
+- Dane pochodzą z obowiązującego pliku XML, więc po wgraniu pliku z KSeF liczy się jego treść.
+- Przychód jest przeliczany po kursie z faktury, czyli tym do VAT. Dla podatku dochodowego kurs może być inny
+  (zwykle z dnia przed datą przychodu), dlatego wynik jest orientacyjny.
+- Faktura bez zapisanego kursu (możliwa tylko poza KSeF) jest na liście, ale nie w sumie. Strona mówi wtedy,
+  że suma jest niepełna. Tak samo traktowany jest plik z KSeF z różnymi kursami w pozycjach.
+- Kwoty VAT-UE są zaokrąglane do pełnych złotych dopiero po zsumowaniu (w VAT-UE(5) pole przyjmuje tylko liczby
+  całkowite). Transakcje trójstronne mają osobny wiersz, bo w formularzu mają osobne oznaczenie.
+- Termin VAT-UE to 25. dzień następnego miesiąca, a gdy jest wolny, następny dzień roboczy (art. 12 § 5 Ordynacji
+  podatkowej).
+- Koszty są liczone brutto. Dla czynnego podatnika VAT zaniża to dochód, więc strona o tym uprzedza.
+- W CSV numer faktury ma postać `="1/12/2026"`: zwykły zapis Excel zamienia na datę. Teksty zaczynające się
+  jak formuła dostają na początku apostrof.
+
 ## Zapis i edycja faktur
 
 - Fakturę można zmienić lub usunąć, dopóki nie ma numeru KSeF. Potem jest zablokowana: zostaje korekta.

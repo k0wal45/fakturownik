@@ -20,11 +20,47 @@ func (e *UnsupportedError) Error() string {
 	return "faktura zawiera nieobsługiwane elementy: " + strings.Join(e.Elements, ", ")
 }
 
-// Parse czyta fakturę sprawdzoną wcześniej przez validate.Invoice.
-func Parse(data []byte) (Faktura, error) {
+// Read czyta plik, który przeszedł już przez Parse, na przykład zapisany w bazie.
+func Read(data []byte) (Faktura, error) {
 	var f Faktura
 	if err := xml.Unmarshal(data, &f); err != nil {
 		return Faktura{}, fmt.Errorf("odczyt XML: %w", err)
+	}
+	return f, nil
+}
+
+// Dates zwraca to, od czego zależą daty podatkowe: daty faktury i stawki pozycji.
+func (f Faktura) Dates() model.Invoice {
+	inv := model.Invoice{IssueDate: f.Fa.P1, SaleDateMode: model.SingleDate, SaleDate: f.Fa.P6}
+	if p := f.Fa.OkresFa; p != nil {
+		inv.SaleDateMode, inv.PeriodTo = model.Period, p.Do
+	}
+	for _, l := range f.Fa.FaWiersz {
+		inv.Items = append(inv.Items, model.Item{VatRate: l.P12})
+	}
+	return inv
+}
+
+// Nets zwraca sumy netto we wszystkich stawkach (P_13_x); brakujące są puste.
+func (fa Fa) Nets() []string {
+	return []string{fa.P13_1, fa.P13_2, fa.P13_3, fa.P13_4, fa.P13_6_1, fa.P13_6_2, fa.P13_6_3, fa.P13_7, fa.P13_8, fa.P13_9, fa.P13_10}
+}
+
+// Rate zwraca kurs waluty zapisany w pozycjach albo pusty tekst.
+func (fa Fa) Rate() string {
+	for _, l := range fa.FaWiersz {
+		if l.KursWaluty != "" {
+			return l.KursWaluty
+		}
+	}
+	return ""
+}
+
+// Parse czyta fakturę sprawdzoną wcześniej przez validate.Invoice.
+func Parse(data []byte) (Faktura, error) {
+	f, err := Read(data)
+	if err != nil {
+		return Faktura{}, err
 	}
 	original, err := leaves(data)
 	if err != nil {

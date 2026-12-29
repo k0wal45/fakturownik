@@ -10,7 +10,6 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/k0wal45/fakturownik/internal/fa3"
-	"github.com/k0wal45/fakturownik/internal/model"
 	"github.com/k0wal45/fakturownik/internal/msg"
 	"github.com/k0wal45/fakturownik/internal/nbp"
 	"github.com/k0wal45/fakturownik/internal/pdf"
@@ -186,21 +185,14 @@ func (s *Server) findRate(ctx context.Context, v store.Invoice, doc fa3.Faktura)
 	if currency == "PLN" {
 		return nil, nil, nil
 	}
-	reference := datesOf(doc).RateReference().Date
+	reference := doc.Dates().RateReference().Date
 	// plik z KSeF mógł zmienić walutę albo daty, wtedy zapisany kurs już nie pasuje
 	saved := v.Rate
 	if saved != nil && (saved.Provisional || currency != v.Data.Currency || saved.Table != "" && reference != v.Data.RateReference().Date) {
 		saved = nil
 	}
 	// kurs zapisany w fakturze jest wiążący: inny byłby niezgodny z XML
-	inXML := ""
-	for _, l := range doc.Fa.FaWiersz {
-		if l.KursWaluty != "" {
-			inXML = l.KursWaluty
-			break
-		}
-	}
-	if inXML != "" {
+	if inXML := doc.Fa.Rate(); inXML != "" {
 		if saved == nil || !sameNumber(saved.Rate, inXML) {
 			return nil, nil, nil // PDF pokaże sam kurs z pozycji
 		}
@@ -222,18 +214,6 @@ func (s *Server) findRate(ctx context.Context, v store.Invoice, doc fa3.Faktura)
 			"The applicable NBP rate has not been published yet, so the PDF has no PLN conversion. Create it again later.")}, nil
 	}
 	return &store.Rate{Rate: q.Rate, Table: q.Table, Date: q.Date}, nil, nil
-}
-
-// datesOf odczytuje z pliku XML to, od czego zależą daty podatkowe: daty i stawki pozycji.
-func datesOf(doc fa3.Faktura) model.Invoice {
-	inv := model.Invoice{IssueDate: doc.Fa.P1, SaleDateMode: model.SingleDate, SaleDate: doc.Fa.P6}
-	if p := doc.Fa.OkresFa; p != nil {
-		inv.SaleDateMode, inv.PeriodTo = model.Period, p.Do
-	}
-	for _, l := range doc.Fa.FaWiersz {
-		inv.Items = append(inv.Items, model.Item{VatRate: l.P12})
-	}
-	return inv
 }
 
 func sameNumber(a, b string) bool {

@@ -9,6 +9,7 @@ import InvoiceForm from "./pages/InvoiceForm";
 import Invoices from "./pages/Invoices";
 import Login from "./pages/Login";
 import SellerPage from "./pages/Seller";
+import Summary from "./pages/Summary";
 import type { Dictionaries, InvoiceView } from "./types";
 
 const NAV: { path: string; label: MessageKey }[] = [
@@ -16,6 +17,7 @@ const NAV: { path: string; label: MessageKey }[] = [
   { path: "contractors", label: "nav.contractors" },
   { path: "seller", label: "nav.seller" },
   { path: "costs", label: "nav.costs" },
+  { path: "summary", label: "nav.summary" },
 ];
 
 export default function App() {
@@ -108,6 +110,7 @@ export default function App() {
           {section === "invoices" && <InvoicePages rest={rest} dict={dict} onError={onError} />}
           {section === "contractors" && <Contractors dict={dict} onError={onError} />}
           {section === "seller" && <SellerPage dict={dict} onError={onError} />}
+          {section === "summary" && <Summary onError={onError} onLoaded={clearError} />}
           {section === "costs" && <Costs onError={onError} onLoaded={clearError} />}
         </div>
       )}

@@ -11,6 +11,7 @@ w Aplikacji Podatnika KSeF.
 - PDF po angielsku, polsku i czesku, także dwujęzyczny z polskim
 - historia faktur, wersje robocze, „Wystaw podobną”, zapisani kontrahenci
 - ewidencja kosztów w osobnej zakładce
+- podsumowanie miesiąca: przychód, dane do VAT-UE z terminem złożenia, koszty i dochód, eksport do CSV
 - interfejs po polsku i angielsku, działa też na telefonie; logowanie jednym hasłem (`APP_PASSWORD`)
 
 Backend w Go (`net/http`, SQLite przez `modernc.org/sqlite`, bez CGO), frontend w React + TypeScript + Vite.
@@ -66,6 +67,8 @@ backend/                 serwer Go
   internal/ksef/         skrót, link QR, numer KSeF, UPO
   internal/pdf/          wizualizacja PDF i jej tłumaczenia
   internal/nbp/, vies/   kursy NBP, numery VAT UE
+  internal/summary/      podsumowanie miesiąca i jego CSV
+  internal/workdays/     dni robocze i polskie święta
   internal/store/, db/   SQLite i migracje
   internal/api/          handlery HTTP, sesje, limit logowań
   web/                   osadzenie zbudowanego frontendu (go:embed)
@@ -323,6 +326,8 @@ Język komunikatów wybiera nagłówek `Accept-Language` (`pl`, `en`). Błędy m
 | `GET /api/invoices/{id}/pdf/{lang}` | plik, np. `en`, `pl`, `cs`, `en-pl` |
 | `POST /api/invoices/{id}/duplicate` | wersja robocza z nowym numerem i datami |
 | `GET /api/costs?month=RRRR-MM`, `POST /api/costs`, `DELETE /api/costs/{id}` | ewidencja kosztów |
+| `GET /api/summary?month=RRRR-MM` | przychód, VAT-UE, koszty i dochód w miesiącu |
+| `GET /api/summary/csv?month=RRRR-MM&lang=pl` | to samo jako CSV |
 
 Sesja: ciasteczko `HttpOnly`, `SameSite=Strict`, ważne 30 dni, w bazie przechowywany jest tylko skrót SHA-256 tokenu.
 
