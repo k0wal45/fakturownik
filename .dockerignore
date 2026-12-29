@@ -8,3 +8,4 @@ backend/web/dist
 **/data
 *.db*
 *.md
+seed

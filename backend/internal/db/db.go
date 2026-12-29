@@ -2,6 +2,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"os"
@@ -30,7 +31,7 @@ var migrations = []string{
 }
 
 // Open otwiera (lub tworzy) bazę pod path i doprowadza schemat do najnowszej wersji.
-func Open(path string) (*sql.DB, error) {
+func Open(ctx context.Context, path string) (*sql.DB, error) {
 	if dir := filepath.Dir(path); dir != "" {
 		if err := os.MkdirAll(dir, 0o750); err != nil {
 			return nil, fmt.Errorf("tworzenie katalogu bazy: %w", err)
@@ -44,41 +45,41 @@ func Open(path string) (*sql.DB, error) {
 	}
 	// SQLite i tak zapisuje jednym wątkiem; jedno połączenie upraszcza sprawę.
 	conn.SetMaxOpenConns(1)
-	if err := conn.Ping(); err != nil {
+	if err := conn.PingContext(ctx); err != nil {
 		conn.Close()
 		return nil, fmt.Errorf("otwieranie bazy %s: %w", path, err)
 	}
-	if err := migrate(conn); err != nil {
+	if err := migrate(ctx, conn); err != nil {
 		conn.Close()
 		return nil, err
 	}
 	return conn, nil
 }
 
-func migrate(conn *sql.DB) error {
-	if _, err := conn.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
+func migrate(ctx context.Context, conn *sql.DB) error {
+	if _, err := conn.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
 		version    INTEGER PRIMARY KEY,
 		applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 	)`); err != nil {
 		return fmt.Errorf("tabela migracji: %w", err)
 	}
 	var current int
-	if err := conn.QueryRow(`SELECT COALESCE(MAX(version), 0) FROM schema_migrations`).Scan(&current); err != nil {
+	if err := conn.QueryRowContext(ctx, `SELECT COALESCE(MAX(version), 0) FROM schema_migrations`).Scan(&current); err != nil {
 		return err
 	}
 	if current > len(migrations) {
 		return fmt.Errorf("baza ma wersję schematu %d, a program zna tylko %d: użyj nowszej wersji programu", current, len(migrations))
 	}
 	for v := current + 1; v <= len(migrations); v++ {
-		tx, err := conn.Begin()
+		tx, err := conn.BeginTx(ctx, nil)
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(migrations[v-1]); err != nil {
+		if _, err := tx.ExecContext(ctx, migrations[v-1]); err != nil {
 			tx.Rollback()
 			return fmt.Errorf("migracja %d: %w", v, err)
 		}
-		if _, err := tx.Exec(`INSERT INTO schema_migrations(version) VALUES (?)`, v); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO schema_migrations(version) VALUES (?)`, v); err != nil {
 			tx.Rollback()
 			return fmt.Errorf("migracja %d: %w", v, err)
 		}

@@ -55,14 +55,29 @@ func loadConfig(getenv func(string) string) (config, error) {
 	return cfg, nil
 }
 
+// version ustawiana przy budowaniu obrazu: -ldflags "-X main.version=..."
+var version = "dev"
+
 func main() {
-	cfg, err := loadConfig(os.Getenv)
-	if err != nil {
+	if err := run(); err != nil {
 		log.Fatal(err)
 	}
-	conn, err := db.Open(cfg.DBPath)
+}
+
+func run() error {
+	cfg, err := loadConfig(os.Getenv)
 	if err != nil {
-		log.Fatal(err)
+		return err
+	}
+	// obraz distroless nie ma powłoki ani curla, więc Docker sprawdza zdrowie tą samą binarką
+	if len(os.Args) == 2 && os.Args[1] == "healthcheck" {
+		return healthcheck("http://127.0.0.1:" + cfg.Port + "/api/health")
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	conn, err := db.Open(ctx, cfg.DBPath)
+	if err != nil {
+		return err
 	}
 	defer conn.Close()
 
@@ -80,17 +95,36 @@ func main() {
 		IdleTimeout:       120 * time.Second,
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	go func() {
 		<-ctx.Done()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		srv.Shutdown(shutdownCtx)
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			log.Printf("zamykanie serwera: %v", err)
+		}
 	}()
 
-	log.Printf("fakturownik nasłuchuje na :%s (baza: %s, Secure cookie: %v)", cfg.Port, cfg.DBPath, cfg.CookieSecure)
+	log.Printf("fakturownik %s nasłuchuje na :%s (baza: %s, Secure cookie: %v)", version, cfg.Port, cfg.DBPath, cfg.CookieSecure)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
+		return err
 	}
+	return nil
+}
+
+func healthcheck(url string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("healthcheck: status %d", resp.StatusCode)
+	}
+	return nil
 }

@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
 
 func env(m map[string]string) func(string) string {
 	return func(k string) string { return m[k] }
@@ -35,5 +39,18 @@ func TestConfigCookieSecure(t *testing.T) {
 	}
 	if _, err := loadConfig(env(map[string]string{"APP_PASSWORD": "dlugie-haslo", "PORT": "99999"})); err == nil {
 		t.Fatal("niepoprawny PORT powinien dać błąd")
+	}
+}
+
+func TestHealthcheck(t *testing.T) {
+	status := http.StatusOK
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(status) }))
+	defer srv.Close()
+	if err := healthcheck(srv.URL); err != nil {
+		t.Fatalf("zdrowy serwer: %v", err)
+	}
+	status = http.StatusInternalServerError
+	if err := healthcheck(srv.URL); err == nil {
+		t.Fatal("status 500 powinien być błędem")
 	}
 }

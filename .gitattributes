@@ -1,0 +1,13 @@
+# Domyślnie LF w repozytorium i w katalogu roboczym
+* text=auto eol=lf
+
+# Pliki, których bajtów nie wolno zmieniać: oficjalne schematy i przykłady MF
+# (od bajtów zależy skrót SHA-256) oraz wzorce testów
+docs/ksef/**/*.xsd -text
+docs/ksef/**/*.xml -text
+backend/internal/validate/schemas/*.xsd -text
+backend/**/testdata/** -text
+
+*.ttf binary
+*.png binary
+*.pdf binary

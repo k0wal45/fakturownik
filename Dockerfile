@@ -6,19 +6,22 @@ WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
-RUN npm run build
+RUN npm run lint && npm test && npm run build
 
 # --- 2. backend (bez CGO, z osadzonym frontendem) ---
 # buduje natywnie na maszynie CI i kompiluje krzyżowo na docelową architekturę
 FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS backend
 ARG TARGETOS TARGETARCH
+ARG VERSION=dev
 WORKDIR /src/backend
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/ ./
+# oficjalne schematy i przykłady MF: używają ich testy
+COPY docs/ksef /src/docs/ksef
 COPY --from=frontend /src/frontend/dist ./web/dist
 RUN go test ./... \
- && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/fakturownik . \
+ && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o /out/fakturownik . \
  && mkdir -p /out/data
 
 # --- 3. obraz końcowy: bez powłoki, bez roota ---
@@ -31,4 +34,5 @@ ENV DB_PATH=/data/app.db \
 USER 65532:65532
 EXPOSE 8473
 VOLUME ["/data"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD ["/app/fakturownik", "healthcheck"]
 ENTRYPOINT ["/app/fakturownik"]

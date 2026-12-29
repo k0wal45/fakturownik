@@ -23,3 +23,7 @@ backend/web/dist/*
 .idea/
 .DS_Store
 Thumbs.db
+
+# dane osobowe: opis zadania i dane startowe (wzór: seed.example.json)
+/prompt.md
+/seed/

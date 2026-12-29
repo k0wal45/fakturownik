@@ -1,0 +1,47 @@
+# Decyzje i odstępstwa od opisu zadania
+
+Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i dokumentacja.
+Źródła: [docs/ksef/README.md](ksef/README.md).
+
+## Odstępstwa uzgodnione
+
+| Opis zadania | Jak jest | Dlaczego |
+|---|---|---|
+| Dane sprzedawcy jako seed w repozytorium | Wczytywane z `seed/seed.json`, poza gitem; w repo tylko wzór z danymi fikcyjnymi | Repozytorium i obraz są publiczne |
+| Bez logowania | Zostaje logowanie hasłem | Aplikacja działa na serwerze, a baza zawiera dane kontrahentów |
+| Dwa kontenery, porty 3000 i 8080 | Jeden obraz na porcie 8473 | Tak działa istniejące wdrożenie i automatyczne aktualizacje |
+
+## Rozbieżności z XSD i dokumentacją MF
+
+1. **`Podmiot1/PrefiksPodatnika`.** Opis podaje, że numer VAT UE sprzedawcy nie ma pola w XML. XSD ma taki element,
+   a broszura każe wpisać `PL` przy usługach z art. 100 ust. 1 pkt 4 (`np II`), WDT i transakcji trójstronnej.
+2. **Numer KSeF.** Oprócz formatu sprawdzana jest suma kontrolna CRC-8 (wielomian `0x07`, wartość początkowa `0x00`),
+   zgodność NIP-u ze sprzedawcą i data nie wcześniejsza niż `P_1`.
+3. **UPO.** Zawiera `SkrotDokumentu`, czyli SHA-256 faktury przyjętej przez KSeF. Porównujemy go z naszym plikiem:
+   to jedyny pewny sposób wykrycia, że w KSeF jest inny plik i kod QR byłby błędny.
+   UPO nie jest sprawdzane względem XSD, bo środowisko testowe wpisuje nazwę podmiotu niezgodną ze stałą ze schematu.
+4. **`P_6`.** Wypełniane tylko, gdy data różni się od `P_1` (tak opisuje je XSD). `P_6` i `OkresFa` się wykluczają.
+5. **`P_18` dla `np I`.** Adnotacja dotyczy też nabywców spoza UE, którzy sami rozliczają podatek o podobnym
+   charakterze. Domyślnie `2`, jak w opisie, ale formularz pokazuje pole z podpowiedzią.
+6. **`schemaLocation`.** Oficjalne przykłady go nie zawierają, więc nasz XML też nie.
+7. **Środowisko testowe KSeF.** MF zabrania wysyłania tam prawdziwych danych, dlatego test ręczny z kryterium 2 należy
+   wykonać na danych fikcyjnych.
+
+## Kurs NBP
+
+- Dzień odniesienia to wcześniejsza z dat: wykonania usługi (`P_6` albo `P_6_Do`) i wystawienia faktury (`P_1`).
+  Gdy faktura jest wystawiona przed wykonaniem usługi, art. 31a ust. 2 ustawy o VAT wskazuje dzień wystawienia.
+- Kurs pochodzi z ostatniej tabeli A sprzed dnia odniesienia. Jeśli właściwa tabela nie została jeszcze
+  opublikowana, kurs jest oznaczany jako tymczasowy.
+
+## Biblioteki
+
+- **Walidacja XSD: `lestrrat-go/helium`.** Czysty Go, więc obraz pozostaje bez CGO i powłoki. Wyniki są porównywane
+  z libxml2 (`xmllint`) w teście na przykładach MF i ich wariantach. Odrzucone: `jacoelho/xsd` (nie kompiluje FA(3):
+  limit stanów modelu zawartości).
+- **PDF: `codeberg.org/go-pdf/fpdf`**, kod QR: `boombuler/barcode`. Bez Chromium w kontenerze: mniejszy obraz
+  i brak ryzyka wstrzyknięcia HTML.
+- **Kwoty: `shopspring/decimal`.** Dane wejściowe są sprawdzane wyrażeniem regularnym przed parsowaniem, bo zapis
+  typu `1e999999999` pozwoliłby wyczerpać pamięć.
+- **TypeScript.** Kompiluje wersja 7; `typescript-eslint` wymaga API wersji 6, stąd dwa aliasy w `package.json`
+  ([zalecenie Microsoftu](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)).

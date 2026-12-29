@@ -35,7 +35,7 @@ type env struct {
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
-	conn, err := db.Open(filepath.Join(t.TempDir(), "test.db"))
+	conn, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +127,7 @@ func TestLoginCookieFlags(t *testing.T) {
 }
 
 func TestCookieSecureConfigurable(t *testing.T) {
-	conn, err := db.Open(filepath.Join(t.TempDir(), "t.db"))
+	conn, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "t.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -385,7 +385,7 @@ func TestStaticAndSPAFallback(t *testing.T) {
 
 func TestDataSurvivesReopen(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "persist.db")
-	conn, err := db.Open(path)
+	conn, err := db.Open(t.Context(), path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -394,7 +394,7 @@ func TestDataSurvivesReopen(t *testing.T) {
 	}
 	conn.Close()
 	// ponowne otwarcie uruchamia migracje jeszcze raz i nie może skasować danych
-	conn, err = db.Open(path)
+	conn, err = db.Open(t.Context(), path)
 	if err != nil {
 		t.Fatal(err)
 	}

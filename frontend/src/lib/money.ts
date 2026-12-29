@@ -9,7 +9,10 @@ export function formatGrosze(grosze: number): string {
  * Liczy na tekście, bez arytmetyki zmiennoprzecinkowej. Zwraca null dla błędnych danych.
  */
 export function parseToGrosze(input: string): number | null {
-  const s = input.replace(/[\s\u00a0]/g, "").replace(/zł$/i, "").replace(",", ".");
+  const s = input
+    .replace(/[\s\u00a0]/g, "")
+    .replace(/zł$/i, "")
+    .replace(",", ".");
   const m = /^(\d{1,7})(?:\.(\d{1,2}))?$/.exec(s);
   if (!m) return null;
   const zl = parseInt(m[1], 10);
