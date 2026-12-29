@@ -102,6 +102,7 @@ export const api = {
     request<InvoiceView>(id ? "PUT" : "POST", `/api/invoices${id ? `/${id}` : ""}${draft ? "?draft=true" : ""}`, inv),
   deleteInvoice: (id: number) => request<void>("DELETE", `/api/invoices/${id}`),
   addKsef: (id: number, form: FormData) => request<InvoiceView>("POST", `/api/invoices/${id}/ksef`, form),
+  duplicateInvoice: (id: number) => request<InvoiceView>("POST", `/api/invoices/${id}/duplicate`),
   createPdf: (id: number, req: PdfRequest) => request<InvoiceView>("POST", `/api/invoices/${id}/pdf`, req),
   removeKsef: (id: number) => request<InvoiceView>("DELETE", `/api/invoices/${id}/ksef`),
 };

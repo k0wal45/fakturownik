@@ -18,6 +18,7 @@ import (
 	"github.com/k0wal45/fakturownik/internal/db"
 	"github.com/k0wal45/fakturownik/internal/ksef"
 	"github.com/k0wal45/fakturownik/internal/store"
+	"github.com/k0wal45/fakturownik/internal/validate"
 	"github.com/k0wal45/fakturownik/web"
 )
 
@@ -84,6 +85,9 @@ func run() error {
 	// obraz distroless nie ma powłoki ani curla, więc Docker sprawdza zdrowie tą samą binarką
 	if len(os.Args) == 2 && os.Args[1] == "healthcheck" {
 		return healthcheck("http://127.0.0.1:" + cfg.Port + "/api/health")
+	}
+	if err := validate.Ready(); err != nil {
+		return err
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

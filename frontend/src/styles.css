@@ -513,6 +513,13 @@ code {
   background: #d9f2e1;
 }
 
+.filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
 .steps {
   margin: 0;
   padding-left: 1.4rem;
@@ -535,7 +542,8 @@ dialog::backdrop {
   .item-grid {
     grid-template-columns: 1fr 1fr;
   }
-  .note-row {
+  .note-row,
+  .filters {
     grid-template-columns: 1fr;
   }
 }

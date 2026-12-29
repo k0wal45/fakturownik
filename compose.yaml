@@ -4,6 +4,11 @@ services:
     build: .
     image: fakturownik:local
     restart: unless-stopped
+    # aplikacja zapisuje tylko w /data (wolumen) i /tmp
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     env_file: .env
     environment:
       APP_PASSWORD: ${APP_PASSWORD:?Ustaw APP_PASSWORD w pliku .env}

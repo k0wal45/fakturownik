@@ -1,24 +1,77 @@
-# Fakturownik — ewidencja kosztów dla JDG
+# Fakturownik — faktury KSeF i koszty dla JDG
 
-Minimalna aplikacja (MVP) do zapisywania kosztów firmy, uruchamiana na własnym serwerze.
+Aplikacja na własny serwer dla jednoosobowej firmy. Zamienia formularz na plik XML zgodny ze strukturą FA(3),
+a po nadaniu numeru KSeF tworzy PDF dla nabywcy z kodem QR. Nie łączy się z API KSeF: plik wysyłasz sam
+w Aplikacji Podatnika KSeF.
 
-- logowanie jednym hasłem (`APP_PASSWORD`)
-- lista kosztów z wybranego miesiąca i ich suma
-- dodawanie (data, opis, kategoria, kwota brutto) i usuwanie
-- interfejs po polsku, działa też na telefonie
+- 7 scenariuszy: usługi dla firmy z UE (odwrotne obciążenie), krajowa z VAT, krajowa ze zwolnieniem, usługi poza UE,
+  krajowe odwrotne obciążenie, WDT, eksport towarów
+- każdy XML przechodzi walidację oficjalnego XSD Ministerstwa Finansów, zanim da się go pobrać
+- kurs NBP z dnia poprzedzającego, sprawdzanie numerów VAT w VIES
+- PDF po angielsku, polsku i czesku, także dwujęzyczny z polskim
+- historia faktur, wersje robocze, „Wystaw podobną”, zapisani kontrahenci
+- ewidencja kosztów w osobnej zakładce
+- interfejs po polsku i angielsku, działa też na telefonie; logowanie jednym hasłem (`APP_PASSWORD`)
 
 Backend w Go (`net/http`, SQLite przez `modernc.org/sqlite`, bez CGO), frontend w React + TypeScript + Vite.
-Całość to **jeden obraz Dockera**: Go serwuje API i zbudowany frontend.
-Aplikacja słucha na porcie **8473**.
+Całość to **jeden obraz Dockera** na porcie **8473**: Go serwuje API i zbudowany frontend.
+
+## Jak wystawić fakturę
+
+1. **Moja firma**: uzupełnij dane sprzedawcy (raz).
+2. **Nowa faktura**: wybierz scenariusz, nabywcę i pozycje, kliknij **Generuj XML** i pobierz plik.
+3. Wyślij plik do KSeF w [Aplikacji Podatnika](https://ap.ksef.mf.gov.pl):
+   **Wczytaj fakturę** → **Dodaj plik** → **Wystaw fakturę**.
+   Nie klikaj **Edytuj** i nie zmieniaj pliku: kod QR zawiera jego skrót SHA-256 i po zmianie przestałby pasować.
+4. Skopiuj numer z kolumny „Nr KSeF” na liście faktur (albo pobierz UPO w formacie XML), wróć do Fakturownika
+   i kliknij **Wpisz numer KSeF**. Z wgranego UPO aplikacja sama odczyta numer i sprawdzi, czy KSeF przyjął ten sam plik.
+5. Wybierz język i kliknij **Utwórz PDF**.
+
+Jeśli faktura w KSeF różni się od pliku z aplikacji, pobierz jej XML z KSeF i wgraj go razem z numerem.
+Kod QR i PDF powstaną wtedy z tego pliku.
+
+Faktura **poza KSeF** (pole wyboru w formularzu) pomija kroki 3 i 4, a PDF nie ma numeru KSeF ani kodu QR.
+
+### Najpierw środowisko testowe
+
+Ustaw `KSEF_ENV=test`: linki i kody QR będą prowadzić do [testowej Aplikacji Podatnika](https://ap-test.ksef.mf.gov.pl).
+**Używaj tam tylko fikcyjnych danych**: MF zabrania wysyłania prawdziwych, a dane testowe widzą też inni.
+
+1. Uruchom aplikację na osobnej, pustej bazie z `KSEF_ENV=test` i `SEED_FILE` wskazującym `seed.example.json`.
+2. W **Moja firma** wpisz losowy NIP z poprawną sumą kontrolną, na który logujesz się w środowisku testowym.
+3. Przejdź kroki 2–5 powyżej.
+
+## Ograniczenia wersji 1
+
+- tylko faktury podstawowe (`VAT`): bez korekt, zaliczkowych, rozliczeniowych i uproszczonych
+- bez wysyłki przez API KSeF, trybu offline i certyfikatów KSeF
+- bez procedury marży, nowych środków transportu, rabatów, załączników i dodatkowych podmiotów (`Podmiot3`)
+- jeden sprzedawca, jeden użytkownik
+- waluty: PLN, EUR, USD, CZK, GBP, CHF
+
+Uzasadnienie decyzji i rozbieżności z dokumentacją MF: [docs/DECISIONS.md](docs/DECISIONS.md).
+Aplikacja nie jest poradą podatkową: stawkę i podstawę prawną wybierasz Ty.
+
+## Układ repozytorium
 
 ```
 backend/                 serwer Go
   main.go                konfiguracja ze zmiennych środowiskowych, start serwera
-  internal/db/           otwieranie bazy i migracje
-  internal/api/          handlery HTTP, sesje, limit logowań, testy API
+  internal/model/        dane faktury, słowniki, walidacja
+  internal/calc/         kwoty (liczby dziesiętne, bez float)
+  internal/fa3/          struktury FA(3): zapis i odczyt XML
+  internal/validate/     walidacja względem oficjalnego XSD
+  internal/ksef/         skrót, link QR, numer KSeF, UPO
+  internal/pdf/          wizualizacja PDF i jej tłumaczenia
+  internal/nbp/, vies/   kursy NBP, numery VAT UE
+  internal/store/, db/   SQLite i migracje
+  internal/api/          handlery HTTP, sesje, limit logowań
   web/                   osadzenie zbudowanego frontendu (go:embed)
 frontend/                React + Vite
-Dockerfile               budowanie wieloetapowe
+docs/ksef/               schematy XSD i przykłady MF, używane w testach
+docs/DECISIONS.md        decyzje i odstępstwa
+seed.example.json        wzór danych startowych
+Dockerfile               budowanie wieloetapowe z testami
 compose.yaml             uruchomienie lokalne (budowa obrazu)
 compose.prod.yaml        serwer (obraz z ghcr.io)
 .github/workflows/       publikacja obrazu po tagu v*
@@ -30,12 +83,20 @@ compose.prod.yaml        serwer (obraz z ghcr.io)
 |-----------------|----------------|------|
 | `APP_PASSWORD`  | — (wymagana)   | Hasło logowania, min. 8 znaków. Bez niej aplikacja nie wystartuje. |
 | `COOKIE_SECURE` | `false`        | `true`, gdy aplikacja jest dostępna przez HTTPS. |
+| `KSEF_ENV`      | `prod`         | `prod`, `demo` albo `test`: adres w kodzie QR i link do Aplikacji Podatnika. |
+| `KSEF_QR_BASE_URL` | zależnie od `KSEF_ENV` | Inny adres usługi weryfikacji (tylko `https`). Zwykle niepotrzebne. |
+| `SEED_FILE`     | — (w `compose.yaml` `/seed/seed.json`) | Dane startowe do pustej bazy. |
 | `HOST_PORT`     | `8473`         | Port na hoście w plikach compose. |
 | `IMAGE`         | `ghcr.io/k0wal45/fakturownik:latest` | Obraz w `compose.prod.yaml`. |
 | `PORT`          | `8473`         | Port wewnątrz kontenera (zwykle nie ruszaj). |
 | `DB_PATH`       | `data/app.db` (w kontenerze `/data/app.db`) | Plik bazy. |
 
 Skopiuj `.env.example` do `.env` i ustaw hasło. Plik `.env` jest w `.gitignore`.
+
+### Dane startowe
+
+Zamiast wpisywać dane firmy w aplikacji, możesz skopiować `seed.example.json` do `seed/seed.json` i uzupełnić.
+Plik jest wczytywany **tylko do pustej bazy**, a katalog `seed/` jest ignorowany przez gita i nie trafia do obrazu.
 
 ---
 
@@ -63,14 +124,17 @@ npm run dev
 ```
 Otwórz http://localhost:5173. Vite przekazuje `/api` do `localhost:8473`.
 
-### Testy
+### Testy i lintery
 
 ```powershell
 cd backend
 go test ./...
+golangci-lint run
 cd ..\frontend
-npm run typecheck
+npm run lint
+npm test
 ```
+Porównanie walidatora XSD z libxml2 uruchamia się, gdy w systemie jest `xmllint`; przy budowaniu obrazu jest obowiązkowe.
 
 ### Całość w Dockerze (tak jak na serwerze)
 
@@ -92,7 +156,7 @@ git push origin v1.0.0
 ```
 
 Powstaną tagi obrazu `ghcr.io/k0wal45/fakturownik:v1.0.0`, `:1.0` i `:latest` dla `linux/amd64` i `linux/arm64`.
-Testy Go uruchamiają się podczas budowania obrazu, więc wydanie z czerwonymi testami się nie opublikuje.
+Testy (Go i frontend) oraz ESLint uruchamiają się podczas budowania obrazu, więc wydanie z czerwonymi testami się nie opublikuje.
 
 Po **pierwszym** wydaniu sprawdź, czy pakiet jest publiczny: GitHub → profil → Packages → fakturownik →
 Package settings → *Change visibility* → Public. Wystarczy to zrobić raz.
@@ -202,15 +266,34 @@ docker compose start app
 
 ## API
 
-Wszystkie odpowiedzi to JSON, kwoty w **groszach** (liczby całkowite). Błędy: `{"error": "komunikat"}`.
+Odpowiedzi to JSON. Kwoty faktur są tekstem (`"1920.00"`), kwoty kosztów liczbą całkowitą w groszach.
+Język komunikatów wybiera nagłówek `Accept-Language` (`pl`, `en`). Błędy mają jeden format:
 
-| Metoda i ścieżka            | Opis |
-|-----------------------------|------|
-| `POST /api/login`           | `{"password": "..."}` → `204` + ciasteczko sesji; `401` złe hasło; `429` po 5 nieudanych próbach w 15 min |
-| `POST /api/logout`          | `204`, unieważnia sesję |
-| `GET /api/costs?month=RRRR-MM` | `{"month", "items": [...], "total", "categories"}`; bez `month` — bieżący miesiąc |
-| `POST /api/costs`           | `{"date": "RRRR-MM-DD", "description", "category", "amount"}` → `201` |
-| `DELETE /api/costs/{id}`    | `204`; `404` gdy nie istnieje |
+```json
+{ "error": { "code": "validation_failed", "message": "…", "fields": { "buyer.nrVatUE": "…" }, "details": ["…"] } }
+```
+
+| Metoda i ścieżka | Opis |
+|---|---|
+| `GET /api/health` | stan aplikacji (bez logowania) |
+| `POST /api/login`, `POST /api/logout` | `{"password"}` → `204` i ciasteczko; `429` po 5 nieudanych próbach w 15 min |
+| `GET /api/dictionaries` | scenariusze, stawki, waluty, jednostki, kraje, języki PDF, środowisko KSeF |
+| `GET`, `PUT /api/seller` | dane firmy |
+| `GET`, `POST /api/contractors`, `PUT`, `DELETE /api/contractors/{id}` | kontrahenci |
+| `GET /api/nbp-rate?currency=EUR&date=RRRR-MM-DD` | średni kurs z ostatniej tabeli przed podanym dniem |
+| `GET /api/vies?country=CZ&number=…` | sprawdzenie numeru VAT UE |
+| `POST /api/invoices/preview` | kwoty, błędy i ostrzeżenia bez zapisu |
+| `GET /api/invoices/next-number?date=RRRR-MM-DD` | propozycja numeru `{nr}/{MM}/{RRRR}` |
+| `GET`, `POST /api/invoices` | lista; wystawienie (`?draft=true` zapisuje wersję roboczą bez sprawdzania) |
+| `GET`, `PUT`, `DELETE /api/invoices/{id}` | szczegóły; zmiana i usunięcie tylko bez numeru KSeF |
+| `GET /api/invoices/{id}/xml` | obowiązujący plik XML, bajt w bajt |
+| `POST /api/invoices/{id}/ksef` | `multipart/form-data`: `ksefNumber`, opcjonalnie pliki `upo` i `xml` |
+| `DELETE /api/invoices/{id}/ksef` | cofnięcie wpisania numeru |
+| `GET /api/invoices/{id}/upo` | zapisane UPO |
+| `POST /api/invoices/{id}/pdf` | `{"languages": ["en"], "bilingual": false, "includePolish": true, "showPlnConversion": true}` |
+| `GET /api/invoices/{id}/pdf/{lang}` | plik, np. `en`, `pl`, `cs`, `en-pl` |
+| `POST /api/invoices/{id}/duplicate` | wersja robocza z nowym numerem i datami |
+| `GET /api/costs?month=RRRR-MM`, `POST /api/costs`, `DELETE /api/costs/{id}` | ewidencja kosztów |
 
 Sesja: ciasteczko `HttpOnly`, `SameSite=Strict`, ważne 30 dni, w bazie przechowywany jest tylko skrót SHA-256 tokenu.
 
@@ -222,3 +305,6 @@ istniejących wpisów nie wolno edytować ani usuwać. Wersja schematu zapisywan
 ## Licencja
 
 [MIT](LICENSE)
+
+Czcionka DejaVu ma [własną licencję](backend/internal/pdf/fonts/LICENSE), schematy i przykłady w `docs/ksef/`
+pochodzą z Ministerstwa Finansów ([źródła](docs/ksef/README.md)).

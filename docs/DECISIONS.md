@@ -68,6 +68,14 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 - Daty na angielskim PDF są w zapisie RRRR-MM-DD, bo 01/02/2026 znaczy co innego w USA i w Europie.
 - Znaki spoza czcionki (np. chińskie, emoji) zastępuje □. Aplikacja ostrzega o tym przy wystawianiu faktury.
 
+## Uruchomienie
+
+- Kontener ma system plików tylko do odczytu (poza `/data` i `/tmp`), bez uprawnień Linuksa i bez możliwości ich
+  podniesienia. Aplikacja niczego więcej nie potrzebuje.
+- Minimalna wersja Go w `go.mod` to 1.26.12, bo wcześniejsze mają podatności w `net/http` i `mime/multipart`,
+  których używamy.
+- Polityka CSP nie pozwala na `eval`, dlatego zod działa w trybie `jitless`.
+
 ## Biblioteki
 
 - **Walidacja XSD: `lestrrat-go/helium`.** Czysty Go, więc obraz pozostaje bez CGO i powłoki. Wyniki są porównywane

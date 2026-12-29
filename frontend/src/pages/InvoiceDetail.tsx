@@ -5,6 +5,7 @@ import { formatDate } from "../lib/dates";
 import { formatAmount } from "../lib/money";
 import { navigate } from "../lib/route";
 import { useLoad } from "../lib/useLoad";
+import DuplicateButton from "../components/DuplicateButton";
 import KsefPanel from "../components/KsefPanel";
 import PdfPanel from "../components/PdfPanel";
 import type { Dictionaries } from "../types";
@@ -64,16 +65,19 @@ export default function InvoiceDetail({ id, dict, onError }: Props) {
             </>
           )}
         </dl>
-        {editable && (
-          <div className="actions">
+        <div className="actions">
+          {editable && (
             <a className="button" href={`#/invoices/${id}/edit`}>
               {t("common.edit")}
             </a>
+          )}
+          <DuplicateButton id={id} onError={onError} />
+          {editable && (
             <button className="danger" disabled={busy} onClick={remove}>
               {t("common.delete")}
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </section>
       {v.warnings.map((w) => (
         <p key={w} className="note">
