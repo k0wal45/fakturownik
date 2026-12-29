@@ -1,0 +1,422 @@
+# Funkcje interfejsu
+
+Wszystkie strony, pola i przyciski aplikacji (stan na wersję 0.2.0). Nazwy są takie jak w polskim interfejsie.
+
+**Spis treści**
+
+1. [Elementy wspólne](#1-elementy-wspólne)
+2. [Logowanie](#2-logowanie)
+3. [Faktury: lista](#3-faktury-lista)
+4. [Nowa faktura i edycja](#4-nowa-faktura-i-edycja)
+5. [Strona faktury](#5-strona-faktury)
+6. [Kontrahenci](#6-kontrahenci)
+7. [Moja firma](#7-moja-firma)
+8. [Koszty](#8-koszty)
+9. [Czego nie ma w interfejsie](#9-czego-nie-ma-w-interfejsie)
+
+| Strona | Adres |
+|---|---|
+| Faktury (strona startowa) | `#/invoices` |
+| Nowa faktura | `#/invoices/new` |
+| Strona faktury | `#/invoices/{id}` |
+| Edycja faktury | `#/invoices/{id}/edit` |
+| Kontrahenci | `#/contractors` |
+| Moja firma | `#/seller` |
+| Koszty | `#/costs` |
+
+Oznaczenia w tabelach: **tak** = pole wymagane, **—** = nieobowiązkowe, **warunkowo** = zależy od innych pól (opis obok).
+
+---
+
+## 1. Elementy wspólne
+
+| Element | Działanie |
+|---|---|
+| Menu | Faktury, Kontrahenci, Moja firma, Koszty |
+| Język interfejsu | PL albo EN; wybór jest pamiętany w przeglądarce. Dotyczy też komunikatów z serwera. Języka PDF nie zmienia |
+| Wyloguj | kończy sesję; gdy nie ma połączenia, pokazuje błąd zamiast udawać wylogowanie |
+
+- **Błędy pól** są pod polem. Po nieudanym zapisie kursor przechodzi do pierwszego błędnego pola.
+- **Błędy ogólne** (np. „Brak połączenia z serwerem. Spróbuj ponownie.”) są na górze strony, na której wystąpiły.
+- **Liczby** można wpisywać z przecinkiem albo kropką, także ze spacjami: `1 234,50`.
+- **Identyfikatory** (NIP, IBAN, SWIFT, numer VAT UE) mogą mieć spacje i myślniki; aplikacja je usuwa.
+- **Usuwanie** zawsze wymaga potwierdzenia. Wyjątkiem są niezapisane jeszcze pozycje i opisy w formularzu faktury.
+- **Sesja** trwa 30 dni od zalogowania. Gdy wygaśnie w trakcie wypełniania formularza, niezapisane dane przepadają.
+- Układ dopasowuje się do telefonu.
+
+---
+
+## 2. Logowanie
+
+| Pole | Typ | Wymagane | Zasady |
+|---|---|---|---|
+| Hasło | hasło | tak | jedno hasło dla całej aplikacji, ustawiane na serwerze (`APP_PASSWORD`) |
+
+- Przycisk **Zaloguj** jest aktywny po wpisaniu hasła. Obok jest przełącznik języka.
+- Po 5 nieudanych próbach w ciągu 15 minut logowanie z tego adresu IP jest czasowo zablokowane.
+
+---
+
+## 3. Faktury: lista
+
+### Przyciski
+
+| Przycisk | Działanie |
+|---|---|
+| Nowa faktura | otwiera pusty formularz |
+| Wystaw podobną (przy każdej fakturze) | tworzy wersję roboczą z tymi samymi danymi i otwiera ją do edycji ([szczegóły](#wystaw-podobną)) |
+
+### Filtry
+
+Pojawiają się, gdy jest co najmniej jedna faktura. Działają razem.
+
+| Pole | Typ | Wartości |
+|---|---|---|
+| Szukaj (numer, nabywca, numer KSeF) | tekst | dowolny fragment, wielkość liter bez znaczenia |
+| Status | lista | wszystkie, wersja robocza, XML gotowy, numer KSeF wpisany, PDF gotowy |
+| Miesiąc | lista | wszystkie oraz miesiące, w których są faktury |
+
+### Dane w wierszu
+
+Numer (link do faktury; „(bez numeru)”, gdy go brak), data wystawienia, nabywca, status, kwota brutto z walutą.
+Faktura poza KSeF ma dodatkową etykietę „poza KSeF”. Lista jest posortowana od najnowszej daty wystawienia.
+Gdy nie ma faktur albo nic nie pasuje do filtrów, strona o tym informuje.
+
+### Statusy
+
+| Status | Znaczenie |
+|---|---|
+| wersja robocza | dane zapisane bez sprawdzania, nie ma pliku XML |
+| XML gotowy | plik wygenerowany i zgodny ze schematem FA(3) |
+| numer KSeF wpisany | faktura przyjęta przez KSeF, można tworzyć PDF |
+| PDF gotowy | istnieje co najmniej jeden PDF |
+
+---
+
+## 4. Nowa faktura i edycja
+
+Jeden formularz służy do obu zadań. Kwoty, kurs i ostrzeżenia przeliczają się same chwilę po ostatniej zmianie.
+Przy edycji faktury z gotowym XML jest przypomnienie, żeby nie zmieniać jej, jeśli plik został już wysłany do KSeF.
+
+### 4.1 Scenariusz
+
+| Pole | Typ | Domyślnie | Zasady |
+|---|---|---|---|
+| Scenariusz | lista | Usługi dla firmy z UE | ustawia wartości domyślne z tabeli poniżej |
+| Faktura poza KSeF (PDF bez numeru KSeF i kodu QR) | pole wyboru | nie | pomija wysyłkę do KSeF, PDF można utworzyć od razu |
+
+| Scenariusz | Identyfikator nabywcy | Stawki (pierwsza domyślna) | Waluta | Data sprzedaży | Jednostka | Odwrotne obciążenie |
+|---|---|---|---|---|---|---|
+| Usługi dla firmy z UE (odwrotne obciążenie) | VAT UE | np II | EUR | okres | dzień | tak |
+| Faktura krajowa z VAT | NIP | 23%, 8%, 5%, 0% w kraju, zw. | PLN | jeden dzień | szt. | nie |
+| Faktura krajowa, sprzedawca zwolniony z VAT | NIP | zw. | PLN | jeden dzień | usł. | nie |
+| Usługi dla firmy spoza UE | inny numer | np I | USD | jeden dzień | usł. | nie |
+| Krajowe odwrotne obciążenie | NIP | oo | PLN | jeden dzień | szt. | tak |
+| Dostawa towarów do UE (WDT) | VAT UE | 0% WDT | EUR | jeden dzień | szt. | nie |
+| Eksport towarów poza UE | inny numer | 0% eksport | USD | jeden dzień | szt. | nie |
+
+Zmiana scenariusza zachowuje to, co już wpisano: dane nabywcy, nazwy, ilości, ceny i własne jednostki.
+Wartości z tabeli można potem zmienić ręcznie.
+
+### 4.2 Sprzedawca
+
+Tylko do odczytu: nazwa, NIP, adres i status VAT ze strony [Moja firma](#7-moja-firma). Link **Zmień dane firmy**
+prowadzi do edycji. Bez uzupełnionych danych firmy nie da się wygenerować XML.
+
+### 4.3 Nabywca
+
+| Pole | Typ | Kiedy widoczne | Wymagane | Zasady |
+|---|---|---|---|---|
+| Zapisany kontrahent | lista | gdy są zapisani kontrahenci | — | wypełnia wszystkie pola nabywcy |
+| Identyfikator nabywcy | lista | zawsze | tak | NIP (firma z Polski); numer VAT UE (firma z innego kraju Unii); inny numer (firma spoza UE); brak (np. osoba prywatna) |
+| NIP nabywcy | tekst | NIP | tak | 10 cyfr z poprawną sumą kontrolną |
+| Prefiks kraju | lista | VAT UE | tak | 27 prefiksów: kraje UE bez Polski oraz XI (Irlandia Północna) |
+| Numer VAT UE | tekst | VAT UE | tak | bez prefiksu; format sprawdzany osobno dla każdego kraju |
+| Kraj, który nadał numer | lista | inny numer | — | 254 kraje |
+| Numer identyfikacyjny | tekst | inny numer | tak | do 50 znaków |
+| Nazwa nabywcy | tekst | zawsze | tak | do 512 znaków |
+| Adres, linia 1 | tekst | zawsze | tak | ulica i numer, do 512 znaków |
+| Adres, linia 2 | tekst | zawsze | — | kod pocztowy i miejscowość, do 512 znaków |
+| Kraj | lista | zawsze | tak | ustawia się sam według NIP-u, prefiksu albo kraju numeru |
+| E-mail | e-mail | zawsze | — | do 255 znaków |
+| Telefon | telefon | zawsze | — | do 16 znaków |
+| jednostka samorządu terytorialnego (JST) | pole wyboru | NIP | — | domyślnie nie |
+| członek grupy VAT | pole wyboru | NIP | — | domyślnie nie |
+
+**Sprawdź w VIES** (przy numerze VAT UE) pokazuje, czy numer jest aktywny, oraz nazwę i adres z rejestru, jeśli kraj je
+udostępnia. **Wstaw nazwę i adres** przepisuje je do formularza.
+
+Nabywca z wystawionej faktury zapisuje się sam na liście kontrahentów (oprócz nabywcy bez identyfikatora).
+
+### 4.4 Dane faktury
+
+| Pole | Typ | Wymagane | Domyślnie | Zasady |
+|---|---|---|---|---|
+| Numer faktury | tekst | tak | kolejny wolny: `{nr}/{miesiąc}/{rok}` | do 256 znaków; niepowtarzalny wśród wystawionych faktur, sprawdzany w trakcie pisania |
+| Rodzaj faktury | lista | tak | faktura podstawowa | pozostałe rodzaje są wyszarzone z dopiskiem „wkrótce” |
+| Data wystawienia | data | tak | dzisiaj | od 2006-01-01 |
+| Miejsce wystawienia | tekst | — | puste | do 256 znaków |
+| Data sprzedaży | lista | tak | według scenariusza | jeden dzień albo okres |
+| Data dostawy lub wykonania usługi | data | — | dzisiaj | widoczna dla „jeden dzień” |
+| Okres od | data | warunkowo | pierwszy dzień miesiąca | widoczne i wymagane dla „okres” |
+| Okres do | data | warunkowo | dzisiaj | jak wyżej; nie wcześniej niż początek okresu |
+| Waluta | lista | tak | według scenariusza | PLN, EUR, USD, CZK, GBP, CHF |
+| Kurs waluty | lista | warunkowo | średni NBP z dnia poprzedzającego | widoczny dla waluty innej niż PLN; albo „wpisany ręcznie”. Pod polem widać kurs, numer i datę tabeli NBP |
+| Kurs (waluta) w złotych | liczba | warunkowo | puste | widoczny przy kursie ręcznym albo gdy nie udało się pobrać kursu z NBP; do 6 miejsc po przecinku |
+| Pokaż przeliczenie na złote na PDF | pole wyboru | — | tak dla waluty innej niż PLN | tabela NBP i wartość netto w złotych; sam kurs jest na PDF zawsze |
+
+Zmiana daty wystawienia:
+
+- przesuwa termin płatności o tyle samo dni,
+- podpowiada numer z nowego miesiąca, o ile numeru nie zmieniono ręcznie.
+
+### 4.5 Dodatkowy opis
+
+Dowolna liczba par (do 50), np. numer umowy lub zamówienia. Trafiają do XML i na PDF.
+
+| Pole | Typ | Wymagane | Zasady |
+|---|---|---|---|
+| Nazwa | tekst | tak | do 256 znaków, np. `Agreement` |
+| Treść | tekst | tak | do 256 znaków, np. `no. 1/2026` |
+
+Przyciski: **Dodaj opis**, **Usuń**.
+
+### 4.6 Pozycje
+
+Od 1 do 500 pozycji.
+
+| Pole | Typ | Wymagane | Domyślnie | Zasady |
+|---|---|---|---|---|
+| Nazwa towaru lub usługi | tekst | tak | puste | do 512 znaków |
+| Jednostka | tekst z podpowiedziami | tak | według scenariusza | szt., godz., dzień, usł., kpl., m-c, kg, m albo własna. Na PDF tłumaczone są tylko jednostki z listy, wpisane dokładnie tak samo |
+| Ilość | liczba | tak | 1 | większa od zera, do 6 miejsc po przecinku |
+| Cena netto | liczba | tak | puste | do 8 miejsc po przecinku |
+| Stawka VAT | lista | tak | według scenariusza | stawki scenariusza albo wszystkie |
+| GTU | lista | — | brak | GTU_01 – GTU_13 |
+| PKWiU | tekst | — | puste | do 50 znaków |
+| CN | tekst | — | puste | do 50 znaków |
+
+GTU, PKWiU i CN są w zwijanej części **Kody GTU, PKWiU, CN**. Pod pozycją widać jej wartość netto.
+
+| Element | Działanie |
+|---|---|
+| Dodaj pozycję | dodaje pustą pozycję z jednostką i stawką scenariusza |
+| Usuń pozycję | dostępne, gdy pozycji jest więcej niż jedna |
+| Pokaż wszystkie stawki | odblokowuje pełną listę 14 stawek |
+
+Wszystkie stawki: 23%, 22%, 8%, 7%, 5%, 4%, 3%, 0% w kraju, 0% WDT, 0% eksport, zw., oo, np I, np II.
+
+| Stawka | Warunek |
+|---|---|
+| np II | nabywca z numerem VAT UE z innego kraju Unii (bez Irlandii Północnej) |
+| np I | nabywca spoza UE |
+| 0% WDT | nabywca z numerem VAT UE |
+| oo | nabywca z polskim NIP-em |
+| pozostałe poza zw. | sprzedawca jest czynnym podatnikiem VAT |
+
+### 4.7 Podstawa zwolnienia z VAT
+
+Widoczna, gdy któraś pozycja ma stawkę „zw.”.
+
+| Pole | Typ | Wymagane | Zasady |
+|---|---|---|---|
+| Rodzaj podstawy | lista | tak | przepis ustawy, przepis dyrektywy, inna podstawa |
+| Przepis | tekst z podpowiedziami | tak | do 256 znaków; podpowiedzi: art. 113 ust. 1, art. 113 ust. 9, art. 43 ust. 1 pkt … (numer punktu trzeba uzupełnić) |
+
+W scenariuszu „sprzedawca zwolniony z VAT” oba pola są od razu wypełnione (art. 113 ust. 1 ustawy o VAT).
+
+### 4.8 Adnotacje
+
+Sekcja zwinięta. Same pola wyboru, domyślnie wyłączone.
+
+| Pole | Zasady |
+|---|---|
+| odwrotne obciążenie | przy stawkach np II i oo włączone na stałe, z dopiskiem „wynika ze stawki” |
+| mechanizm podzielonej płatności | — |
+| metoda kasowa | — |
+| samofakturowanie | — |
+| procedura trójstronna (VAT-UE uproszczona) | widoczna tylko dla nabywcy z numerem VAT UE |
+
+### 4.9 Płatność
+
+| Pole | Typ | Wymagane | Domyślnie | Zasady |
+|---|---|---|---|---|
+| Termin płatności | data | — | 14 dni od daty wystawienia | przyciski 7 dni, 14 dni, 30 dni liczą od daty wystawienia |
+| Forma płatności | lista | — | przelew | brak, gotówka, karta, bon, czek, kredyt, przelew, mobilna |
+| Numer rachunku (IBAN) | tekst | warunkowo | z „Moja firma” | wymagany po podaniu SWIFT lub banku; suma kontrolna; do polskiego numeru `PL` dopisuje się samo |
+| SWIFT/BIC | tekst | — | z „Moja firma” | 8 lub 11 znaków |
+| Nazwa banku | tekst | — | z „Moja firma” | do 256 znaków |
+| Zapłacono | pole wyboru | — | nie | — |
+| Data zapłaty | data | warunkowo | puste | widoczna i wymagana po zaznaczeniu „Zapłacono” |
+
+### 4.10 Podsumowanie
+
+- Tabela według stawek: Stawka, Wartość netto, VAT, Brutto.
+- **Razem do zapłaty**, a dla obcej waluty także VAT w złotych i Wartość netto w złotych.
+- Ostrzeżenia, które **nie blokują** wystawienia:
+  - data wystawienia w przyszłości albo w przeszłości,
+  - przelew bez numeru rachunku,
+  - brak terminu płatności albo termin przed datą wystawienia,
+  - kwota powyżej 15 000 zł z VAT bez podzielonej płatności,
+  - stawka np I bez zaznaczonego odwrotnego obciążenia,
+  - nabywca JST lub członek grupy VAT (KSeF wymaga wtedy danych, których aplikacja nie obsługuje),
+  - znaki, których nie da się pokazać na PDF.
+
+| Przycisk | Działanie |
+|---|---|
+| Generuj XML | sprawdza wszystkie pola, tworzy plik, sprawdza go ze schematem FA(3) i otwiera stronę faktury |
+| Zapisz wersję roboczą | zapisuje bez sprawdzania i wraca do listy; dostępne dla nowej faktury i wersji roboczej |
+
+---
+
+## 5. Strona faktury
+
+### 5.1 Dane i przyciski
+
+Pokazuje numer, status, nabywcę, datę wystawienia, okres (jeśli jest) i kwotę brutto, a pod nimi ostrzeżenia dotyczące
+faktury. Link **Wróć do listy** jest na górze.
+
+| Przycisk | Kiedy dostępny | Działanie |
+|---|---|---|
+| Edytuj | przed wpisaniem numeru KSeF | otwiera formularz |
+| Wystaw podobną | zawsze | [szczegóły](#wystaw-podobną) |
+| Usuń | przed wpisaniem numeru KSeF | usuwa fakturę po potwierdzeniu |
+
+Widoczne sekcje zależą od stanu faktury:
+
+| Stan | Plik XML | Wysyłka do KSeF | PDF dla nabywcy |
+|---|---|---|---|
+| wersja robocza | — | — | — |
+| XML gotowy | podgląd i pobieranie | instrukcja i wpisanie numeru | informacja, że najpierw potrzebny jest numer |
+| numer KSeF wpisany | pobieranie | numer, link, UPO | tworzenie i pobieranie |
+| faktura poza KSeF | pobieranie | — | tworzenie i pobieranie |
+
+### 5.2 Plik XML
+
+| Element | Działanie |
+|---|---|
+| Podgląd: angielski / polski / czeski | otwiera w nowej karcie fakturę odczytaną z pliku XML, ze znakiem wodnym; dostępny przed wpisaniem numeru KSeF |
+| Pobierz XML | plik do wysłania; po wgraniu XML z KSeF pobiera się tamten plik |
+| Skrót SHA-256 (Base64URL) | „odcisk palca” pliku, ten sam, który jest w kodzie QR |
+
+### 5.3 Wysyłka do KSeF
+
+Przed wpisaniem numeru: instrukcja w 5 krokach z linkiem do właściwej Aplikacji Podatnika. W środowisku testowym i demo jest
+też ostrzeżenie, że faktury nie mają skutków prawnych.
+
+Po wpisaniu numeru: numer KSeF, link **Sprawdź fakturę w KSeF** i **Pobierz UPO** (jeśli je wgrano).
+
+| Przycisk | Działanie |
+|---|---|
+| Wpisz numer KSeF | otwiera okno z polami poniżej |
+| Zmień numer lub dodaj pliki | to samo okno, gdy numer już jest |
+| Usuń numer | po potwierdzeniu usuwa numer, UPO, plik z KSeF i gotowe PDF-y; fakturę znów można edytować |
+
+**Okno numeru KSeF**
+
+| Pole | Typ | Wymagane | Zasady |
+|---|---|---|---|
+| Numer KSeF | tekst | warunkowo | można pominąć, gdy wgrywasz UPO. Sprawdzane: format, suma kontrolna, NIP sprzedawcy, data nie wcześniejsza niż wystawienie, niepowtarzalność |
+| UPO (plik XML) | plik | — | aplikacja odczyta z niego numer i sprawdzi, czy KSeF przyjął dokładnie ten sam plik |
+| XML pobrany z KSeF | plik | — | potrzebny, gdy faktura w KSeF różni się od pliku z aplikacji; od tej chwili to z niego powstają PDF i kod QR, a strona pokazuje różnice |
+
+Przyciski: **Zapisz**, **Anuluj**.
+
+### 5.4 PDF dla nabywcy
+
+| Pole | Typ | Domyślnie | Zasady |
+|---|---|---|---|
+| Język | lista | polski dla nabywcy z NIP-em, angielski dla pozostałych | angielski, polski, czeski |
+| Wersja dwujęzyczna (z polskim) | pole wyboru | nie | widoczne dla języka innego niż polski |
+| Dołącz wersję polską | pole wyboru | tak | widoczne dla języka innego niż polski; tworzy drugi plik |
+| Pokaż przeliczenie na złote | pole wyboru | jak w formularzu faktury | widoczne dla waluty innej niż PLN |
+
+| Przycisk | Działanie |
+|---|---|
+| Utwórz PDF / Utwórz PDF ponownie | tworzy pliki dla wybranych ustawień; pliki w innych językach zostają |
+| Pobierz PDF: (język) | osobny przycisk dla każdego gotowego pliku |
+
+PDF ma kod QR i numer KSeF. Faktura poza KSeF ma PDF bez nich.
+
+### Wystaw podobną
+
+Tworzy wersję roboczą z tym samym nabywcą, pozycjami, adnotacjami i rachunkiem. Zmienia:
+
+- numer na kolejny wolny,
+- datę wystawienia i sprzedaży na dzisiejszą, a okres na „od dnia po poprzednim okresie do dzisiaj”,
+- termin płatności: ten sam odstęp od daty wystawienia,
+- kurs na średni NBP, a zapłatę na „niezapłacono”.
+
+---
+
+## 6. Kontrahenci
+
+Lista w kolejności alfabetycznej: nazwa, identyfikator, adres.
+
+| Przycisk | Działanie |
+|---|---|
+| Dodaj kontrahenta | otwiera formularz |
+| Edytuj | otwiera formularz z danymi |
+| Usuń | po potwierdzeniu; wystawione faktury się nie zmieniają |
+
+Formularz ma te same pola, zasady i sprawdzanie w VIES co [nabywca na fakturze](#43-nabywca), oprócz listy
+„Zapisany kontrahent”. Przyciski: **Zapisz**, **Anuluj**. Dwóch kontrahentów z tym samym identyfikatorem nie da się zapisać.
+
+---
+
+## 7. Moja firma
+
+Dane sprzedawcy na nowych fakturach. Wystawione faktury zachowują dane z dnia wystawienia.
+
+| Pole | Typ | Wymagane | Domyślnie | Zasady |
+|---|---|---|---|---|
+| NIP | tekst | tak | puste | 10 cyfr z poprawną sumą kontrolną; ten sam, na który logujesz się do KSeF |
+| Status podatnika VAT | lista | tak | czynny podatnik VAT | albo zwolniony z VAT (np. art. 113): wtedy dostępne są tylko stawki zw., np I i np II |
+| Pełna nazwa firmy | tekst | tak | puste | do 512 znaków |
+| Adres, linia 1 | tekst | tak | puste | ulica i numer, do 512 znaków |
+| Adres, linia 2 | tekst | — | puste | kod pocztowy i miejscowość, do 512 znaków |
+| Kraj | lista | tak | Polska | 254 kraje |
+| E-mail | e-mail | — | puste | do 255 znaków; trafia na fakturę |
+| Telefon | telefon | — | puste | do 16 znaków; trafia na fakturę |
+
+**Rachunek podpowiadany na nowych fakturach**
+
+| Pole | Typ | Wymagane | Zasady |
+|---|---|---|---|
+| Numer rachunku (IBAN) | tekst | — | suma kontrolna; do polskiego numeru `PL` dopisuje się samo |
+| SWIFT/BIC | tekst | — | 8 lub 11 znaków |
+| Nazwa banku | tekst | — | do 256 znaków |
+
+Przycisk **Zapisz**; po zapisie pojawia się „Zapisano.”.
+
+---
+
+## 8. Koszty
+
+Prosta ewidencja kosztów w złotych, niezależna od faktur.
+
+**Miesiąc:** strzałki ‹ › (poprzedni i następny) albo wybór z kalendarza. Obok jest suma kosztów brutto w miesiącu.
+
+**Dodaj koszt**
+
+| Pole | Typ | Wymagane | Domyślnie | Zasady |
+|---|---|---|---|---|
+| Data | data | tak | dzisiaj | lata 2000–2100 |
+| Kwota brutto (zł) | liczba | tak | puste | większa od zera, do 1 000 000,00 zł |
+| Opis | tekst | tak | puste | do 200 znaków |
+| Kategoria | lista | tak | Biuro | Biuro, Paliwo, Sprzęt, Oprogramowanie, Telefon/Internet, Usługi, Inne |
+
+Przycisk **Dodaj**. Jeśli data jest z innego miesiąca, strona przełącza się na ten miesiąc.
+
+**Lista pozycji:** opis, data, kategoria, kwota i przycisk **Usuń**. Najnowsze są na górze. Zapisanego kosztu nie można edytować.
+
+---
+
+## 9. Czego nie ma w interfejsie
+
+- faktur korygujących, zaliczkowych, rozliczeniowych i uproszczonych,
+- wysyłki do KSeF z aplikacji: plik XML wysyłasz sam w Aplikacji Podatnika,
+- wysyłania faktur e-mailem,
+- rabatów, procedury marży, załączników i dodatkowych podmiotów (np. odbiorcy innego niż nabywca),
+- wielu użytkowników i wielu firm,
+- eksportu listy faktur i kosztów, raportów oraz zmiany hasła.

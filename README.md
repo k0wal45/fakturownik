@@ -50,6 +50,7 @@ Ustaw `KSEF_ENV=test`: linki i kody QR będą prowadzić do [testowej Aplikacji 
 - jeden sprzedawca, jeden użytkownik
 - waluty: PLN, EUR, USD, CZK, GBP, CHF
 
+Wszystkie strony i pola formularzy: [docs/FRONTEND.md](docs/FRONTEND.md).
 Uzasadnienie decyzji i rozbieżności z dokumentacją MF: [docs/DECISIONS.md](docs/DECISIONS.md).
 Aplikacja nie jest poradą podatkową: stawkę i podstawę prawną wybierasz Ty.
 
@@ -71,6 +72,7 @@ backend/                 serwer Go
 frontend/                React + Vite
 docs/ksef/               schematy XSD i przykłady MF, używane w testach
 docs/DECISIONS.md        decyzje i odstępstwa
+docs/FRONTEND.md         strony, pola i przyciski interfejsu
 seed.example.json        wzór danych startowych
 Dockerfile               budowanie wieloetapowe z testami
 compose.yaml             uruchomienie lokalne (budowa obrazu)
