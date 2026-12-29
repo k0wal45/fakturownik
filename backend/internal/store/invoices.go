@@ -238,6 +238,48 @@ func (s *Store) changeKsef(ctx context.Context, id int64, status Status, number,
 	})
 }
 
+// SavePDFs zapisuje pliki PDF (klucz: język, np. "en" albo "en-pl") i kurs, z którym
+// powstały. Pliki w innych językach zostają. Zwraca ErrChanged, jeśli od odczytu v
+// zmieniła się treść faktury albo numer KSeF.
+func (s *Store) SavePDFs(ctx context.Context, v Invoice, rate *Rate, files map[string][]byte) error {
+	var rateJSON any
+	if rate != nil {
+		var err error
+		if rateJSON, err = toJSON(rate); err != nil {
+			return err
+		}
+	}
+	now := s.timestamp()
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		err := changed(tx.ExecContext(ctx, `UPDATE invoices SET status = ?, rate = COALESCE(?, rate), updated_at = ?
+			WHERE id = ? AND COALESCE(ksef_xml, xml) = ? AND COALESCE(ksef_number, '') = ?`,
+			PDFGenerated, rateJSON, now, v.ID, v.ValidXML(), v.KsefNumber))
+		if errors.Is(err, ErrNotFound) {
+			return ErrChanged
+		}
+		if err != nil {
+			return err
+		}
+		for lang, content := range files {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO invoice_files(invoice_id, lang, content, created_at) VALUES (?, ?, ?, ?)
+				ON CONFLICT(invoice_id, lang) DO UPDATE SET content = excluded.content, created_at = excluded.created_at`, v.ID, lang, content, now); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// PDF zwraca zapisany plik.
+func (s *Store) PDF(ctx context.Context, id int64, lang string) ([]byte, error) {
+	var content []byte
+	err := s.db.QueryRowContext(ctx, `SELECT content FROM invoice_files WHERE invoice_id = ? AND lang = ?`, id, lang).Scan(&content)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	return content, err
+}
+
 func nilIfEmpty(b []byte) any {
 	if len(b) == 0 {
 		return nil

@@ -54,13 +54,28 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 - Data w numerze KSeF to dzień jego nadania, więc nie może być wcześniejsza niż data wystawienia (`P_1`).
 - Numer można usunąć (pomyłka przy wpisywaniu). Usuwa to też UPO, plik z KSeF i gotowe PDF-y.
 
+## PDF
+
+- Danymi wejściowymi jest plik XML, a nie formularz, więc PDF nie może pokazać czegoś innego niż faktura w KSeF.
+  Spoza XML pochodzą tylko: numer KSeF, kod QR i przeliczenie na złote.
+- W trybie KSeF PDF powstaje dopiero po wpisaniu numeru. Zmiana numeru, pliku lub danych faktury usuwa gotowe PDF-y.
+- Tryb dwujęzyczny łączy wybrany język z polskim i tworzy plik np. `en-pl`. Nazwy towarów, uwagi i podstawa
+  zwolnienia nie są tłumaczone: to treść faktury.
+- Kurs tymczasowy nie trafia na PDF: aplikacja pobiera go ponownie, a gdy właściwej tabeli jeszcze nie ma,
+  PDF powstaje bez przeliczenia i z ostrzeżeniem.
+- Adnotacje po angielsku i czesku mają brzmienie z dyrektywy 2006/112/WE („Reverse charge”, „Self-billing”,
+  „Cash accounting”, „daň odvede zákazník”, „vystaveno zákazníkem”, „hotovostní účetnictví”).
+- Daty na angielskim PDF są w zapisie RRRR-MM-DD, bo 01/02/2026 znaczy co innego w USA i w Europie.
+- Znaki spoza czcionki (np. chińskie, emoji) zastępuje □. Aplikacja ostrzega o tym przy wystawianiu faktury.
+
 ## Biblioteki
 
 - **Walidacja XSD: `lestrrat-go/helium`.** Czysty Go, więc obraz pozostaje bez CGO i powłoki. Wyniki są porównywane
   z libxml2 (`xmllint`) w teście na przykładach MF i ich wariantach. Odrzucone: `jacoelho/xsd` (nie kompiluje FA(3):
   limit stanów modelu zawartości).
 - **PDF: `codeberg.org/go-pdf/fpdf`**, kod QR: `boombuler/barcode`. Bez Chromium w kontenerze: mniejszy obraz
-  i brak ryzyka wstrzyknięcia HTML.
+  i brak ryzyka wstrzyknięcia HTML. Czcionka: DejaVu Sans Condensed 2.37 z oficjalnego wydania,
+  licencja w `backend/internal/pdf/fonts/LICENSE`.
 - **Kwoty: `shopspring/decimal`.** Dane wejściowe są sprawdzane wyrażeniem regularnym przed parsowaniem, bo zapis
   typu `1e999999999` pozwoliłby wyczerpać pamięć.
 - **TypeScript.** Kompiluje wersja 7; `typescript-eslint` wymaga API wersji 6, stąd dwa aliasy w `package.json`

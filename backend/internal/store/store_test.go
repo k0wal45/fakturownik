@@ -199,3 +199,39 @@ func TestSeed(t *testing.T) {
 		}
 	}
 }
+
+func TestPDFsBelongToOneVersion(t *testing.T) {
+	s := open(t)
+	id, err := s.SaveInvoice(t.Context(), issued("1/12/2026"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, err := s.Invoice(t.Context(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := map[string][]byte{"en": []byte("a"), "pl": []byte("b")}
+	if err := s.SavePDFs(t.Context(), v, nil, files); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SavePDFs(t.Context(), v, &Rate{Rate: "4.5"}, map[string][]byte{"en": []byte("c")}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Invoice(t.Context(), id)
+	if err != nil || got.Status != PDFGenerated || len(got.Files) != 2 || got.Rate.Rate != "4.5" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if b, err := s.PDF(t.Context(), id, "en"); err != nil || string(b) != "c" {
+		t.Errorf("%q %v", b, err)
+	}
+	// numer KSeF wpisany w trakcie tworzenia PDF: plik ze starymi danymi nie może się zapisać
+	if err := s.SetKsef(t.Context(), id, "5265877635-20261229-0100001AF629-43", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SavePDFs(t.Context(), v, nil, files); !errors.Is(err, ErrChanged) {
+		t.Errorf("oczekiwano ErrChanged: %v", err)
+	}
+	if _, err := s.PDF(t.Context(), id, "en"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("stare PDF-y powinny zniknąć: %v", err)
+	}
+}

@@ -100,6 +100,7 @@ func TestInvoiceRoutesRequireAuth(t *testing.T) {
 		"DELETE /api/contractors/1", "GET /api/nbp-rate", "GET /api/vies", "GET /api/invoices", "POST /api/invoices", "POST /api/invoices/preview",
 		"GET /api/invoices/next-number", "GET /api/invoices/1", "PUT /api/invoices/1", "DELETE /api/invoices/1", "GET /api/invoices/1/xml",
 		"POST /api/invoices/1/duplicate", "POST /api/invoices/1/ksef", "DELETE /api/invoices/1/ksef", "GET /api/invoices/1/upo",
+		"POST /api/invoices/1/pdf", "GET /api/invoices/1/pdf/en",
 	} {
 		method, p, _ := strings.Cut(route, " ")
 		if rec := e.do(method, p, nil); rec.Code != http.StatusUnauthorized {
@@ -339,6 +340,11 @@ func TestDictionaries(t *testing.T) {
 	d := call[dictionaries](e, "GET", "/api/dictionaries", nil, 200)
 	if len(d.Scenarios) != 7 || len(d.VatRates) != 14 || len(d.Countries) != 254 || d.Scenarios[0].Code != "EU_SERVICES_REVERSE_CHARGE" {
 		t.Errorf("słowniki: %d %d %d", len(d.Scenarios), len(d.VatRates), len(d.Countries))
+	}
+	for _, l := range d.PDFLanguages {
+		if l.Label.PL == "" || l.Label.EN == "" {
+			t.Errorf("język PDF bez nazwy: %+v", l)
+		}
 	}
 	names := map[string]string{}
 	for _, c := range d.Countries {

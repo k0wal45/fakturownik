@@ -23,6 +23,8 @@ var (
 	ErrDuplicate = errors.New("taki wpis już istnieje")
 	// ErrLocked: faktura ma numer KSeF, więc nie można jej zmienić ani usunąć.
 	ErrLocked = errors.New("faktura jest już w KSeF")
+	// ErrChanged: faktura zmieniła się między odczytem a zapisem.
+	ErrChanged = errors.New("faktura zmieniła się w międzyczasie")
 )
 
 type Store struct {

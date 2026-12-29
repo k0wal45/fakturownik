@@ -10,6 +10,7 @@ import (
 	"github.com/k0wal45/fakturownik/internal/model"
 	"github.com/k0wal45/fakturownik/internal/msg"
 	"github.com/k0wal45/fakturownik/internal/nbp"
+	"github.com/k0wal45/fakturownik/internal/pdf"
 	"github.com/k0wal45/fakturownik/internal/store"
 	"github.com/k0wal45/fakturownik/internal/vies"
 )
@@ -32,12 +33,17 @@ type dictionaries struct {
 	GTU            []string         `json:"gtu"`
 	Countries      []country        `json:"countries"`
 	EUVatPrefixes  []country        `json:"euVatPrefixes"`
+	PDFLanguages   []country        `json:"pdfLanguages"`
 	Ksef           ksefInfo         `json:"ksef"`
 }
 
 type ksefInfo struct {
 	Env    string `json:"env"`
 	AppURL string `json:"appUrl"`
+}
+
+var pdfLanguageNames = map[string]model.Label{
+	"en": {PL: "angielski", EN: "English"}, "pl": {PL: "polski", EN: "Polish"}, "cs": {PL: "czeski", EN: "Czech"},
 }
 
 var allDictionaries = sync.OnceValue(func() dictionaries {
@@ -58,6 +64,9 @@ var allDictionaries = sync.OnceValue(func() dictionaries {
 
 func (s *Server) dictionaries(w http.ResponseWriter, _ *http.Request) error {
 	d := allDictionaries()
+	for _, lang := range pdf.Languages {
+		d.PDFLanguages = append(d.PDFLanguages, country{lang, pdfLanguageNames[lang]})
+	}
 	d.Ksef = ksefInfo{Env: s.ksef.Name, AppURL: s.ksef.AppURL}
 	writeJSON(w, http.StatusOK, d)
 	return nil

@@ -3,42 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import App from "../App";
 import { isKsefNumber } from "../lib/checks";
-import { fakeBackend, preview, seller } from "../test/fixtures";
-import type { InvoiceView } from "../types";
-
-const NUMBER = "5265877635-20261215-0100001AF629-3B";
-
-const view = {
-  id: 7,
-  status: "XML_GENERATED",
-  outsideKsef: false,
-  number: "1/12/2026",
-  issueDate: "2026-12-15",
-  buyerName: "Example s.r.o.",
-  currency: "EUR",
-  gross: "1920.00",
-  ksefNumber: "",
-  invoice: { saleDateMode: "NONE" },
-  seller,
-  totals: preview.totals,
-  rate: null,
-  hash: "abc",
-  qrUrl: "",
-  hasKsefXml: false,
-  hasUpo: false,
-  files: [],
-  createdAt: "",
-  updatedAt: "",
-  warnings: [],
-} as unknown as InvoiceView;
-
-const saved: InvoiceView = {
-  ...view,
-  status: "KSEF_NUMBER_ADDED",
-  ksefNumber: NUMBER,
-  qrUrl: "https://qr-test.ksef.mf.gov.pl/invoice/x",
-  hasUpo: true,
-};
+import { fakeBackend, KSEF_NUMBER, savedView as saved, xmlView as view } from "../test/fixtures";
 
 beforeEach(() => {
   location.hash = "#/invoices/7";
@@ -79,18 +44,18 @@ test("literówka w numerze nie trafia do backendu, poprawny numer zapisuje się"
 
   await user.click(dialog.getByRole("button", { name: "Zapisz" }));
   expect(dialog.getByLabelText("Numer KSeF")).toHaveAccessibleDescription("Wpisz numer KSeF albo wgraj UPO.");
-  await user.type(dialog.getByLabelText("Numer KSeF"), NUMBER.replace("F629", "F628"));
+  await user.type(dialog.getByLabelText("Numer KSeF"), KSEF_NUMBER.replace("F629", "F628"));
   await user.click(dialog.getByRole("button", { name: "Zapisz" }));
   expect(dialog.getByLabelText("Numer KSeF")).toBeInvalid();
   expect(posts()).toHaveLength(0);
 
   await user.clear(dialog.getByLabelText("Numer KSeF"));
-  await user.type(dialog.getByLabelText("Numer KSeF"), ` ${NUMBER.toLowerCase()} `);
+  await user.type(dialog.getByLabelText("Numer KSeF"), ` ${KSEF_NUMBER.toLowerCase()} `);
   await user.click(dialog.getByRole("button", { name: "Zapisz" }));
   expect(await screen.findByRole("link", { name: "Sprawdź fakturę w KSeF" })).toHaveAttribute("href", saved.qrUrl);
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Edytuj" })).not.toBeInTheDocument();
-  expect([...posts()[0].form!.entries()]).toEqual([["ksefNumber", NUMBER]]);
+  expect([...posts()[0].form!.entries()]).toEqual([["ksefNumber", KSEF_NUMBER]]);
 });
 
 test("samo UPO wystarcza, a błąd backendu zostaje w oknie", async () => {

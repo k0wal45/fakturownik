@@ -6,6 +6,7 @@ import { formatAmount } from "../lib/money";
 import { navigate } from "../lib/route";
 import { useLoad } from "../lib/useLoad";
 import KsefPanel from "../components/KsefPanel";
+import PdfPanel from "../components/PdfPanel";
 import type { Dictionaries } from "../types";
 import { StatusBadge } from "./Invoices";
 
@@ -94,6 +95,9 @@ export default function InvoiceDetail({ id, dict, onError }: Props) {
       )}
       {v.status !== "DRAFT" && !v.outsideKsef && (
         <KsefPanel invoice={v} ksef={dict.ksef} onChange={setData} onError={onError} />
+      )}
+      {v.status !== "DRAFT" && (
+        <PdfPanel invoice={v} languages={dict.pdfLanguages} onChange={setData} onError={onError} />
       )}
     </main>
   );

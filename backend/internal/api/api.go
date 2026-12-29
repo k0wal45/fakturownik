@@ -115,6 +115,8 @@ func (s *Server) Handler() http.Handler {
 	private("POST /api/invoices/{id}/ksef", s.addKsef)
 	private("DELETE /api/invoices/{id}/ksef", s.removeKsef)
 	private("GET /api/invoices/{id}/upo", s.invoiceUPO)
+	private("POST /api/invoices/{id}/pdf", s.createPDF)
+	private("GET /api/invoices/{id}/pdf/{lang}", s.invoicePDF)
 
 	public("/api/", func(http.ResponseWriter, *http.Request) error {
 		return notFound(msg.T("Nie znaleziono.", "Not found."))

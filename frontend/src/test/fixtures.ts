@@ -1,4 +1,4 @@
-import type { Dictionaries, Invoice, Preview, Seller } from "../types";
+import type { Dictionaries, Invoice, InvoiceView, Preview, Seller } from "../types";
 
 const label = (s: string) => ({ pl: s, en: `${s} (en)` });
 
@@ -59,6 +59,11 @@ export const dict: Dictionaries = {
     { code: "CZ", label: label("Czechy") },
     { code: "PL", label: label("Polska") },
   ],
+  pdfLanguages: [
+    { code: "en", label: label("angielski") },
+    { code: "pl", label: label("polski") },
+    { code: "cs", label: label("czeski") },
+  ],
   ksef: { env: "test", appUrl: "https://ap-test.ksef.mf.gov.pl" },
 };
 
@@ -88,6 +93,42 @@ export const preview: Preview = {
   rate: { rate: "4.2815", table: "242/A/NBP/2026", date: "2026-12-14" },
   fields: {},
   warnings: ["Przykładowe ostrzeżenie"],
+};
+
+export const KSEF_NUMBER = "5265877635-20261215-0100001AF629-3B";
+
+/** Faktura z gotowym XML. */
+export const xmlView = {
+  id: 7,
+  status: "XML_GENERATED",
+  outsideKsef: false,
+  number: "1/12/2026",
+  issueDate: "2026-12-15",
+  buyerName: "Example s.r.o.",
+  currency: "EUR",
+  gross: "1920.00",
+  ksefNumber: "",
+  invoice: { saleDateMode: "SINGLE_DATE", showPlnConversion: true, buyer: { idType: "EU_VAT" } },
+  seller,
+  totals: preview.totals,
+  rate: null,
+  hash: "abc",
+  qrUrl: "",
+  hasKsefXml: false,
+  hasUpo: false,
+  files: [],
+  createdAt: "",
+  updatedAt: "",
+  warnings: [],
+} as unknown as InvoiceView;
+
+/** Ta sama faktura po wpisaniu numeru KSeF. */
+export const savedView: InvoiceView = {
+  ...xmlView,
+  status: "KSEF_NUMBER_ADDED",
+  ksefNumber: KSEF_NUMBER,
+  qrUrl: "https://qr-test.ksef.mf.gov.pl/invoice/x",
+  hasUpo: true,
 };
 
 export type Call = { method: string; url: string; body: Invoice; form?: FormData };

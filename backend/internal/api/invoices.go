@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"regexp"
@@ -249,6 +250,11 @@ func (s *Server) issue(ctx context.Context, inv model.Invoice, id int64) (store.
 	if err := validate.Invoice(ctx, xml); err != nil {
 		return store.Invoice{}, nil, xmlError(err, msg.T("Wygenerowany XML nie przeszedł walidacji FA(3).", "The generated XML failed FA(3) validation."))
 	}
+	missing, err := missingGlyphs(xml)
+	if err != nil {
+		return store.Invoice{}, nil, err
+	}
+	c.warnings = append(c.warnings, missing...)
 	totals, err := json.Marshal(c.totals)
 	if err != nil {
 		return store.Invoice{}, nil, err
@@ -297,10 +303,16 @@ type invoiceView struct {
 	QRURL      string          `json:"qrUrl"` // link z kodu QR; pusty bez numeru KSeF
 	HasKsefXML bool            `json:"hasKsefXml"`
 	HasUPO     bool            `json:"hasUpo"`
-	Files      []store.File    `json:"files"`
+	Files      []fileView      `json:"files"`
 	CreatedAt  string          `json:"createdAt"`
 	UpdatedAt  string          `json:"updatedAt"`
 	Warnings   []string        `json:"warnings"`
+}
+
+// fileView to gotowy PDF z linkiem do pobrania.
+type fileView struct {
+	store.File
+	URL string `json:"url"`
 }
 
 func (s *Server) writeInvoice(w http.ResponseWriter, r *http.Request, id int64, status int, warnings []msg.Text) error {
@@ -315,7 +327,10 @@ func (s *Server) writeInvoice(w http.ResponseWriter, r *http.Request, id int64, 
 	warnings = append(warnings, differences...)
 	out := invoiceView{
 		Summary: v.Summary, Invoice: v.Data, Totals: v.Totals, Rate: v.Rate, HasKsefXML: len(v.KsefXML) > 0, HasUPO: len(v.UPO) > 0,
-		Files: v.Files, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt, Warnings: texts(warnings, r),
+		Files: make([]fileView, len(v.Files)), CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt, Warnings: texts(warnings, r),
+	}
+	for i, f := range v.Files {
+		out.Files[i] = fileView{f, fmt.Sprintf("/api/invoices/%d/pdf/%s", id, f.Lang)}
 	}
 	if v.Status != store.Draft {
 		out.Seller, out.Hash = &v.Seller, ksef.Hash(v.ValidXML())

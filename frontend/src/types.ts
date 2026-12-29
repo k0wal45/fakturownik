@@ -134,6 +134,7 @@ export type Dictionaries = {
   gtu: string[];
   countries: Country[];
   euVatPrefixes: Country[];
+  pdfLanguages: Country[];
   ksef: { env: "test" | "demo" | "prod"; appUrl: string };
 };
 
@@ -177,10 +178,17 @@ export type InvoiceView = InvoiceSummary & {
   qrUrl: string; // pusty bez numeru KSeF
   hasKsefXml: boolean;
   hasUpo: boolean;
-  files: { lang: string; createdAt: string }[];
+  files: { lang: string; createdAt: string; url: string }[];
   createdAt: string;
   updatedAt: string;
   warnings: string[];
+};
+
+export type PdfRequest = {
+  languages: string[];
+  bilingual: boolean;
+  includePolish: boolean;
+  showPlnConversion: boolean;
 };
 
 export type ViesResult = { valid: boolean; name: string; address: string };
