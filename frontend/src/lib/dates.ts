@@ -15,6 +15,9 @@ export function shiftMonth(month: string, delta: number) {
   return toISO(new Date(y, m - 1 + delta, 1)).slice(0, 7);
 }
 
+/** Najwcześniejsza data dozwolona w FA(3). */
+export const MIN_DATE = "2006-01-01";
+
 export function addDays(iso: string, days: number) {
   const [y, m, d] = iso.split("-").map(Number);
   return toISO(new Date(y, m - 1, d + days));

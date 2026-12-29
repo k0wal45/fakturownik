@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, ApiError } from "../api";
 import { useT } from "../i18n";
 import { BUYER_ID_TYPES, type Buyer, type BuyerIdType, type Dictionaries, type ViesResult } from "../types";
+import { countryOf, withIdType } from "../lib/invoice";
 import CountrySelect from "./CountrySelect";
 import Field from "./Field";
 
@@ -26,10 +27,7 @@ export default function BuyerFields({ value, errors, dict, onChange }: Props) {
           <select
             {...p}
             value={value.idType}
-            onChange={(e) => {
-              const idType = e.target.value as BuyerIdType;
-              onChange({ idType, ...(idType === "PL_NIP" ? { countryCode: "PL" } : { jst: false, gv: false }) });
-            }}
+            onChange={(e) => onChange(withIdType(value, e.target.value as BuyerIdType))}
           >
             {BUYER_ID_TYPES.map((k) => (
               <option key={k} value={k}>
@@ -56,8 +54,7 @@ export default function BuyerFields({ value, errors, dict, onChange }: Props) {
                 value={value.kodUE}
                 onChange={(e) => {
                   const kodUE = e.target.value;
-                  // adres zwykle jest w tym samym kraju; Grecja ma inny prefiks VAT niż kod kraju
-                  onChange({ kodUE, countryCode: kodUE === "EL" ? "GR" : kodUE });
+                  onChange({ kodUE, countryCode: countryOf({ ...value, kodUE }) }); // adres zwykle jest w tym samym kraju
                 }}
               />
             )}
@@ -76,9 +73,11 @@ export default function BuyerFields({ value, errors, dict, onChange }: Props) {
                 {...p}
                 countries={dict.countries}
                 value={value.idCountry}
-                onChange={(e) =>
-                  onChange({ idCountry: e.target.value, countryCode: value.countryCode || e.target.value })
-                }
+                onChange={(e) => {
+                  const idCountry = e.target.value;
+                  const chosen = value.countryCode !== "" && value.countryCode !== value.idCountry;
+                  onChange({ idCountry, countryCode: chosen || !idCountry ? value.countryCode : idCountry });
+                }}
               />
             )}
           </Field>

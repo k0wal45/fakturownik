@@ -60,6 +60,8 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     credentials: "same-origin",
     headers,
     body: body === undefined || form ? body : JSON.stringify(body),
+  }).catch((cause: unknown) => {
+    throw new Error(translate(lang, "error.network"), { cause });
   });
   if (!res.ok) throw await toApiError(res);
   if (res.status === 204) return undefined as T;

@@ -5,6 +5,7 @@ export const pl = {
   "app.language": "Język interfejsu",
   "error.unknown": "Nieznany błąd",
   "error.http": "Błąd {status}",
+  "error.network": "Brak połączenia z serwerem. Spróbuj ponownie.",
 
   "nav.invoices": "Faktury",
   "nav.contractors": "Kontrahenci",

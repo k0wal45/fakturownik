@@ -11,9 +11,10 @@ import PdfPanel from "../components/PdfPanel";
 import type { Dictionaries } from "../types";
 import { StatusBadge } from "./Invoices";
 
-type Props = { id: number; dict: Dictionaries; onError: (e: unknown) => void };
+/** notices: ostrzeżenia z wystawienia, których sama faktura już nie zawiera. */
+type Props = { id: number; dict: Dictionaries; notices: string[]; onError: (e: unknown) => void };
 
-export default function InvoiceDetail({ id, dict, onError }: Props) {
+export default function InvoiceDetail({ id, dict, notices, onError }: Props) {
   const t = useT();
   const lang = useLang();
   const load = useCallback(() => api.invoice(id), [id]);
@@ -48,7 +49,7 @@ export default function InvoiceDetail({ id, dict, onError }: Props) {
           <dd>{v.buyerName || "—"}</dd>
           <dt>{t("invoices.date")}</dt>
           <dd>{v.issueDate ? formatDate(v.issueDate) : "—"}</dd>
-          {inv.saleDateMode === "PERIOD" && inv.periodFrom && inv.periodTo && (
+          {!v.hasKsefXml && inv.saleDateMode === "PERIOD" && inv.periodFrom && inv.periodTo && (
             <>
               <dt>{t("detail.period")}</dt>
               <dd>
@@ -79,7 +80,7 @@ export default function InvoiceDetail({ id, dict, onError }: Props) {
           )}
         </div>
       </section>
-      {v.warnings.map((w) => (
+      {[...new Set([...notices, ...v.warnings])].map((w) => (
         <p key={w} className="note">
           {w}
         </p>

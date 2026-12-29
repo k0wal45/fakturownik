@@ -54,6 +54,7 @@ export const dict: Dictionaries = {
   countries: [
     { code: "PL", label: label("Polska") },
     { code: "CZ", label: label("Czechy") },
+    { code: "US", label: label("Stany Zjednoczone") },
   ],
   euVatPrefixes: [
     { code: "CZ", label: label("Czechy") },
@@ -133,7 +134,7 @@ export const savedView: InvoiceView = {
 
 export type Call = { method: string; url: string; body: Invoice; form?: FormData };
 
-/** Podstawia backend. Zwraca listę wykonanych żądań. */
+/** Podstawia backend. Odpowiedzią może być też Promise. Zwraca listę wykonanych żądań. */
 export function fakeBackend(routes: Record<string, unknown>): Call[] {
   const calls: Call[] = [];
   const all: Record<string, unknown> = {
@@ -145,19 +146,17 @@ export function fakeBackend(routes: Record<string, unknown>): Call[] {
     "POST /api/invoices/preview": preview,
     ...routes,
   };
-  globalThis.fetch = ((url: string, init: RequestInit) => {
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
     const method = init.method ?? "GET";
     const form = init.body instanceof FormData ? init.body : undefined;
     const body = (init.body && !form ? JSON.parse(init.body as string) : undefined) as Invoice;
     calls.push({ method, url, body, form });
-    const answer = all[`${method} ${url.split("?")[0]}`];
-    if (answer === undefined) return Promise.resolve(new Response("{}", { status: 404 }));
+    const answer = await all[`${method} ${url.split("?")[0]}`];
+    if (answer === undefined) return new Response("{}", { status: 404 });
     const { status = 200, body: content = answer } = (answer as { status?: number; body?: unknown }) ?? {};
-    return Promise.resolve(
-      new Response(JSON.stringify(typeof status === "number" ? content : answer), {
-        status: typeof status === "number" ? status : 200,
-      }),
-    );
+    return new Response(JSON.stringify(typeof status === "number" ? content : answer), {
+      status: typeof status === "number" ? status : 200,
+    });
   }) as typeof fetch;
   return calls;
 }

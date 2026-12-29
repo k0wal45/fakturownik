@@ -198,3 +198,24 @@ func TestKsefFormLimitsAndStates(t *testing.T) {
 	outside.Number, outside.OutsideKsef = "8/12/2026", true
 	expectError(t, "poza KSeF", e.upload(e.create(outside).ID, map[string]string{"ksefNumber": testKsefNumber}), 409, "outside_ksef")
 }
+
+func TestSummaryFollowsKsefFile(t *testing.T) {
+	e := newInvoiceEnv(t)
+	v := e.create(euInvoice())
+	before := v.Summary
+	changed := strings.NewReplacer("1920.00", "2000", "Example s.r.o.", "Example a.s.", "<P_1>2026-12-15", "<P_1>2026-12-14",
+		"<KodWaluty>EUR", "<KodWaluty>CZK").Replace(e.xml(v.ID))
+	if rec := e.upload(v.ID, map[string]string{"ksefNumber": testKsefNumber, "xml": changed}); rec.Code != 200 {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	want := before
+	want.Status, want.KsefNumber = store.KsefNumberAdded, testKsefNumber
+	want.Gross, want.BuyerName, want.IssueDate, want.Currency = "2000.00", "Example a.s.", "2026-12-14", "CZK"
+	if got := call[[]store.Summary](e, "GET", "/api/invoices", nil, 200); len(got) != 1 || got[0] != want {
+		t.Errorf("historia: %+v\noczekiwano %+v", got, want)
+	}
+	// po usunięciu numeru znowu obowiązuje nasz plik
+	if got := call[invoiceView](e, "DELETE", invPath(v.ID, "/ksef"), nil, 200); got.Summary != before {
+		t.Errorf("po cofnięciu: %+v\noczekiwano %+v", got.Summary, before)
+	}
+}

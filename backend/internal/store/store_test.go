@@ -225,7 +225,7 @@ func TestPDFsBelongToOneVersion(t *testing.T) {
 		t.Errorf("%q %v", b, err)
 	}
 	// numer KSeF wpisany w trakcie tworzenia PDF: plik ze starymi danymi nie może się zapisać
-	if err := s.SetKsef(t.Context(), id, "5265877635-20261229-0100001AF629-43", nil, nil); err != nil {
+	if err := s.SetKsef(t.Context(), got, Ksef{Number: "5265877635-20261229-0100001AF629-43"}); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.SavePDFs(t.Context(), v, nil, files); !errors.Is(err, ErrChanged) {
@@ -233,5 +233,51 @@ func TestPDFsBelongToOneVersion(t *testing.T) {
 	}
 	if _, err := s.PDF(t.Context(), id, "en"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("stare PDF-y powinny zniknąć: %v", err)
+	}
+}
+
+func TestKsefBelongsToOneVersion(t *testing.T) {
+	const number = "5265877635-20261229-0100001AF629-43"
+	for name, change := range map[string]func(s *Store, v Invoice) error{
+		"nowa treść": func(s *Store, v Invoice) error {
+			edited := issued(v.Number)
+			edited.ID, edited.XML = v.ID, []byte("<y/>")
+			_, err := s.SaveInvoice(t.Context(), edited)
+			return err
+		},
+		"powrót do wersji roboczej": func(s *Store, v Invoice) error {
+			_, err := s.SaveInvoice(t.Context(), Invoice{Summary: Summary{ID: v.ID, Status: Draft}, Data: v.Data})
+			return err
+		},
+		"numer i UPO z innej karty": func(s *Store, v Invoice) error {
+			return s.SetKsef(t.Context(), v, Ksef{Number: number, UPO: []byte("<upo/>")})
+		},
+		"plik z innej karty": func(s *Store, v Invoice) error {
+			return s.SetKsef(t.Context(), v, Ksef{Number: number, XML: []byte("<z/>")})
+		},
+		"usunięcie": func(s *Store, v Invoice) error { return s.DeleteInvoice(t.Context(), v.ID) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := open(t)
+			id, err := s.SaveInvoice(t.Context(), issued("1/12/2026"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			read, err := s.Invoice(t.Context(), id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := change(s, read); err != nil {
+				t.Fatal(err)
+			}
+			before, _ := s.Invoice(t.Context(), id)
+			if err := s.SetKsef(t.Context(), read, Ksef{Number: number}); !errors.Is(err, ErrChanged) {
+				t.Errorf("oczekiwano ErrChanged: %v", err)
+			}
+			after, _ := s.Invoice(t.Context(), id)
+			if after.KsefNumber != before.KsefNumber || !bytes.Equal(after.XML, before.XML) || !bytes.Equal(after.UPO, before.UPO) || !bytes.Equal(after.KsefXML, before.KsefXML) {
+				t.Errorf("faktura się zmieniła: %+v", after.Summary)
+			}
+		})
 	}
 }

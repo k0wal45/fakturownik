@@ -5,7 +5,7 @@ import { api, ApiError } from "../api";
 import BuyerFields from "../components/BuyerFields";
 import Field from "../components/Field";
 import { translate, useLang, useT } from "../i18n";
-import { addDays, daysBetween, formatDate, todayISO } from "../lib/dates";
+import { addDays, daysBetween, formatDate, MIN_DATE, todayISO } from "../lib/dates";
 import { focusFirstError } from "../lib/form";
 import { applyScenario, emptyItem, newInvoice, toPayload } from "../lib/invoice";
 import { formatAmount } from "../lib/money";
@@ -25,10 +25,15 @@ import {
 } from "../types";
 import { buyerId } from "./Contractors";
 
-type Props = { dict: Dictionaries; id: number; onError: (e: unknown) => void };
+type Props = {
+  dict: Dictionaries;
+  id: number;
+  onIssued: (v: InvoiceView) => void;
+  onError: (e: unknown) => void;
+};
 
 /** Formularz nowej faktury (id = 0) albo edycja istniejącej. */
-export default function InvoiceFormPage({ dict, id, onError }: Props) {
+export default function InvoiceFormPage({ dict, id, onIssued, onError }: Props) {
   const t = useT();
   const load = useCallback(async () => {
     const [seller, contractors, existing, next] = await Promise.all([
@@ -41,7 +46,7 @@ export default function InvoiceFormPage({ dict, id, onError }: Props) {
   }, [id]);
   const { data } = useLoad(load, onError);
   if (!data) return <p className="muted">{t("app.loading")}</p>;
-  return <InvoiceForm {...data} dict={dict} id={id} onError={onError} />;
+  return <InvoiceForm {...data} dict={dict} id={id} onIssued={onIssued} onError={onError} />;
 }
 
 type FormProps = Props & {
@@ -51,7 +56,7 @@ type FormProps = Props & {
   number: string;
 };
 
-function InvoiceForm({ dict, id, seller, contractors, existing, number, onError }: FormProps) {
+function InvoiceForm({ dict, id, seller, contractors, existing, number, onIssued, onError }: FormProps) {
   const t = useT();
   const lang = useLang();
   const schema = useMemo(() => invoiceSchema((k, p) => translate(lang, k, p), seller?.vatStatus), [lang, seller]);
@@ -72,6 +77,8 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onError 
   const preview = usePreview(values, id, lang, onError);
   const [allRates, setAllRates] = useState(false);
   const [problems, setProblems] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const busy = saving || isSubmitting;
   const suggested = useRef({ number, issueDate: initial.issueDate });
 
   const scenario = dict.scenarios.find((s) => s.code === values.scenario) ?? dict.scenarios[0];
@@ -86,12 +93,16 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onError 
   }
 
   function changeBuyer(patch: Partial<Buyer>) {
-    setValue("buyer", { ...getValues("buyer"), ...patch }, { shouldDirty: true, shouldValidate: isSubmitted });
+    const buyer = { ...getValues("buyer"), ...patch };
+    setValue("buyer", buyer, { shouldDirty: true, shouldValidate: isSubmitted });
+    // dla innych nabywców to pole jest ukryte, więc nie dałoby się go odznaczyć
+    if (buyer.idType !== "EU_VAT") setValue("annotations.triangular", false);
   }
 
   /** Po zmianie daty: ten sam odstęp do terminu płatności i numer z nowego miesiąca. */
   async function issueDateChanged(date: string) {
-    if (!date) return;
+    // w trakcie wpisywania roku przeglądarka zgłasza daty typu 0002-12-29
+    if (date < MIN_DATE) return;
     const before = suggested.current;
     suggested.current = { ...before, issueDate: date };
     const due = getValues("payment.dueDate");
@@ -109,10 +120,13 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onError 
 
   async function send(inv: Invoice, draft: boolean) {
     setProblems([]);
+    setSaving(true); // po udanym zapisie zostaje: strona i tak się zmienia
     try {
       const saved = await api.saveInvoice(toPayload(inv), id, draft);
+      if (!draft) onIssued(saved);
       navigate(draft ? "invoices" : `invoices/${saved.id}`);
     } catch (e) {
+      setSaving(false);
       if (!(e instanceof ApiError) || e.status !== 422) {
         onError(e);
         return;
@@ -295,7 +309,13 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onError 
                 label={t("form.rateValue", { currency: values.currency })}
                 error={errors.exchangeRate?.rate?.message}
               >
-                {(p) => <input {...p} inputMode="decimal" {...register("exchangeRate.rate")} />}
+                {(p) => (
+                  <input
+                    {...p}
+                    inputMode="decimal"
+                    {...register("exchangeRate.rate", { onChange: () => setValue("exchangeRate.mode", "MANUAL") })}
+                  />
+                )}
               </Field>
             )}
           </div>
@@ -550,11 +570,11 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onError 
             </div>
           )}
           <div className="actions">
-            <button className="primary" disabled={isSubmitting}>
+            <button className="primary" disabled={busy}>
               {isSubmitting ? t("form.generating") : t("form.generate")}
             </button>
             {(!existing || existing.status === "DRAFT") && (
-              <button type="button" disabled={isSubmitting} onClick={() => void send(getValues(), true)}>
+              <button type="button" disabled={busy} onClick={() => void send(getValues(), true)}>
                 {t("form.saveDraft")}
               </button>
             )}

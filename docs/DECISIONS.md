@@ -43,6 +43,8 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 - Fakturę można zmienić lub usunąć, dopóki nie ma numeru KSeF. Potem jest zablokowana: zostaje korekta.
 - Numer musi być unikalny wśród wystawionych faktur sprzedawcy. Wersje robocze nie rezerwują numeru.
 - Sprzedawca jest zapisywany z fakturą. Późniejsza zmiana danych firmy nie zmienia wystawionych dokumentów.
+- Sesja trwa 30 dni od zalogowania. Jeśli wygaśnie w trakcie wypełniania faktury, niezapisany formularz przepada:
+  to świadomie przyjęte ograniczenie.
 - Prefiks `XI` (Irlandia Północna) jest dozwolona tylko dla towarów (WDT); dla usług to kraj spoza UE.
 
 ## Numer KSeF, UPO i plik z KSeF
@@ -51,6 +53,8 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 - UPO ze skrótem innego pliku jest odrzucane (409) z prośbą o XML z KSeF: inaczej kod QR prowadziłby donikąd.
 - Plik z KSeF musi przejść XSD i zawierać tylko dane, które umiemy pokazać na PDF. Inne dane (np. adnotacje
   spoza v1) dają błąd z nazwami elementów, a nie PDF niezgodny z fakturą.
+- Gdy obowiązuje plik z KSeF, historia i strona faktury pokazują kwotę, walutę, datę i nabywcę z niego, a nie z formularza.
+- Numer, UPO i plik zapisują się tylko do tej wersji faktury, z którą zostały porównane. Zmiana w innej karcie daje błąd 409.
 - Data w numerze KSeF to dzień jego nadania, więc nie może być wcześniejsza niż data wystawienia (`P_1`).
 - Numer można usunąć (pomyłka przy wpisywaniu). Usuwa to też UPO, plik z KSeF i gotowe PDF-y.
 
@@ -66,7 +70,7 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 - Adnotacje po angielsku i czesku mają brzmienie z dyrektywy 2006/112/WE („Reverse charge”, „Self-billing”,
   „Cash accounting”, „daň odvede zákazník”, „vystaveno zákazníkem”, „hotovostní účetnictví”).
 - Daty na angielskim PDF są w zapisie RRRR-MM-DD, bo 01/02/2026 znaczy co innego w USA i w Europie.
-- Znaki spoza czcionki (np. chińskie, emoji) zastępuje □. Aplikacja ostrzega o tym przy wystawianiu faktury.
+- Znaki spoza czcionki (np. chińskie, emoji) zastępuje □. Aplikacja ostrzega o tym w formularzu i po wystawieniu faktury.
 
 ## Uruchomienie
 

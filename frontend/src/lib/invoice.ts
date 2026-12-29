@@ -1,4 +1,4 @@
-import type { Buyer, Dictionaries, Invoice, Item, Scenario, Seller } from "../types";
+import type { Buyer, BuyerIdType, Dictionaries, Invoice, Item, Scenario, Seller } from "../types";
 import { cleanNumber } from "./checks";
 import { addDays } from "./dates";
 
@@ -18,6 +18,26 @@ export const emptyBuyer: Buyer = {
   jst: false,
   gv: false,
 };
+
+/** Kraj wynikający z identyfikatora nabywcy; pusty, gdy użytkownik musi go wybrać sam. */
+export function countryOf(b: Buyer): string {
+  switch (b.idType) {
+    case "PL_NIP":
+      return "PL";
+    case "EU_VAT":
+      return b.kodUE === "EL" ? "GR" : b.kodUE; // Grecja ma inny prefiks VAT niż kod kraju
+    case "OTHER_ID":
+      return b.idCountry;
+    case "NONE":
+      return "";
+  }
+}
+
+/** Zmienia typ identyfikatora razem z krajem, żeby nie został po poprzednim typie. */
+export function withIdType(b: Buyer, idType: BuyerIdType): Buyer {
+  const next = { ...b, idType };
+  return { ...next, countryCode: countryOf(next), ...(idType !== "PL_NIP" && { jst: false, gv: false }) };
+}
 
 export const emptySeller: Seller = {
   nip: "",
@@ -101,7 +121,6 @@ export function applyScenario(inv: Invoice, scenario: Scenario, dict: Dictionari
   const vatRate = scenario.vatRates[0];
   const exempt = vatRate === "zw";
   const sameBuyerType = inv.buyer.idType === scenario.buyerIdType;
-  const homeCountry = scenario.buyerIdType === "PL_NIP" ? "PL" : "";
   return {
     ...inv,
     scenario: scenario.code,
@@ -110,9 +129,7 @@ export function applyScenario(inv: Invoice, scenario: Scenario, dict: Dictionari
     saleDate: inv.saleDate || inv.issueDate,
     periodFrom: inv.periodFrom || inv.issueDate.slice(0, 8) + "01",
     periodTo: inv.periodTo || inv.issueDate,
-    buyer: sameBuyerType
-      ? inv.buyer
-      : { ...inv.buyer, idType: scenario.buyerIdType, countryCode: homeCountry, jst: false, gv: false },
+    buyer: sameBuyerType ? inv.buyer : withIdType(inv.buyer, scenario.buyerIdType),
     items: inv.items.map((item) => ({
       ...item,
       vatRate: scenario.vatRates.includes(item.vatRate) ? item.vatRate : vatRate,

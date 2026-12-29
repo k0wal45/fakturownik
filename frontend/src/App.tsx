@@ -9,7 +9,7 @@ import InvoiceForm from "./pages/InvoiceForm";
 import Invoices from "./pages/Invoices";
 import Login from "./pages/Login";
 import SellerPage from "./pages/Seller";
-import type { Dictionaries } from "./types";
+import type { Dictionaries, InvoiceView } from "./types";
 
 const NAV: { path: string; label: MessageKey }[] = [
   { path: "invoices", label: "nav.invoices" },
@@ -58,8 +58,9 @@ export default function App() {
   async function logout() {
     try {
       await api.logout();
-    } finally {
       setAuthed(false);
+    } catch (e) {
+      onError(e); // sesja może nadal działać, więc nie udajemy wylogowania
     }
   }
 
@@ -117,8 +118,12 @@ export default function App() {
 /** Adresy: invoices, invoices/new, invoices/{id}, invoices/{id}/edit. */
 function InvoicePages({ rest, dict, onError }: { rest: string[]; dict: Dictionaries; onError: (e: unknown) => void }) {
   const [first, second] = rest;
-  if (first === "new") return <InvoiceForm key="new" id={0} dict={dict} onError={onError} />;
+  const [issued, setIssued] = useState<InvoiceView>();
+  const form = { dict, onIssued: setIssued, onError };
+  if (first === "new") return <InvoiceForm key="new" id={0} {...form} />;
   if (!first || !/^\d+$/.test(first)) return <Invoices onError={onError} />;
-  if (second === "edit") return <InvoiceForm key={first} id={Number(first)} dict={dict} onError={onError} />;
-  return <InvoiceDetail key={first} id={Number(first)} dict={dict} onError={onError} />;
+  if (second === "edit") return <InvoiceForm key={first} id={Number(first)} {...form} />;
+  const id = Number(first);
+  const notices = issued?.id === id ? issued.warnings : [];
+  return <InvoiceDetail key={first} id={id} dict={dict} notices={notices} onError={onError} />;
 }

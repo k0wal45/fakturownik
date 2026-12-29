@@ -7,6 +7,7 @@ export const en: Messages = {
   "app.language": "Interface language",
   "error.unknown": "Unknown error",
   "error.http": "Error {status}",
+  "error.network": "Cannot reach the server. Try again.",
 
   "nav.invoices": "Invoices",
   "nav.contractors": "Customers",

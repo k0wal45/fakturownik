@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/k0wal45/fakturownik/internal/fa3"
 	"github.com/k0wal45/fakturownik/internal/ksef"
 	"github.com/k0wal45/fakturownik/internal/msg"
@@ -55,6 +57,7 @@ func (s *Server) addKsef(w http.ResponseWriter, r *http.Request) error {
 			ksefXML = nil // ten sam plik: nie ma potrzeby trzymać dwóch kopii
 		}
 	}
+	read := v // zapis się uda tylko wtedy, gdy faktura nadal jest taka jak przy odczycie
 	v.KsefXML = ksefXML
 	if upo != nil {
 		if number, err = checkUPO(v, number, upo); err != nil {
@@ -68,11 +71,22 @@ func (s *Server) addKsef(w http.ResponseWriter, r *http.Request) error {
 	if err := checkNumber(doc, number); err != nil {
 		return err
 	}
-	if err := s.store.SetKsef(r.Context(), id, number, ksefXML, upo); err != nil {
-		if errors.Is(err, store.ErrDuplicate) {
-			return invalid(msg.Fields{"ksefNumber": msg.T("Ten numer KSeF jest już przypisany do innej faktury.", "This KSeF number is already assigned to another invoice.")})
-		}
-		return invoiceError(err)
+	gross, err := decimal.NewFromString(doc.Fa.P15)
+	if err != nil {
+		return err
+	}
+	err = s.store.SetKsef(r.Context(), read, store.Ksef{
+		Number: number, XML: ksefXML, UPO: upo,
+		IssueDate: doc.Fa.P1, BuyerName: doc.Podmiot2.DaneIdentyfikacyjne.Nazwa, Currency: doc.Fa.KodWaluty, Gross: gross.StringFixed(2),
+	})
+	switch {
+	case errors.Is(err, store.ErrDuplicate):
+		return invalid(msg.Fields{"ksefNumber": msg.T("Ten numer KSeF jest już przypisany do innej faktury.", "This KSeF number is already assigned to another invoice.")})
+	case errors.Is(err, store.ErrChanged):
+		return fail(http.StatusConflict, "changed", msg.T("Faktura zmieniła się w międzyczasie. Odśwież stronę i sprawdź, czy to ta sama wersja, która jest w KSeF.",
+			"The invoice has changed in the meantime. Refresh the page and check that it is the version sent to KSeF."))
+	case err != nil:
+		return err
 	}
 	return s.writeInvoice(w, r, id, http.StatusOK, nil)
 }

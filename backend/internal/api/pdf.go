@@ -189,9 +189,9 @@ func sameNumber(a, b string) bool {
 	return errA == nil && errB == nil && x.Equal(y)
 }
 
-// missingGlyphs ostrzega o znakach, których nie ma w czcionce PDF.
-func missingGlyphs(xml []byte) ([]msg.Text, error) {
-	missing, err := pdf.Missing(string(xml))
+// missingGlyphs ostrzega o znakach z danych faktury, których nie ma w czcionce PDF.
+func missingGlyphs(data []byte) ([]msg.Text, error) {
+	missing, err := pdf.Missing(string(data))
 	if err != nil || missing == "" {
 		return nil, err
 	}

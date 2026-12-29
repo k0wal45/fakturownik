@@ -51,3 +51,17 @@ test("„Wystaw podobną” otwiera nową wersję roboczą", async () => {
   await waitFor(() => expect(location.hash).toBe("#/invoices/9/edit"));
   expect(calls.some((c) => c.url === "/api/invoices/3/duplicate")).toBe(true);
 });
+
+test("okres z formularza znika, gdy obowiązuje inny plik z KSeF", async () => {
+  const invoice = { ...savedView.invoice, saleDateMode: "PERIOD", periodFrom: "2026-11-23", periodTo: "2026-12-15" };
+  const routes = { "GET /api/invoices/7": { ...savedView, invoice } };
+  fakeBackend(routes);
+  location.hash = "#/invoices/7";
+  const { unmount } = render(<App />);
+  expect(await screen.findByText("Okres")).toBeInTheDocument();
+  unmount();
+  fakeBackend({ "GET /api/invoices/7": { ...savedView, invoice, hasKsefXml: true } });
+  render(<App />);
+  expect(await screen.findByRole("heading", { name: "Faktura 1/12/2026" })).toBeInTheDocument();
+  expect(screen.queryByText("Okres")).not.toBeInTheDocument();
+});

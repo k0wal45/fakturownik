@@ -61,3 +61,31 @@ test("błąd znika po przejściu na inną stronę", async () => {
   expect(await screen.findByRole("heading", { name: "Koszty" })).toBeInTheDocument();
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });
+
+test.each([
+  [0, "brak sieci", false],
+  [500, "internal", false],
+  [401, "unauthorized", true],
+  [204, "", true],
+])("wylogowanie z odpowiedzią %i", async (status, code, loggedOut) => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url: string) => {
+      if (url !== "/api/logout") return answer(url);
+      if (status === 0) return Promise.reject(new TypeError("Failed to fetch"));
+      if (status === 204) return Promise.resolve(new Response(null, { status }));
+      return json(status, { error: { code, message: "Błąd serwera." } });
+    }),
+  );
+  location.hash = "#/costs";
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "Wyloguj" }));
+  if (loggedOut) {
+    expect(await screen.findByLabelText("Hasło")).toBeInTheDocument();
+  } else {
+    // sesja nadal działa, więc ekran logowania wprowadzałby w błąd
+    const message = status ? "Błąd serwera." : "Brak połączenia z serwerem. Spróbuj ponownie.";
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.queryByLabelText("Hasło")).not.toBeInTheDocument();
+  }
+});

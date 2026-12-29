@@ -213,24 +213,43 @@ func unlocked(ctx context.Context, tx *sql.Tx, id int64) error {
 	return nil
 }
 
-// SetKsef zapisuje numer KSeF oraz pliki z KSeF (puste = brak) i usuwa stare PDF-y.
-func (s *Store) SetKsef(ctx context.Context, id int64, number string, ksefXML, upo []byte) error {
-	err := s.changeKsef(ctx, id, KsefNumberAdded, number, nilIfEmpty(ksefXML), nilIfEmpty(upo))
-	if isDuplicate(err) {
+// Ksef to numer i pliki z KSeF (puste = brak) oraz dane do historii odczytane
+// z obowiązującego pliku XML.
+type Ksef struct {
+	Number                                string
+	XML, UPO                              []byte
+	IssueDate, BuyerName, Currency, Gross string
+}
+
+// SetKsef zapisuje numer KSeF i usuwa stare PDF-y. Zwraca ErrChanged, jeśli od
+// odczytu v zmieniła się faktura: numer i UPO były sprawdzane z jej poprzednią treścią.
+func (s *Store) SetKsef(ctx context.Context, v Invoice, k Ksef) error {
+	err := s.changeKsef(ctx, v.ID, `UPDATE invoices SET status = ?, ksef_number = ?, ksef_xml = ?, upo = ?,
+		issue_date = ?, buyer_name = ?, currency = ?, gross = ?, updated_at = ?
+		WHERE id = ? AND NOT outside_ksef AND xml = ? AND ksef_xml IS ? AND upo IS ? AND COALESCE(ksef_number, '') = ?`,
+		KsefNumberAdded, k.Number, nilIfEmpty(k.XML), nilIfEmpty(k.UPO), k.IssueDate, k.BuyerName, k.Currency, k.Gross, s.timestamp(),
+		v.ID, v.XML, nilIfEmpty(v.KsefXML), nilIfEmpty(v.UPO), v.KsefNumber)
+	switch {
+	case isDuplicate(err):
 		return ErrDuplicate
+	case errors.Is(err, ErrNotFound):
+		return ErrChanged
 	}
 	return err
 }
 
-// ClearKsef cofa wpisanie numeru, np. gdy trafił do niewłaściwej faktury.
+// ClearKsef cofa wpisanie numeru, np. gdy trafił do niewłaściwej faktury. Historia
+// znowu pokazuje dane z formularza, bo obowiązuje nasz plik.
 func (s *Store) ClearKsef(ctx context.Context, id int64) error {
-	return s.changeKsef(ctx, id, XMLGenerated, nil, nil, nil)
+	return s.changeKsef(ctx, id, `UPDATE invoices SET status = ?, ksef_number = NULL, ksef_xml = NULL, upo = NULL,
+		issue_date = data ->> '$.issueDate', buyer_name = data ->> '$.buyer.name', currency = data ->> '$.currency',
+		gross = totals ->> '$.gross', updated_at = ?
+		WHERE id = ? AND status <> 'DRAFT' AND NOT outside_ksef`, XMLGenerated, s.timestamp(), id)
 }
 
-func (s *Store) changeKsef(ctx context.Context, id int64, status Status, number, ksefXML, upo any) error {
+func (s *Store) changeKsef(ctx context.Context, id int64, query string, args ...any) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
-		if err := changed(tx.ExecContext(ctx, `UPDATE invoices SET status = ?, ksef_number = ?, ksef_xml = ?, upo = ?, updated_at = ?
-			WHERE id = ? AND status <> 'DRAFT' AND NOT outside_ksef`, status, number, ksefXML, upo, s.timestamp(), id)); err != nil {
+		if err := changed(tx.ExecContext(ctx, query, args...)); err != nil {
 			return err
 		}
 		_, err := tx.ExecContext(ctx, `DELETE FROM invoice_files WHERE invoice_id = ?`, id)

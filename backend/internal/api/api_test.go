@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -29,6 +30,7 @@ func (c *fakeClock) Advance(d time.Duration) { c.mu.Lock(); defer c.mu.Unlock();
 type env struct {
 	t      *testing.T
 	h      http.Handler
+	db     *sql.DB
 	clock  *fakeClock
 	cookie *http.Cookie
 }
@@ -49,7 +51,7 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &env{t: t, h: s.Handler(), clock: clock}
+	return &env{t: t, h: s.Handler(), db: conn, clock: clock}
 }
 
 func (e *env) do(method, path string, body any) *httptest.ResponseRecorder {

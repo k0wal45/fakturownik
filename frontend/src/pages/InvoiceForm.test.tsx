@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import App from "../App";
-import { fakeBackend } from "../test/fixtures";
+import { fakeBackend, xmlView } from "../test/fixtures";
 
 beforeEach(() => {
   location.hash = "#/invoices/new";
@@ -118,4 +118,95 @@ test("wersja robocza zapisuje się mimo braków", async () => {
   await user.click(screen.getByRole("button", { name: "Zapisz wersję roboczą" }));
   await waitFor(() => expect(location.hash).toBe("#/invoices"));
   expect(calls.some((c) => c.url === "/api/invoices?draft=true")).toBe(true);
+});
+
+test("wpisywanie roku w dacie wystawienia nie psuje terminu płatności", async () => {
+  const calls = fakeBackend({});
+  render(<App />);
+  await scenario();
+  const issued = screen.getByLabelText("Data wystawienia");
+  const due = screen.getByLabelText("Termin płatności");
+  fireEvent.change(issued, { target: { value: "2026-12-29" } });
+  fireEvent.change(due, { target: { value: "2027-01-12" } });
+  // tyle zdarzeń wysyła przeglądarka, gdy użytkownik wpisuje „2027”
+  for (const value of ["0002-12-29", "0020-12-29", "0202-12-29", "2027-12-29"])
+    fireEvent.change(issued, { target: { value } });
+  expect(due).toHaveValue("2028-01-12");
+  await waitFor(() => expect(calls.some((c) => c.url.endsWith("date=2027-12-29"))).toBe(true));
+  expect(calls.some((c) => c.url.includes("date=0"))).toBe(false);
+});
+
+test("podwójne kliknięcie zapisuje jedną wersję roboczą", async () => {
+  const calls = fakeBackend({ "POST /api/invoices": new Promise(() => {}) });
+  const user = userEvent.setup();
+  render(<App />);
+  await scenario();
+  await user.dblClick(screen.getByRole("button", { name: "Zapisz wersję roboczą" }));
+  expect(calls.filter((c) => c.url === "/api/invoices?draft=true")).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "Zapisz wersję roboczą" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Generuj XML" })).toBeDisabled();
+});
+
+test("po nieudanym zapisie wersji roboczej można spróbować ponownie", async () => {
+  fakeBackend({
+    "POST /api/invoices": { status: 500, body: { error: { code: "internal", message: "Błąd serwera." } } },
+  });
+  const user = userEvent.setup();
+  render(<App />);
+  await scenario();
+  await user.click(screen.getByRole("button", { name: "Zapisz wersję roboczą" }));
+  expect(await screen.findByText("Błąd serwera.")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Zapisz wersję roboczą" })).toBeEnabled();
+});
+
+test("ostrzeżenia z wystawienia widać na stronie faktury", async () => {
+  const warnings = ["Tych znaków nie da się pokazać na PDF, zastąpi je □: 软"];
+  fakeBackend({
+    "POST /api/invoices": { status: 201, body: { ...xmlView, warnings } },
+    "GET /api/invoices/7": xmlView,
+  });
+  const user = userEvent.setup();
+  render(<App />);
+  await scenario();
+  await fillBuyerAndItem(user);
+  await user.click(screen.getByRole("button", { name: "Generuj XML" }));
+  expect(await screen.findByRole("heading", { name: "Faktura 1/12/2026" })).toBeInTheDocument();
+  expect(screen.getByText(warnings[0])).toBeInTheDocument();
+});
+
+test("gdy NBP nie działa, kurs można wpisać ręcznie", async () => {
+  const message = "NBP nie odpowiada. Wpisz kurs ręcznie.";
+  const calls = fakeBackend({
+    "POST /api/invoices": {
+      status: 422,
+      body: { error: { code: "validation_failed", message: "Popraw pola.", fields: { "exchangeRate.rate": message } } },
+    },
+  });
+  const user = userEvent.setup();
+  render(<App />);
+  await scenario();
+  await fillBuyerAndItem(user);
+  await user.click(screen.getByRole("button", { name: "Generuj XML" }));
+  const rate = await screen.findByLabelText("Kurs EUR w złotych");
+  expect(rate).toHaveAccessibleDescription(message);
+  expect(screen.getByLabelText("Kurs waluty")).toHaveValue("NBP"); // samo ponowienie znów pyta NBP
+  await user.type(rate, "4,28");
+  expect(screen.getByLabelText("Kurs EUR w złotych")).toHaveValue("4,28");
+  expect(screen.getByLabelText("Kurs waluty")).toHaveValue("MANUAL");
+  await user.click(screen.getByRole("button", { name: "Generuj XML" }));
+  const sent = () => calls.filter((c) => c.method === "POST" && c.url === "/api/invoices");
+  await waitFor(() => expect(sent()).toHaveLength(2));
+  expect(sent()[1].body.exchangeRate).toEqual({ mode: "MANUAL", rate: "4.28" });
+});
+
+test("zmiana typu nabywcy odznacza procedurę trójstronną", async () => {
+  const calls = fakeBackend({ "POST /api/invoices": { status: 201, body: { id: 8 } } });
+  const user = userEvent.setup();
+  render(<App />);
+  await scenario();
+  await user.click(screen.getByLabelText(/procedura trójstronna/));
+  await user.selectOptions(screen.getByLabelText("Identyfikator nabywcy"), "PL_NIP");
+  await user.click(screen.getByRole("button", { name: "Zapisz wersję roboczą" }));
+  await waitFor(() => expect(location.hash).toBe("#/invoices"));
+  expect(calls.find((c) => c.url === "/api/invoices?draft=true")!.body.annotations.triangular).toBe(false);
 });

@@ -49,6 +49,15 @@ func (s *Server) check(ctx context.Context, inv *model.Invoice, id int64) (check
 	if errors.Is(err, store.ErrNotFound) {
 		c.fields.Add("seller", msg.T("Uzupełnij dane swojej firmy.", "Fill in your company details."))
 	}
+	data, err := json.Marshal([]any{inv, seller})
+	if err != nil {
+		return c, err
+	}
+	missing, err := missingGlyphs(data)
+	if err != nil {
+		return c, err
+	}
+	c.warnings = append(c.warnings, missing...)
 	if inv.Number != "" {
 		taken, err := s.store.NumberTaken(ctx, seller.NIP, inv.Number, id)
 		if err != nil {
@@ -217,8 +226,11 @@ func (s *Server) saveInvoice(w http.ResponseWriter, r *http.Request, id int64, s
 		return invoiceError(err)
 	}
 	if v.Status != store.Draft && v.Data.Buyer.IDType != model.BuyerNone {
+		// faktura jest już zapisana: błąd skłoniłby użytkownika do wystawienia jej drugi raz
 		if _, err := s.store.CreateContractor(r.Context(), v.Data.Buyer); err != nil && !errors.Is(err, store.ErrDuplicate) {
-			return err
+			log.Printf("zapis kontrahenta: %v", err)
+			warnings = append(warnings, msg.T("Faktura jest zapisana, ale nie udało się dodać nabywcy do kontrahentów.",
+				"The invoice has been saved, but the buyer could not be added to contractors."))
 		}
 	}
 	return s.writeInvoice(w, r, id, status, warnings)
@@ -250,11 +262,6 @@ func (s *Server) issue(ctx context.Context, inv model.Invoice, id int64) (store.
 	if err := validate.Invoice(ctx, xml); err != nil {
 		return store.Invoice{}, nil, xmlError(err, msg.T("Wygenerowany XML nie przeszedł walidacji FA(3).", "The generated XML failed FA(3) validation."))
 	}
-	missing, err := missingGlyphs(xml)
-	if err != nil {
-		return store.Invoice{}, nil, err
-	}
-	c.warnings = append(c.warnings, missing...)
 	totals, err := json.Marshal(c.totals)
 	if err != nil {
 		return store.Invoice{}, nil, err

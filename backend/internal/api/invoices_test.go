@@ -364,3 +364,35 @@ func TestSafeName(t *testing.T) {
 		}
 	}
 }
+
+func TestPreviewWarnsAboutMissingCharacters(t *testing.T) {
+	e := newInvoiceEnv(t)
+	inv := euInvoice()
+	inv.Items[0].Name = "Consulting 软件"
+	hasWarning := func(list []string) bool {
+		return slices.ContainsFunc(list, func(s string) bool { return strings.Contains(s, "□: 软件") })
+	}
+	if got := call[previewResponse](e, "POST", "/api/invoices/preview", inv, 200); !hasWarning(got.Warnings) {
+		t.Errorf("podgląd bez ostrzeżenia: %q", got.Warnings)
+	}
+	// ostrzeżenie nie czeka na poprawienie pozostałych pól
+	inv.Items[0].UnitPrice = ""
+	if got := call[previewResponse](e, "POST", "/api/invoices/preview", inv, 200); !hasWarning(got.Warnings) {
+		t.Errorf("podgląd niepełnej faktury bez ostrzeżenia: %q", got.Warnings)
+	}
+	inv.Items[0].UnitPrice = "80.00"
+	if got := e.create(inv); !hasWarning(got.Warnings) || len(got.Warnings) != 1 {
+		t.Errorf("wystawienie: oczekiwano jednego ostrzeżenia, jest %q", got.Warnings)
+	}
+}
+
+func TestInvoiceIsIssuedEvenIfContractorIsNotSaved(t *testing.T) {
+	e := newInvoiceEnv(t)
+	if _, err := e.db.ExecContext(t.Context(), `DROP TABLE contractors`); err != nil {
+		t.Fatal(err)
+	}
+	v := e.create(euInvoice())
+	if v.Status != store.XMLGenerated || len(v.Warnings) != 1 || !strings.Contains(v.Warnings[0], "kontrahent") {
+		t.Errorf("%+v", v)
+	}
+}
