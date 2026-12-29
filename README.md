@@ -169,14 +169,14 @@ Na serwerze potrzebny jest tylko Docker z wtyczką Compose.
 
 1. Katalog aplikacji:
    ```bash
-   sudo mkdir -p /opt/fakturownik && cd /opt/fakturownik
+   sudo mkdir -p /opt/fakturownik && sudo chown "$USER" /opt/fakturownik && cd /opt/fakturownik
    ```
 2. Skopiuj tam z repozytorium `compose.prod.yaml`, zapisany jako `compose.yaml` (wtedy wszystkie polecenia
    `docker compose` działają bez `-f`), np. z Windowsa:
    ```powershell
    scp compose.prod.yaml uzytkownik@serwer:/opt/fakturownik/compose.yaml
    ```
-3. Utwórz `/opt/fakturownik/.env` (wzór w `.env.example`) i ogranicz do niego dostęp:
+3. Utwórz `/opt/fakturownik/.env` (wzór w `.env.example`: hasło i środowisko KSeF) i ogranicz do niego dostęp:
    ```bash
    chmod 600 .env
    ```
@@ -202,51 +202,69 @@ wszyscy klienci dzielą jeden limit. Dla aplikacji jednoosobowej to akceptowalne
 
 ---
 
-## Automatyczne aktualizacje (cron)
+## Aktualizacja
+
+Najpierw przygotuj skrypt `backup.sh` z [następnego rozdziału](#backup). Ręcznie:
 
 ```bash
-sudo crontab -e
+cd /opt/fakturownik
+./backup.sh && docker compose pull && docker compose up -d
 ```
+
+Automatycznie (`sudo crontab -e`):
 ```cron
-# codziennie o 4:00 pobierz nowy obraz i uruchom go, jeśli się zmienił
-0 4 * * * (cd /opt/fakturownik && docker compose pull -q && docker compose up -d && docker image prune -f) >> /var/log/fakturownik-update.log 2>&1
+# codziennie o 4:00: backup, a jeśli się udał, pobranie nowego obrazu i uruchomienie go
+0 4 * * * (cd /opt/fakturownik && ./backup.sh && docker compose pull -q && docker compose up -d && docker image prune -f) >> /var/log/fakturownik-update.log 2>&1
 ```
 
-`docker compose up -d` odtwarza kontener tylko wtedy, gdy obraz się zmienił. Migracje bazy uruchamiają się
-przy starcie automatycznie i nigdy nie kasują danych.
+`docker compose up -d` odtwarza kontener tylko wtedy, gdy zmienił się obraz albo konfiguracja. Migracje bazy
+uruchamiają się przy starcie automatycznie i nie kasują danych.
 
-Jeśli wolisz kontrolować aktualizacje, przypnij wersję w `.env` — cron wtedy nic nie zmieni, dopóki jej nie podbijesz:
+Aktualizacja pobiera sam obraz. `compose.yaml` i `.env` na serwerze zostają takie, jakie były, i dalej działają,
+ale nowe ustawienia (np. zaostrzone uprawnienia kontenera albo `KSEF_ENV`) musisz przenieść sam: skopiuj ponownie
+`compose.prod.yaml` i porównaj `.env` z `.env.example`.
+
+Jeśli wolisz kontrolować aktualizacje, przypnij wersję w `.env`. Cron nic wtedy nie zmieni, dopóki jej nie podbijesz:
 ```
 IMAGE=ghcr.io/k0wal45/fakturownik:v1.0.0
 ```
 albo `IMAGE=ghcr.io/k0wal45/fakturownik:1.0` (tylko poprawki w ramach 1.0).
 
+### Powrót do starszej wersji
+
+Nowa wersja może zmienić schemat bazy, a starsza takiej bazy nie otworzy (w logu: „baza ma wersję schematu…”).
+Ustaw w `.env` starszy obraz w `IMAGE` i [odtwórz](#odtwarzanie) kopię sprzed aktualizacji. Dane wpisane po niej przepadną.
+
 ---
 
 ## Backup
 
-Baza to jeden plik SQLite w wolumenie. Najprostszy spójny backup: zatrzymać aplikację na kilka sekund,
-spakować wolumen, uruchomić ją ponownie.
+Wszystko (koszty, faktury, pliki XML, UPO i PDF) jest w jednym pliku SQLite w wolumenie. Najprostszy spójny backup:
+zatrzymać aplikację na kilka sekund, spakować wolumen, uruchomić ją ponownie. Osobno zachowaj `.env`: nie ma go w kopii.
 
 `/opt/fakturownik/backup.sh`:
 ```bash
 #!/bin/sh
 set -eu
 cd /opt/fakturownik
-mkdir -p backups
+# kopie zawierają dane kontrahentów
+mkdir -p backups && chmod 700 backups
+PLIK="fakturownik-$(date +%F-%H%M).tar.gz"
+# aplikacja ma wstać także wtedy, gdy pakowanie się nie uda
+trap 'docker compose start app' EXIT
 docker compose stop app
-docker run --rm -v fakturownik-data:/data:ro -v "$PWD/backups":/backup alpine \
-  tar czf "/backup/fakturownik-$(date +%F-%H%M).tar.gz" -C /data .
-docker compose start app
+docker run --rm -v fakturownik-data:/data:ro -v "$PWD/backups":/backup alpine sh -c \
+  "tar czf /backup/niepelny.tmp -C /data . && mv /backup/niepelny.tmp /backup/$PLIK"
 # zostaw kopie z ostatnich 30 dni
 find backups -name 'fakturownik-*.tar.gz' -mtime +30 -delete
 ```
 ```bash
 chmod +x /opt/fakturownik/backup.sh
 ```
-Cron (przed aktualizacją):
+
+Automatyczna aktualizacja robi backup sama. Jeśli jej nie używasz, dodaj do crona samą kopię:
 ```cron
-30 3 * * * /opt/fakturownik/backup.sh >> /var/log/fakturownik-backup.log 2>&1
+0 4 * * * /opt/fakturownik/backup.sh >> /var/log/fakturownik-backup.log 2>&1
 ```
 
 Kopie trzymane na tym samym dysku nie chronią przed jego awarią — kopiuj katalog `backups/` także gdzie indziej
@@ -254,13 +272,20 @@ Kopie trzymane na tym samym dysku nie chronią przed jego awarią — kopiuj kat
 
 ### Odtwarzanie
 
+Zastępuje **całą** obecną bazę. Na nowym serwerze najpierw przejdź [wdrożenie](#wdrożenie-na-serwer) i skopiuj
+kopię do `/opt/fakturownik/backups`.
+
 ```bash
 cd /opt/fakturownik
+PLIK=fakturownik-2026-12-28-0330.tar.gz   # wybierz z: ls backups
 docker compose stop app
-docker run --rm -v fakturownik-data:/data -v "$PWD/backups":/backup alpine \
-  sh -c 'rm -rf /data/* && tar xzf /backup/fakturownik-2026-12-28-0330.tar.gz -C /data && chown -R 65532:65532 /data'
-docker compose start app
+# baza jest kasowana dopiero, gdy archiwum da się w całości odczytać
+docker run --rm -v fakturownik-data:/data -v "$PWD/backups":/backup:ro alpine sh -c \
+  "tar tzf /backup/$PLIK >/dev/null && rm -rf /data/* && tar xzf /backup/$PLIK -C /data && chown -R 65532:65532 /data"
+docker compose up -d
 ```
+
+Kopię ze starszej wersji można odtworzyć pod nowszą: migracja uruchomi się przy starcie.
 
 ---
 
