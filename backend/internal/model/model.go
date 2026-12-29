@@ -187,6 +187,12 @@ func (i Invoice) HasTaxedItems() bool {
 	return false
 }
 
+// RateRequired mówi, czy kurs musi trafić do XML (KursWaluty). XSD tego nie wymaga, ale
+// Aplikacja Podatnika bez kursu zgłasza błąd przy każdej pozycji w obcej walucie, także bez VAT.
+func (i Invoice) RateRequired() bool {
+	return i.Currency != "PLN" && (!i.OutsideKsef || i.HasTaxedItems())
+}
+
 // ReverseCharge to ostateczna wartość P_18.
 func (i Invoice) ReverseCharge() bool {
 	return i.Annotations.ReverseCharge || i.HasRate(RateNpII, RateOO)

@@ -27,3 +27,6 @@ Thumbs.db
 # dane osobowe: opis zadania i dane startowe (wzór: seed.example.json)
 /prompt.md
 /seed/
+
+# pliki pobrane z Aplikacji Podatnika KSeF (dane firmy i nabywców)
+/Wersja_robocza_*.xml

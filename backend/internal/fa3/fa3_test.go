@@ -145,12 +145,66 @@ func TestEUServicesPreset(t *testing.T) {
 	if f.Fa.P13_9 != "1920.00" || f.Fa.P15 != "1920.00" || f.Fa.OkresFa == nil || f.Fa.P6 != "" {
 		t.Errorf("Fa: %+v", f.Fa)
 	}
-	if bytes.Contains(data, []byte("KursWaluty")) || bytes.Contains(data, []byte("P_14_")) {
-		t.Error("np II nie ma VAT, więc kurs nie może trafić do XML")
+	if f.Fa.FaWiersz[0].KursWaluty != "4.2815" || bytes.Contains(data, []byte("P_14_")) {
+		t.Errorf("np II w euro ma kurs, ale nie ma kwoty VAT:\n%s", data)
 	}
 }
 
-// Faktura krajowa w EUR musi mieć VAT w złotych i kurs w pozycjach z VAT.
+// wersja-robocza.xml to plik pobrany z Aplikacji Podatnika (dane podmienione na fikcyjne).
+// Ta sama faktura wystawiona u nas ma mieć te same elementy i wartości.
+func TestSameAsKsefDraft(t *testing.T) {
+	draft, err := os.ReadFile(filepath.Join("testdata", "aplikacja-podatnika", "wersja-robocza.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := validate.Invoice(t.Context(), draft); err != nil {
+		t.Fatal(err)
+	}
+	seller := testSeller(model.ExemptVAT)
+	seller.AddressL1, seller.AddressL2, seller.Email = "ul. Prosta 1/2, 00-001 Warszawa", "", ""
+	inv := testInvoice(scenario(t, "EU_SERVICES_REVERSE_CHARGE"))
+	inv.IssueDate, inv.SaleDate, inv.IssuePlace, inv.Payment = "2026-12-29", "2026-12-29", "", model.Payment{}
+	inv.SaleDateMode = model.SingleDate
+	inv.Buyer = model.Buyer{IDType: model.BuyerEUVAT, KodUE: "CZ", NrVatUE: "12345678", Name: "Příklad s.r.o.", CountryCode: "PL", AddressL1: "Dlouhá 1, 110 00 Praha"}
+	inv.Items = []model.Item{{Name: "Software development services", Unit: "szt", Quantity: "1", UnitPrice: "2000", VatRate: model.RateNpII}}
+	_, data := build(t, inv, seller, "4.4261")
+	diff, err := Diff(draft, bytes.ReplaceAll(data, []byte(">2000.00<"), []byte(">2000<")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// w pliku wybrano „np I”, ale usługa dla firmy z UE to według broszury MF „np II”
+	if !slices.Equal(diff, []string{"Fa/P_13_8", "Fa/FaWiersz/P_12", "Fa/P_13_9"}) {
+		t.Errorf("różnice względem pliku z KSeF: %q\n%s", diff, data)
+	}
+}
+
+// Formularz KSeF wymaga kursu przy każdej pozycji faktury w obcej walucie, także bez VAT.
+// Faktura poza KSeF tam nie trafia, więc kurs jest potrzebny tylko do przeliczenia VAT.
+func TestRateRequiredForForeignCurrency(t *testing.T) {
+	for _, s := range model.Scenarios {
+		for _, outside := range []bool{false, true} {
+			inv := testInvoice(s)
+			inv.Currency, inv.OutsideKsef = "EUR", outside
+			required := !outside || inv.HasTaxedItems()
+			f, data := build(t, inv, testSeller(model.ActiveVAT), "4.2815")
+			for _, l := range f.Fa.FaWiersz {
+				if (l.KursWaluty == "4.2815") != required {
+					t.Errorf("%s, poza KSeF %v: KursWaluty %q\n%s", s.Code, outside, l.KursWaluty, data)
+				}
+			}
+			inv.Normalize()
+			totals, err := calc.Compute(inv.Items, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := Build(Input{Invoice: inv, Seller: testSeller(model.ActiveVAT), Totals: totals}); errors.Is(err, ErrMissingRate) != required {
+				t.Errorf("%s, poza KSeF %v, bez kursu: %v", s.Code, outside, err)
+			}
+		}
+	}
+}
+
+// Faktura krajowa w EUR musi mieć VAT w złotych i kurs we wszystkich pozycjach.
 func TestForeignCurrencyWithVat(t *testing.T) {
 	inv := testInvoice(scenario(t, "DOMESTIC_VAT"))
 	inv.Currency = "EUR"
@@ -162,7 +216,7 @@ func TestForeignCurrencyWithVat(t *testing.T) {
 	if f.Fa.P13_1 != "13560.00" || f.Fa.P14_1 != "3118.80" || f.Fa.P14_1W != "14036.16" {
 		t.Errorf("kwoty inne niż w przykładzie 20 MF: %+v", f.Fa)
 	}
-	if f.Fa.FaWiersz[0].KursWaluty != "4.5005" || f.Fa.FaWiersz[3].KursWaluty != "" {
+	if f.Fa.FaWiersz[0].KursWaluty != "4.5005" || f.Fa.FaWiersz[3].KursWaluty != "4.5005" {
 		t.Errorf("KursWaluty: %+v", f.Fa.FaWiersz)
 	}
 	inv.Normalize()
@@ -218,7 +272,7 @@ func TestOptionalElements(t *testing.T) {
 	inv.Items = inv.Items[:1]
 	inv.Items[0].GTU, inv.Items[0].PKWiU, inv.Items[0].CN = "GTU_12", "62.01.11.0", "8418 21 91"
 	f, data := build(t, inv, testSeller(model.ActiveVAT), "")
-	if f.Fa.P6 != "" || f.Fa.Platnosc != nil || f.Podmiot2.DaneIdentyfikacyjne.BrakID != Yes || f.Podmiot2.JST != Yes || f.Podmiot2.GV != No {
+	if f.Fa.P6 != inv.IssueDate || f.Fa.Platnosc != nil || f.Podmiot2.DaneIdentyfikacyjne.BrakID != Yes || f.Podmiot2.JST != Yes || f.Podmiot2.GV != No {
 		t.Errorf("%s", data)
 	}
 	inv.Payment = model.Payment{Paid: true, PaidDate: today}

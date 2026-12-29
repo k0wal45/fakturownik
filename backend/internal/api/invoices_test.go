@@ -16,7 +16,7 @@ import (
 	"github.com/k0wal45/fakturownik/internal/store"
 )
 
-// fakeNBP: jedna tabela z 14.12.2026 (zegar testowy pokazuje 15.12.2026).
+// fakeNBP: tabele z 27.11 i 14.12.2026 (zegar testowy pokazuje 15.12.2026).
 func fakeNBP(t *testing.T) string {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -24,7 +24,12 @@ func fakeNBP(t *testing.T) string {
 			w.WriteHeader(http.StatusInternalServerError) // „awaria” dla jednej waluty
 			return
 		}
-		fmt.Fprintf(w, `{"code":%q,"rates":[{"no":"242/A/NBP/2026","effectiveDate":"2026-12-14","mid":4.2815}]}`, strings.Split(r.URL.Path, "/")[4])
+		p := strings.Split(r.URL.Path, "/") // /exchangerates/rates/a/EUR/od/do
+		rates := `{"no":"230/A/NBP/2026","effectiveDate":"2026-11-27","mid":4.25}`
+		if p[len(p)-2] >= "2026-12-14" {
+			rates += `,{"no":"242/A/NBP/2026","effectiveDate":"2026-12-14","mid":4.2815}`
+		}
+		fmt.Fprintf(w, `{"code":%q,"rates":[%s]}`, p[4], rates)
 	}))
 	t.Cleanup(srv.Close)
 	return srv.URL
@@ -185,14 +190,41 @@ func TestPreview(t *testing.T) {
 	if p := call[preview](e, "POST", "/api/invoices/preview", inv, 200); p.Totals != nil || p.Fields["items.0.quantity"] == "" {
 		t.Fatalf("%+v", p)
 	}
-	// awaria NBP: bez VAT-u to tylko ostrzeżenie
+	// awaria NBP: kurs trafia do XML, więc trzeba go wpisać ręcznie
 	inv = euInvoice()
 	inv.Currency = "USD"
+	if p := call[preview](e, "POST", "/api/invoices/preview", inv, 200); p.Fields["exchangeRate.rate"] == "" || p.Rate != nil || len(p.Warnings) != 0 {
+		t.Fatalf("%+v", p)
+	}
+	// poza KSeF kurs bez VAT-u jest tylko informacją na PDF
+	inv.OutsideKsef = true
 	if p := call[preview](e, "POST", "/api/invoices/preview", inv, 200); len(p.Fields) != 0 || p.Rate != nil || len(p.Warnings) != 1 {
 		t.Fatalf("%+v", p)
 	}
 	if list := call[[]store.Summary](e, "GET", "/api/invoices", nil, 200); len(list) != 0 {
 		t.Fatal("podgląd nie może niczego zapisywać")
+	}
+}
+
+// Formularz KSeF zgłasza „Plik XML zawiera błędy”, gdy pozycja w obcej walucie nie ma kursu.
+func TestForeignCurrencyWithoutVatHasRate(t *testing.T) {
+	e := newInvoiceEnv(t)
+	inv := euInvoice()
+	inv.ShowPlnConversion = false // przełącznik dotyczy tylko PDF
+	v := e.create(inv)
+	if xml := e.do("GET", invPath(v.ID, "/xml"), nil).Body.String(); !strings.Contains(xml, "<KursWaluty>4.2815</KursWaluty>") {
+		t.Errorf("brak kursu:\n%s", xml)
+	}
+	if v.Rate == nil || v.Rate.Table != "242/A/NBP/2026" {
+		t.Errorf("%+v", v.Rate)
+	}
+	inv.Number, inv.Currency = "2/12/2026", "USD" // NBP „nie działa”
+	if got := call[errorResponse](e, "POST", "/api/invoices", inv, 422).Error; got.Fields["exchangeRate.rate"] == "" {
+		t.Errorf("%+v", got)
+	}
+	inv.ExchangeRate = model.ExchangeRate{Mode: model.RateManual, Rate: "3.9"}
+	if v := e.create(inv); v.Rate == nil || v.Rate.Rate != "3.9" {
+		t.Errorf("kurs ręczny: %+v", v.Rate)
 	}
 }
 

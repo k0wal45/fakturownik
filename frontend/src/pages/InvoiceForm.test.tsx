@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import App from "../App";
-import { fakeBackend, xmlView } from "../test/fixtures";
+import { fakeBackend, preview, xmlView } from "../test/fixtures";
 
 beforeEach(() => {
   location.hash = "#/invoices/new";
@@ -197,6 +197,16 @@ test("gdy NBP nie działa, kurs można wpisać ręcznie", async () => {
   const sent = () => calls.filter((c) => c.method === "POST" && c.url === "/api/invoices");
   await waitFor(() => expect(sent()).toHaveLength(2));
   expect(sent()[1].body.exchangeRate).toEqual({ mode: "MANUAL", rate: "4.28" });
+});
+
+test("brak kursu z NBP widać już w trakcie wypełniania", async () => {
+  const message = "Nie udało się pobrać kursu z NBP.";
+  fakeBackend({
+    "POST /api/invoices/preview": { body: { ...preview, rate: null, fields: { "exchangeRate.rate": message } } },
+  });
+  render(<App />);
+  await scenario();
+  expect(await screen.findByLabelText("Kurs EUR w złotych")).toHaveAccessibleDescription(message);
 });
 
 test("zmiana typu nabywcy odznacza procedurę trójstronną", async () => {

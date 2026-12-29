@@ -207,13 +207,20 @@ func TestKsefAndOutsideKsef(t *testing.T) {
 
 func TestConversion(t *testing.T) {
 	fa := golden(t, "EU_SERVICES_REVERSE_CHARGE")
-	reject(t, render(t, fa, Options{Lang: "en"}), "PLN")
+	// kurs z XML widać zawsze, przeliczenie kwoty tylko na życzenie
+	plain := render(t, fa, Options{Lang: "en"})
+	expect(t, plain, "1 EUR = 4.2815 PLN")
+	reject(t, plain, "Net amount in PLN")
 	rate := &Rate{Value: decimal.RequireFromString("4.2815"), Table: "252/A/NBP/2026", Date: "2026-12-30"}
 	expect(t, render(t, fa, Options{Lang: "en", Rate: rate}), "1 EUR = 4.2815 PLN", "table 252/A/NBP/2026 of 2026-12-30", "Net amount in PLN", "8,220.48 PLN")
 	expect(t, render(t, fa, Options{Lang: "pl", Rate: rate}), "1 EUR = 4,2815 PLN", "tabela 252/A/NBP/2026 z dnia 30.12.2026", "8 220,48 PLN")
 	manual := render(t, fa, Options{Lang: "en", Rate: &Rate{Value: decimal.RequireFromString("4.3")}})
 	expect(t, manual, "1 EUR = 4.3000 PLN")
 	reject(t, manual, "National Bank")
+
+	// faktura poza KSeF nie ma kursu w XML
+	fa.Fa.FaWiersz[0].KursWaluty = ""
+	reject(t, render(t, fa, Options{Lang: "en"}), "PLN")
 
 	// polski VAT w walucie: kurs i podatek w złotych są w XML, więc PDF pokazuje je zawsze
 	fa = golden(t, "DOMESTIC_VAT")

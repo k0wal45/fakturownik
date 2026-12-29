@@ -152,6 +152,10 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onIssued
     Object.entries(errors.buyer ?? {}).map(([k, v]) => [k, (v as { message?: string }).message]),
   );
   const numberError = errors.number?.message ?? (values.number ? preview?.fields.number : undefined);
+  // brak kursu z NBP widać od razu, a nie dopiero po „Generuj XML”
+  const rateError =
+    errors.exchangeRate?.rate?.message ??
+    (values.exchangeRate.mode === "NBP" ? preview?.fields["exchangeRate.rate"] : undefined);
 
   return (
     <main className="stack">
@@ -304,11 +308,8 @@ function InvoiceForm({ dict, id, seller, contractors, existing, number, onIssued
                 )}
               </Field>
             )}
-            {foreign && (values.exchangeRate.mode === "MANUAL" || errors.exchangeRate?.rate) && (
-              <Field
-                label={t("form.rateValue", { currency: values.currency })}
-                error={errors.exchangeRate?.rate?.message}
-              >
+            {foreign && (values.exchangeRate.mode === "MANUAL" || rateError) && (
+              <Field label={t("form.rateValue", { currency: values.currency })} error={rateError}>
                 {(p) => (
                   <input
                     {...p}

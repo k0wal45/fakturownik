@@ -16,18 +16,18 @@ type Input struct {
 	Invoice model.Invoice // po Normalize i Validate
 	Seller  model.Seller
 	Totals  calc.Result
-	Rate    *decimal.Decimal // kurs waluty; wymagany, gdy na fakturze w walucie obcej jest VAT
+	Rate    *decimal.Decimal // kurs waluty; wymagany, gdy Invoice.RateRequired
 	Created time.Time
 	Version string
 }
 
-// ErrMissingRate: faktura w walucie obcej z polskim VAT-em bez kursu.
-var ErrMissingRate = errors.New("brak kursu waluty do przeliczenia VAT na złote")
+// ErrMissingRate: faktura w walucie obcej bez wymaganego kursu.
+var ErrMissingRate = errors.New("brak kursu waluty")
 
 // Build mapuje dane na FA(3).
 func Build(in Input) (Faktura, error) {
 	inv := in.Invoice
-	needsRate := inv.Currency != "PLN" && inv.HasTaxedItems()
+	needsRate := inv.RateRequired()
 	if needsRate && in.Rate == nil {
 		return Faktura{}, ErrMissingRate
 	}
@@ -51,12 +51,10 @@ func Build(in Input) (Faktura, error) {
 			Platnosc:      payment(inv.Payment),
 		},
 	}
-	switch {
-	case inv.SaleDateMode == model.Period:
+	if inv.SaleDateMode == model.Period {
 		f.Fa.OkresFa = &OkresFa{Od: inv.PeriodFrom, Do: inv.PeriodTo}
-	case inv.SaleDate != inv.IssueDate:
-		// P_6 podaje się tylko wtedy, gdy różni się od daty wystawienia (art. 106e ust. 1 pkt 6)
-		f.Fa.P6 = inv.SaleDate
+	} else {
+		f.Fa.P6 = inv.SaleDate // także równa dacie wystawienia, tak jak w Aplikacji Podatnika
 	}
 	f.Fa.setTotals(in.Totals, needsRate)
 	for _, n := range inv.Notes {
@@ -67,7 +65,7 @@ func Build(in Input) (Faktura, error) {
 		if err != nil {
 			return Faktura{}, err
 		}
-		if r, _ := model.RateByCode(it.VatRate); needsRate && r.Percent > 0 {
+		if needsRate {
 			row.KursWaluty = in.Rate.String()
 		}
 		f.Fa.FaWiersz = append(f.Fa.FaWiersz, row)

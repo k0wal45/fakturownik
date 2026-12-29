@@ -101,20 +101,20 @@ var splitPaymentLimit = decimal.New(15000, 0)
 
 var numberTaken = msg.T("Faktura z tym numerem już istnieje.", "An invoice with this number already exists.")
 
-// resolveRate ustala kurs. Bez VAT-u kurs jest tylko informacją na PDF, więc jego
-// brak to ostrzeżenie; przy VAT kwota w złotych trafia do XML, więc brak to błąd.
+// resolveRate ustala kurs. Gdy musi trafić do XML, jego brak to błąd; gdy jest tylko
+// informacją na PDF, brak to ostrzeżenie.
 func (s *Server) resolveRate(ctx context.Context, inv model.Invoice, c *checked) (*decimal.Decimal, error) {
-	taxed := inv.HasTaxedItems()
+	required := inv.RateRequired()
 	for _, field := range []string{"currency", "issueDate", "saleDate", "saleDateMode", "periodTo", "exchangeRate.mode", "exchangeRate.rate"} {
 		if _, bad := c.fields[field]; bad {
 			return nil, nil
 		}
 	}
-	if inv.Currency == "PLN" || !taxed && !inv.ShowPlnConversion {
+	if inv.Currency == "PLN" || !required && !inv.ShowPlnConversion {
 		return nil, nil
 	}
 	problem := func(text msg.Text) {
-		if taxed {
+		if required {
 			c.fields.Add("exchangeRate.rate", text)
 		} else {
 			c.warnings = append(c.warnings, text)
@@ -136,7 +136,7 @@ func (s *Server) resolveRate(ctx context.Context, inv model.Invoice, c *checked)
 			return nil, err
 		}
 		if q.Provisional {
-			if taxed {
+			if required {
 				problem(msg.T("Właściwy kurs NBP nie jest jeszcze znany. Wystaw fakturę później albo wpisz kurs ręcznie.",
 					"The applicable NBP rate is not known yet. Issue the invoice later or enter the rate manually."))
 			} else {

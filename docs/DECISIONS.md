@@ -20,12 +20,16 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 3. **UPO.** Zawiera `SkrotDokumentu`, czyli SHA-256 faktury przyjętej przez KSeF. Porównujemy go z naszym plikiem:
    to jedyny pewny sposób wykrycia, że w KSeF jest inny plik i kod QR byłby błędny.
    UPO nie jest sprawdzane względem XSD, bo środowisko testowe wpisuje nazwę podmiotu niezgodną ze stałą ze schematu.
-4. **`P_6`.** Wypełniane tylko, gdy data różni się od `P_1` (tak opisuje je XSD). `P_6` i `OkresFa` się wykluczają.
+4. **`P_6`.** Wypełniane zawsze przy pojedynczej dacie, także równej `P_1`: tak robi Aplikacja Podatnika.
+   Według XSD wystarczyłoby przy innej dacie. `P_6` i `OkresFa` się wykluczają.
 5. **`P_18` dla `np I`.** Adnotacja dotyczy też nabywców spoza UE, którzy sami rozliczają podatek o podobnym
    charakterze. Domyślnie `2`, jak w opisie, ale formularz pokazuje pole z podpowiedzią.
 6. **`schemaLocation`.** Oficjalne przykłady go nie zawierają, więc nasz XML też nie.
 7. **Środowisko testowe KSeF.** MF zabrania wysyłania tam prawdziwych danych, dlatego test ręczny z kryterium 2 należy
    wykonać na danych fikcyjnych.
+8. **`KursWaluty`.** Według opisu kurs przy `np II` nie trafia do XML, a w XSD jest opcjonalny. Aplikacja Podatnika
+   wymaga go jednak przy **każdej** pozycji faktury w walucie obcej i bez niego zgłasza „Plik XML zawiera błędy”.
+   Sama też go zapisuje: wzór to `backend/internal/fa3/testdata/aplikacja-podatnika/wersja-robocza.xml`.
 
 ## Kurs NBP
 
@@ -33,8 +37,10 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
   Gdy faktura jest wystawiona przed wykonaniem usługi, art. 31a ust. 2 ustawy o VAT wskazuje dzień wystawienia.
 - Kurs pochodzi z ostatniej tabeli A sprzed dnia odniesienia. Jeśli właściwa tabela nie została jeszcze
   opublikowana, kurs jest oznaczany jako tymczasowy.
-- Przy polskim VAT w walucie obcej kwota podatku w złotych trafia do XML, więc kurs tymczasowy albo jego brak
-  blokuje wystawienie (można wpisać kurs ręcznie). Bez VAT kurs jest tylko informacją na PDF: brak to ostrzeżenie.
+- Kurs trafia do XML każdej faktury w walucie obcej, więc kurs tymczasowy albo jego brak blokuje wystawienie
+  (można wpisać kurs ręcznie). Wyjątkiem jest faktura poza KSeF bez polskiego VAT-u: tam kurs jest tylko informacją
+  na PDF, a jego brak to ostrzeżenie.
+- PDF zawsze pokazuje kurs zapisany w XML. Przełącznik przeliczenia dotyczy tabeli NBP i kwoty netto w złotych.
 - API NBP odrzuca (403) domyślny nagłówek `User-Agent` biblioteki Go. Wysyłamy ogólną nazwę `invoice-app/1.0`,
   bez nazwy firmy i projektu.
 
