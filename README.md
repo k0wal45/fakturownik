@@ -19,7 +19,8 @@ Całość to **jeden obraz Dockera** na porcie **8473**: Go serwuje API i zbudow
 ## Jak wystawić fakturę
 
 1. **Moja firma**: uzupełnij dane sprzedawcy (raz).
-2. **Nowa faktura**: wybierz scenariusz, nabywcę i pozycje, kliknij **Generuj XML** i pobierz plik.
+2. **Nowa faktura**: wybierz scenariusz, nabywcę i pozycje, kliknij **Generuj XML**.
+   Sprawdź fakturę przyciskiem **Podgląd** (otwiera się w nowej karcie, ma znak wodny) i pobierz plik XML.
 3. Wyślij plik do KSeF w [Aplikacji Podatnika](https://ap.ksef.mf.gov.pl):
    **Wczytaj fakturę** → **Dodaj plik** → **Wystaw fakturę**.
    Nie klikaj **Edytuj** i nie zmieniaj pliku: kod QR zawiera jego skrót SHA-256 i po zmianie przestałby pasować.
@@ -312,6 +313,7 @@ Język komunikatów wybiera nagłówek `Accept-Language` (`pl`, `en`). Błędy m
 | `GET`, `POST /api/invoices` | lista; wystawienie (`?draft=true` zapisuje wersję roboczą bez sprawdzania) |
 | `GET`, `PUT`, `DELETE /api/invoices/{id}` | szczegóły; zmiana i usunięcie tylko bez numeru KSeF |
 | `GET /api/invoices/{id}/xml` | obowiązujący plik XML, bajt w bajt |
+| `GET /api/invoices/{id}/preview/{lang}` | podgląd pliku XML jako PDF ze znakiem wodnym, bez zapisu |
 | `POST /api/invoices/{id}/ksef` | `multipart/form-data`: `ksefNumber`, opcjonalnie pliki `upo` i `xml` |
 | `DELETE /api/invoices/{id}/ksef` | cofnięcie wpisania numeru |
 | `GET /api/invoices/{id}/upo` | zapisane UPO |

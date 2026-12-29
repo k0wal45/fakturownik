@@ -69,6 +69,8 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 - Danymi wejściowymi jest plik XML, a nie formularz, więc PDF nie może pokazać czegoś innego niż faktura w KSeF.
   Spoza XML pochodzą tylko: numer KSeF, kod QR i przeliczenie na złote.
 - W trybie KSeF PDF powstaje dopiero po wpisaniu numeru. Zmiana numeru, pliku lub danych faktury usuwa gotowe PDF-y.
+- PDF dla nabywcy nie ma dopisku, że to wizualizacja: MF wymaga tylko zgodności z XML oraz kodu QR z numerem KSeF.
+- Podgląd przed wysłaniem to ten sam PDF ze znakiem wodnym, bez numeru i kodu QR. Nie jest zapisywany.
 - Tryb dwujęzyczny łączy wybrany język z polskim i tworzy plik np. `en-pl`. Nazwy towarów, uwagi i podstawa
   zwolnienia nie są tłumaczone: to treść faktury.
 - Kurs tymczasowy nie trafia na PDF: aplikacja pobiera go ponownie, a gdy właściwej tabeli jeszcze nie ma,

@@ -111,6 +111,7 @@ func (s *Server) Handler() http.Handler {
 	private("PUT /api/invoices/{id}", s.updateInvoice)
 	private("DELETE /api/invoices/{id}", s.deleteInvoice)
 	private("GET /api/invoices/{id}/xml", s.invoiceXML)
+	private("GET /api/invoices/{id}/preview/{lang}", s.previewPDF)
 	private("POST /api/invoices/{id}/duplicate", s.duplicateInvoice)
 	private("POST /api/invoices/{id}/ksef", s.addKsef)
 	private("DELETE /api/invoices/{id}/ksef", s.removeKsef)

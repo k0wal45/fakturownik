@@ -381,7 +381,7 @@ func (s *Server) invoiceXML(w http.ResponseWriter, r *http.Request) error {
 	if v.Status == store.Draft {
 		return notFound(msg.T("Wersja robocza nie ma jeszcze pliku XML.", "A draft has no XML file yet."))
 	}
-	return sendFile(w, "application/xml", "FA_"+safeName(v.Number)+".xml", v.ValidXML())
+	return sendFile(w, "application/xml", "attachment", "FA_"+safeName(v.Number)+".xml", v.ValidXML())
 }
 
 var unsafeChars = regexp.MustCompile(`[^A-Za-z0-9._-]+`)
@@ -395,10 +395,11 @@ func safeName(number string) string {
 	return name[:min(len(name), 100)]
 }
 
-func sendFile(w http.ResponseWriter, contentType, name string, data []byte) error {
+// sendFile wysyła plik. "inline" (otwarcie w przeglądarce) jest tylko dla PDF, które sami rysujemy.
+func sendFile(w http.ResponseWriter, contentType, disposition, name string, data []byte) error {
 	w.Header().Set("Content-Type", contentType)
-	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
-	if _, err := w.Write(data); err != nil { //nolint:gosec // G705: załącznik z nosniff, przeglądarka go nie wyświetli
+	w.Header().Set("Content-Disposition", disposition+`; filename="`+name+`"`)
+	if _, err := w.Write(data); err != nil { //nolint:gosec // G705: XML to zawsze załącznik, a nosniff nie pozwala zmienić typu
 		log.Printf("wysyłanie pliku: %v", err)
 	}
 	return nil

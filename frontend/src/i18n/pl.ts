@@ -248,6 +248,9 @@ export const pl = {
   "detail.title": "Faktura {number}",
   "detail.file": "Plik XML",
   "detail.download": "Pobierz XML",
+  "detail.preview": "Podgląd: {language}",
+  "detail.previewHint":
+    "Podgląd pokazuje dane z pliku XML. Ma znak wodny i nie ma jeszcze numeru KSeF ani kodu QR, więc nie wysyłaj go klientowi.",
   "detail.hash": "Skrót SHA-256 (Base64URL)",
   "detail.send": "Wyślij ten plik do KSeF w Aplikacji Podatnika KSeF (bez zmian w pliku).",
   "detail.outside": "Faktura poza KSeF: tego pliku nie wysyłasz, jest źródłem danych dla PDF.",

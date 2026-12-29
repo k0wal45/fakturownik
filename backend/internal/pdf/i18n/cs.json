@@ -56,7 +56,7 @@
     "triangular": "DPH: zjednodušená faktura ES podle čl. 135–138 polského zákona o DPH. Daň z dodání zboží přizná poslední plátce DPH v řetězci.",
     "jst": "Faktura se týká podřízené jednotky územní samosprávy",
     "gv": "Faktura se týká člena skupiny DPH",
-    "visualisation": "Toto je vizualizace. Fakturou je soubor XML uložený v KSeF, polském národním systému e-faktur.",
+    "preview": "NÁHLED",
     "page": "Strana {page} z {pages}"
   },
   "vatRates": {

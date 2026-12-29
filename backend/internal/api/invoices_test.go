@@ -103,7 +103,7 @@ func TestInvoiceRoutesRequireAuth(t *testing.T) {
 	for _, route := range []string{
 		"GET /api/dictionaries", "GET /api/seller", "PUT /api/seller", "GET /api/contractors", "POST /api/contractors", "PUT /api/contractors/1",
 		"DELETE /api/contractors/1", "GET /api/nbp-rate", "GET /api/vies", "GET /api/invoices", "POST /api/invoices", "POST /api/invoices/preview",
-		"GET /api/invoices/next-number", "GET /api/invoices/1", "PUT /api/invoices/1", "DELETE /api/invoices/1", "GET /api/invoices/1/xml",
+		"GET /api/invoices/next-number", "GET /api/invoices/1", "PUT /api/invoices/1", "DELETE /api/invoices/1", "GET /api/invoices/1/xml", "GET /api/invoices/1/preview/pl",
 		"POST /api/invoices/1/duplicate", "POST /api/invoices/1/ksef", "DELETE /api/invoices/1/ksef", "GET /api/invoices/1/upo",
 		"POST /api/invoices/1/pdf", "GET /api/invoices/1/pdf/en",
 	} {

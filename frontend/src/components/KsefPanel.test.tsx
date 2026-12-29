@@ -35,6 +35,19 @@ test("instrukcja prowadzi do właściwej Aplikacji Podatnika", async () => {
   expect(screen.getByRole("link", { name: "Pobierz XML" })).toHaveAttribute("href", "/api/invoices/7/xml");
 });
 
+test("podgląd faktury jest dostępny tylko przed wpisaniem numeru KSeF", async () => {
+  fakeBackend({ "GET /api/invoices/7": view });
+  const { unmount } = render(<App />);
+  const link = await screen.findByRole("link", { name: "Podgląd: polski" });
+  expect(link).toHaveAttribute("href", "/api/invoices/7/preview/pl");
+  expect(link).toHaveAttribute("target", "_blank");
+  unmount();
+  fakeBackend({ "GET /api/invoices/7": saved });
+  render(<App />);
+  expect(await screen.findByRole("link", { name: "Pobierz XML" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /Podgląd/ })).not.toBeInTheDocument();
+});
+
 test("literówka w numerze nie trafia do backendu, poprawny numer zapisuje się", async () => {
   const calls = fakeBackend({ "GET /api/invoices/7": view, "POST /api/invoices/7/ksef": saved });
   const user = userEvent.setup();

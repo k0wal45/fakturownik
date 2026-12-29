@@ -191,7 +191,9 @@ func TestKsefAndOutsideKsef(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	expect(t, extract(t, with), ksefNumber, "Verify the invoice in KSeF", "The invoice is the XML file")
+	text := extract(t, with)
+	expect(t, text, ksefNumber, "Verify the invoice in KSeF")
+	reject(t, text, "visualisation", "PREVIEW") // dokument dla klienta nie ma dopisków
 	if !bytes.Contains(with, []byte("/Subtype /Image")) || !bytes.Contains(with, []byte("(https://qr-test.ksef.mf.gov.pl/")) {
 		t.Error("brak kodu QR albo linku")
 	}
@@ -202,6 +204,21 @@ func TestKsefAndOutsideKsef(t *testing.T) {
 	reject(t, extract(t, without), "KSeF")
 	if bytes.Contains(without, []byte("/Subtype /Image")) {
 		t.Error("faktura poza KSeF nie może mieć kodu QR")
+	}
+}
+
+// Podgląd ma znak wodny na każdej stronie i te same dane co faktura.
+func TestPreviewWatermark(t *testing.T) {
+	fa := golden(t, "EU_SERVICES_REVERSE_CHARGE")
+	for range 60 {
+		fa.Fa.FaWiersz = append(fa.Fa.FaWiersz, fa.Fa.FaWiersz[0])
+	}
+	for lang, mark := range map[string]string{"pl": "PODGLĄD", "en": "PREVIEW", "cs": "NÁHLED"} {
+		text := render(t, fa, Options{Lang: lang, Preview: true})
+		expect(t, text, fa.Fa.P2, fa.Podmiot2.DaneIdentyfikacyjne.Nazwa)
+		if marks, pages := strings.Count(squash(text), squash(mark)), strings.Count(squash(text), squash(fa.Fa.P2+"  ·  ")); marks != pages || pages < 2 {
+			t.Errorf("%s: znaków wodnych %d, stron %d", lang, marks, pages)
+		}
 	}
 }
 

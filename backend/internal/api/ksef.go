@@ -114,7 +114,7 @@ func (s *Server) invoiceUPO(w http.ResponseWriter, r *http.Request) error {
 	if len(v.UPO) == 0 {
 		return notFound(msg.T("Faktura nie ma zapisanego UPO.", "The invoice has no saved UPO."))
 	}
-	return sendFile(w, "application/xml", "UPO_"+safeName(v.KsefNumber)+".xml", v.UPO)
+	return sendFile(w, "application/xml", "attachment", "UPO_"+safeName(v.KsefNumber)+".xml", v.UPO)
 }
 
 func (s *Server) qrLink(v store.Invoice) (string, error) {

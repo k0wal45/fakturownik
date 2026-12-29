@@ -56,7 +56,7 @@
     "triangular": "VAT: EC invoice simplified under Articles 135 to 138 of the Act on Value Added Tax. The tax on the supply made will be settled by the last VAT taxpayer in the sequence.",
     "jst": "The invoice concerns a subordinate unit of a local government",
     "gv": "The invoice concerns a member of a VAT group",
-    "visualisation": "This is a visualisation. The invoice is the XML file registered in KSeF, the Polish national e-invoicing system.",
+    "preview": "PREVIEW",
     "page": "Page {page} of {pages}"
   },
   "vatRates": {

@@ -27,6 +27,8 @@ type Options struct {
 	Second string // drugi język wersji dwujęzycznej; pusty = jeden język
 	Ksef   *Ksef  // nil dla faktury poza KSeF
 	Rate   *Rate  // przeliczenie na złote; nil = bez przeliczenia
+	// Preview: podgląd przed wysłaniem do KSeF, ze znakiem wodnym na każdej stronie
+	Preview bool
 }
 
 // Ksef to numer nadany przez KSeF i link z kodu QR.
@@ -79,6 +81,9 @@ func Render(fa fa3.Faktura, o Options) ([]byte, error) {
 	d.SetAuthor(d.clean(fa.Podmiot1.DaneIdentyfikacyjne.Nazwa), true)
 	d.SetCreator("Fakturownik", true)
 	d.SetLang(o.Lang)
+	if o.Preview {
+		d.SetHeaderFunc(d.watermark)
+	}
 	d.AddPage()
 
 	d.header()
@@ -99,6 +104,18 @@ func Render(fa fa3.Faktura, o Options) ([]byte, error) {
 		return nil, fmt.Errorf("tworzenie PDF: %w", err)
 	}
 	return buf.Bytes(), nil
+}
+
+// watermark odróżnia podgląd od faktury dla nabywcy. Jest rysowany przed treścią, więc jej nie zasłania.
+func (d *doc) watermark() {
+	const x, y = pageWidth / 2, pageHeight / 2
+	text := d.t.text("preview")
+	d.style("B", 90)
+	d.SetTextColor(228, 232, 238)
+	d.TransformBegin()
+	d.TransformRotate(50, x, y)
+	d.Text(x-d.GetStringWidth(text)/2, y, text)
+	d.TransformEnd()
 }
 
 // ---------- klocki ----------
@@ -661,15 +678,9 @@ func (d *doc) footers() {
 	pages := d.PageCount()
 	for page := 1; page <= pages; page++ {
 		d.SetPage(page)
-		d.SetY(bottom + 4)
+		d.SetY(bottom + 11)
 		d.muted()
 		d.style("", 7)
-		if d.o.Ksef != nil {
-			for _, l := range d.t.lines("visualisation") {
-				d.CellFormat(content, 3.4, l, "", 1, "L", false, 0, "")
-			}
-		}
-		d.SetY(bottom + 11)
 		invoice := ""
 		if parts := d.SplitText(d.clean(d.fa.Fa.P2), content/2); len(parts) > 0 {
 			invoice = parts[0] // bardzo długi numer nie może wyjść poza stronę

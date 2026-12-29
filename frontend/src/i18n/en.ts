@@ -251,6 +251,9 @@ export const en: Messages = {
   "detail.title": "Invoice {number}",
   "detail.file": "XML file",
   "detail.download": "Download XML",
+  "detail.preview": "Preview: {language}",
+  "detail.previewHint":
+    "The preview shows the data from the XML file. It has a watermark and no KSeF number or QR code yet, so do not send it to the client.",
   "detail.hash": "SHA-256 hash (Base64URL)",
   "detail.send": "Send this file to KSeF using the KSeF Taxpayer Application, without changing it.",
   "detail.outside": "Invoice outside KSeF: do not send this file, it is the data source for the PDF.",

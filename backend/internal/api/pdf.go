@@ -79,7 +79,7 @@ func (s *Server) createPDF(w http.ResponseWriter, r *http.Request) error {
 		return invoiceError(err)
 	}
 	if v.Status == store.Draft {
-		return fail(http.StatusConflict, "draft", msg.T("Najpierw wygeneruj XML.", "Generate the XML first."))
+		return fail(http.StatusConflict, "draft", xmlFirst)
 	}
 	opt := pdf.Options{}
 	if !v.Data.OutsideKsef {
@@ -101,16 +101,9 @@ func (s *Server) createPDF(w http.ResponseWriter, r *http.Request) error {
 	var warnings []msg.Text
 	var rate *store.Rate
 	if req.ShowPlnConversion {
-		if rate, warnings, err = s.pdfRate(r.Context(), v, doc); err != nil {
+		if rate, opt.Rate, warnings, err = s.pdfRate(r.Context(), v, doc); err != nil {
 			return err
 		}
-	}
-	if rate != nil {
-		value, err := decimal.NewFromString(rate.Rate)
-		if err != nil {
-			return err
-		}
-		opt.Rate = &pdf.Rate{Value: value, Table: rate.Table, Date: rate.Date}
 	}
 	missing, err := missingGlyphs(v.ValidXML())
 	if err != nil {
@@ -135,8 +128,60 @@ func (s *Server) createPDF(w http.ResponseWriter, r *http.Request) error {
 	return s.writeInvoice(w, r, id, http.StatusOK, warnings)
 }
 
-// pdfRate ustala kurs do przeliczenia na złote. nil oznacza PDF bez przeliczenia.
-func (s *Server) pdfRate(ctx context.Context, v store.Invoice, doc fa3.Faktura) (*store.Rate, []msg.Text, error) {
+// previewPDF pokazuje obowiązujący plik XML jako fakturę ze znakiem wodnym. Niczego nie zapisuje.
+func (s *Server) previewPDF(w http.ResponseWriter, r *http.Request) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	lang := r.PathValue("lang")
+	if !slices.Contains(pdf.Languages, lang) {
+		return notFound(noPDF)
+	}
+	v, err := s.store.Invoice(r.Context(), id)
+	if err != nil {
+		return invoiceError(err)
+	}
+	if v.Status == store.Draft {
+		return fail(http.StatusConflict, "draft", xmlFirst)
+	}
+	doc, err := fa3.Parse(v.ValidXML())
+	if err != nil {
+		return err
+	}
+	opt := pdf.Options{Lang: lang, Preview: true}
+	if v.Data.ShowPlnConversion {
+		if _, opt.Rate, _, err = s.pdfRate(r.Context(), v, doc); err != nil {
+			return err
+		}
+	}
+	data, err := pdf.Render(doc, opt)
+	if err != nil {
+		return err
+	}
+	return sendFile(w, "application/pdf", "inline", "podglad_"+safeName(v.Number)+"_"+lang+".pdf", data)
+}
+
+var (
+	noPDF    = msg.T("Nie ma takiego pliku PDF.", "There is no such PDF file.")
+	xmlFirst = msg.T("Najpierw wygeneruj XML.", "Generate the XML first.")
+)
+
+// pdfRate ustala kurs do przeliczenia na złote: do zapisu z PDF i do rysowania.
+// nil oznacza PDF bez przeliczenia.
+func (s *Server) pdfRate(ctx context.Context, v store.Invoice, doc fa3.Faktura) (*store.Rate, *pdf.Rate, []msg.Text, error) {
+	rate, warnings, err := s.findRate(ctx, v, doc)
+	if err != nil || rate == nil {
+		return nil, nil, warnings, err
+	}
+	value, err := decimal.NewFromString(rate.Rate)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return rate, &pdf.Rate{Value: value, Table: rate.Table, Date: rate.Date}, warnings, nil
+}
+
+func (s *Server) findRate(ctx context.Context, v store.Invoice, doc fa3.Faktura) (*store.Rate, []msg.Text, error) {
 	currency := doc.Fa.KodWaluty
 	if currency == "PLN" {
 		return nil, nil, nil
@@ -210,10 +255,10 @@ func (s *Server) invoicePDF(w http.ResponseWriter, r *http.Request) error {
 	lang := r.PathValue("lang")
 	data, err := s.store.PDF(r.Context(), id, lang)
 	if errors.Is(err, store.ErrNotFound) {
-		return notFound(msg.T("Nie ma takiego pliku PDF.", "There is no such PDF file."))
+		return notFound(noPDF)
 	}
 	if err != nil {
 		return err
 	}
-	return sendFile(w, "application/pdf", "FA_"+safeName(v.Number)+"_"+safeName(lang)+".pdf", data)
+	return sendFile(w, "application/pdf", "attachment", "FA_"+safeName(v.Number)+"_"+safeName(lang)+".pdf", data)
 }

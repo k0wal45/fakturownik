@@ -58,6 +58,26 @@ func TestCreatePDF(t *testing.T) {
 	}
 }
 
+// Podgląd działa przed wpisaniem numeru KSeF i niczego nie zapisuje.
+func TestPreviewPDF(t *testing.T) {
+	e := newInvoiceEnv(t)
+	v := e.create(euInvoice())
+	for _, lang := range []string{"pl", "en", "cs"} {
+		rec := e.do("GET", invPath(v.ID, "/preview/"+lang), nil)
+		if rec.Code != 200 || !bytes.HasPrefix(rec.Body.Bytes(), []byte("%PDF-")) || rec.Header().Get("Content-Type") != "application/pdf" ||
+			rec.Header().Get("Content-Disposition") != `inline; filename="podglad_1-12-2026_`+lang+`.pdf"` {
+			t.Errorf("%s: %d %v", lang, rec.Code, rec.Header())
+		}
+	}
+	if got := call[invoiceView](e, "GET", invPath(v.ID, ""), nil, 200); got.Status != store.XMLGenerated || len(got.Files) != 0 {
+		t.Errorf("podgląd zmienił fakturę: %+v", got)
+	}
+	expectError(t, "zły język", e.do("GET", invPath(v.ID, "/preview/de"), nil), 404, "not_found")
+	expectError(t, "brak faktury", e.do("GET", invPath(999, "/preview/pl"), nil), 404, "not_found")
+	draft := call[invoiceView](e, "POST", "/api/invoices?draft=true", model.Invoice{Number: "7/12/2026"}, 201)
+	expectError(t, "wersja robocza", e.do("GET", invPath(draft.ID, "/preview/pl"), nil), 409, "draft")
+}
+
 func toBody(t *testing.T, v any) string {
 	t.Helper()
 	b, err := json.Marshal(v)

@@ -90,6 +90,24 @@ export default function InvoiceDetail({ id, dict, notices, onError }: Props) {
           <h2>{t("detail.file")}</h2>
           {v.outsideKsef && <p>{t("detail.outside")}</p>}
           {!v.outsideKsef && <p>{t(v.hasKsefXml ? "ksef.fromKsef" : "detail.send")}</p>}
+          {!v.outsideKsef && !v.ksefNumber && (
+            <>
+              <div className="actions">
+                {dict.pdfLanguages.map((l) => (
+                  <a
+                    key={l.code}
+                    className="button"
+                    href={`/api/invoices/${id}/preview/${l.code}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t("detail.preview", { language: l.label[lang] })}
+                  </a>
+                ))}
+              </div>
+              <p className="muted">{t("detail.previewHint")}</p>
+            </>
+          )}
           <a className="button primary" href={`/api/invoices/${id}/xml`} download>
             {t("detail.download")}
           </a>
