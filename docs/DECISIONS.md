@@ -138,6 +138,23 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 - Daty na angielskim PDF są w zapisie RRRR-MM-DD, bo 01/02/2026 znaczy co innego w USA i w Europie.
 - Znaki spoza czcionki (np. chińskie, emoji) zastępuje □. Aplikacja ostrzega o tym w formularzu i po wystawieniu faktury.
 
+## Wygląd
+
+- Zero zaokrągleń, cieni, gradientów i animacji. Kolory są w zmiennych na początku `frontend/src/styles.css`,
+  a ikony to małe SVG w `components/icons.tsx`. Bez Tailwinda i bibliotek komponentów: wystarcza jeden plik CSS.
+- Pola stykają się krawędziami jak w druku faktury. Linie rysuje `outline` komórek, a obwódka fokusu i błędu obejmuje
+  całą komórkę. Wszystko robią `Field`, `Check` i klasa `fields`, więc formularze wyglądają tak samo.
+- Pismo Archivo jest w paczce z aplikacją (`@fontsource-variable/archivo`), bo CSP nie pozwala pobierać niczego z sieci.
+  Z tego samego powodu `build.assetsInlineLimit` ma wartość 0: Vite wstawiłby małe pliki jako `data:`, a CSP je blokuje.
+  Serwer Vite nie wysyła CSP, więc takie błędy widać dopiero w obrazie Dockera.
+- Układ zależy od szerokości treści (`@container`), a nie okna, bo menu zajmuje 224 px. Tylko menu patrzy na okno.
+- Każde pole jest w DOM raz. Układ na telefon powstaje w CSS. Tabele, których wiersze zmieniają się wtedy w karty,
+  mają role wpisane wprost: po zmianie `display` przeglądarka przestaje podawać je jako tabele.
+- Potwierdzenia są w `<dialog>` (`useConfirm`), a nie w `confirm()`: okno nazywa skutek i oddaje fokus przyciskowi,
+  który je otworzył. Daty i miesiąc zostają natywne, bo działają z klawiatury i mają na telefonie wygodny wybór.
+- Dopisek „(opcjonalnie)” stoi obok `<label>`, a nie w środku, więc nie zmienia nazwy pola dla czytnika ekranu.
+  Skrócone przyciski mają pełną nazwę w `aria-label`.
+
 ## Uruchomienie
 
 - Kontener ma system plików tylko do odczytu (poza `/data` i `/tmp`), bez uprawnień Linuksa i bez możliwości ich

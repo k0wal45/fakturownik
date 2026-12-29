@@ -383,5 +383,6 @@ istniejących wpisów nie wolno edytować ani usuwać. Wersja schematu zapisywan
 
 [MIT](LICENSE)
 
-Czcionka DejaVu ma [własną licencję](backend/internal/pdf/fonts/LICENSE), schematy i przykłady w `docs/ksef/`
+Czcionka DejaVu (PDF) ma [własną licencję](backend/internal/pdf/fonts/LICENSE), pismo Archivo (interfejs) jest
+na licencji [SIL OFL 1.1](https://github.com/Omnibus-Type/Archivo/blob/master/OFL.txt), a schematy i przykłady w `docs/ksef/`
 pochodzą z Ministerstwa Finansów ([źródła](docs/ksef/README.md)).

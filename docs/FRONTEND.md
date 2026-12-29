@@ -36,18 +36,21 @@ Oznaczenia w tabelach: **tak** = pole wymagane, **—** = nieobowiązkowe, **war
 
 | Element | Działanie |
 |---|---|
-| Menu | Faktury, Kontrahenci, Moja firma, Koszty, Podsumowanie, Kopia zapasowa |
+| Menu | Faktury, Koszty, Podsumowanie, Kontrahenci, a niżej Moja firma i Kopia zapasowa. Na komputerze stoi po lewej, w wąskim oknie (do 760 px) otwiera je przycisk **Menu** |
 | Język interfejsu | PL (domyślnie) albo EN; wybór jest pamiętany w przeglądarce. Dotyczy też komunikatów z serwera. Języka PDF nie zmienia |
 | Wyloguj | kończy sesję; gdy nie ma połączenia, pokazuje błąd zamiast udawać wylogowanie |
 
-- **Błędy pól** są pod polem. Po nieudanym zapisie faktury, kontrahenta albo danych firmy kursor przechodzi do pierwszego
-  błędnego pola. W Kosztach komunikat jest nad przyciskiem **Dodaj**.
+- **Pola** stykają się krawędziami jak w druku faktury, a nazwa jest nad wartością. Wybrane pole ma zieloną obwódkę,
+  błędne czerwoną. Pola nieobowiązkowe mają zwykle dopisek „(opcjonalnie)”.
+- **Błędy pól** są w ramce pola. Po nieudanym zapisie faktury, kontrahenta albo danych firmy kursor przechodzi do
+  błędnego pola. W Kosztach dotyczy to kwoty, a pozostałe komunikaty są nad formularzem.
 - **Błędy ogólne** (np. „Brak połączenia z serwerem. Spróbuj ponownie.”) są na górze strony, na której wystąpiły.
 - **Liczby** można wpisywać z przecinkiem albo kropką, także ze spacjami: `1 234,50`.
 - **Identyfikatory** (NIP, IBAN, SWIFT, numer VAT UE) mogą mieć spacje i myślniki; aplikacja je usuwa.
-- **Usuwanie** zawsze wymaga potwierdzenia. Wyjątkiem są niezapisane jeszcze pozycje i opisy w formularzu faktury.
+- **Usuwanie** zawsze wymaga potwierdzenia w oknie, które mówi, co zniknie. Wyjątkiem są niezapisane jeszcze pozycje
+  i opisy w formularzu faktury.
 - **Sesja** trwa 30 dni od zalogowania. Gdy wygaśnie w trakcie wypełniania formularza, niezapisane dane przepadają.
-- Układ dopasowuje się do telefonu.
+- **Telefon:** układ dopasowuje się do szerokości. Listy faktur, kosztów i kontrahentów zamieniają się w karty.
 
 ---
 
@@ -57,7 +60,8 @@ Oznaczenia w tabelach: **tak** = pole wymagane, **—** = nieobowiązkowe, **war
 |---|---|---|---|
 | Hasło | hasło | tak | jedno hasło dla całej aplikacji, ustawiane na serwerze (`APP_PASSWORD`) |
 
-- Przycisk **Zaloguj** jest aktywny po wpisaniu hasła. Obok jest przełącznik języka.
+- Przycisk **Zaloguj** jest aktywny po wpisaniu hasła. **Pokaż hasło** odsłania wpisany tekst.
+- Przełącznik języka jest w prawym górnym rogu.
 - Po 5 nieudanych próbach w ciągu 15 minut logowanie z tego adresu IP jest czasowo zablokowane.
 
 ---
@@ -78,14 +82,26 @@ Pojawiają się, gdy jest co najmniej jedna faktura. Działają razem.
 | Pole | Typ | Wartości |
 |---|---|---|
 | Szukaj (numer, nabywca, numer KSeF) | tekst | dowolny fragment, wielkość liter bez znaczenia |
-| Status | lista | wszystkie, wersja robocza, XML gotowy, numer KSeF wpisany, PDF gotowy |
+| Status | kafelki | wszystkie, wersja robocza, XML gotowy, numer KSeF wpisany, PDF gotowy. Każdy pokazuje liczbę faktur, która uwzględnia wyszukiwanie i miesiąc |
 | Miesiąc | lista | wszystkie oraz miesiące, w których są faktury |
+
+Pod listą jest „Pokazano X z Y”. Gdy nic nie pasuje do filtrów, **Wyczyść filtry** pokazuje znów wszystkie faktury.
 
 ### Dane w wierszu
 
-Numer (link do faktury; „(bez numeru)”, gdy go brak), data wystawienia, nabywca, status, kwota brutto z walutą.
-Faktura poza KSeF ma dodatkową etykietę „poza KSeF”. Lista jest posortowana od najnowszej daty wystawienia.
-Gdy nie ma faktur albo nic nie pasuje do filtrów, strona o tym informuje.
+Numer (link do faktury; „(bez numeru)”, gdy go brak), data wystawienia, nabywca, status, następny krok, kwota brutto
+z walutą i **Wystaw podobną**. Lista jest posortowana od najnowszej daty wystawienia. Gdy nie ma jeszcze faktur, strona
+prowadzi do danych firmy i nowej faktury.
+
+Status to nazwa i 4 kwadraciki z kolejnymi etapami. Faktura poza KSeF ma dopisek „poza KSeF”, a zamiast trzeciego
+kwadracika kreskę, bo numeru KSeF nie dostaje.
+
+| Status | Następny krok | Dokąd prowadzi |
+|---|---|---|
+| wersja robocza | Dokończ fakturę | edycja |
+| XML gotowy | Wpisz numer KSeF, a poza KSeF Utwórz PDF | strona faktury |
+| numer KSeF wpisany | Utwórz PDF | strona faktury |
+| PDF gotowy | — | — |
 
 ### Statusy
 
@@ -101,6 +117,7 @@ Gdy nie ma faktur albo nic nie pasuje do filtrów, strona o tym informuje.
 ## 4. Nowa faktura i edycja
 
 Jeden formularz służy do obu zadań. Kwoty, kurs i ostrzeżenia przeliczają się same chwilę po ostatniej zmianie.
+Na szerokim ekranie po prawej stoi [Podsumowanie](#410-podsumowanie) z ostrzeżeniami i przyciskami, na węższym jest na końcu.
 Przy edycji faktury z gotowym XML jest przypomnienie, żeby nie zmieniać jej, jeśli plik został już wysłany do KSeF
 (nie dotyczy faktur poza KSeF).
 
@@ -193,18 +210,7 @@ Kurs NBP pochodzi z ostatniego dnia roboczego (z uwzględnieniem polskich świą
 Jeśli NBP nie opublikował jeszcze właściwej tabeli, pod polem jest dopisek „Kurs tymczasowy”. Faktury, w której kurs trafia
 do XML, nie da się wtedy wystawić: trzeba poczekać na tabelę albo wpisać kurs ręcznie.
 
-### 4.5 Dodatkowy opis
-
-Dowolna liczba par (do 50), np. numer umowy lub zamówienia. Trafiają do XML i na PDF.
-
-| Pole | Typ | Wymagane | Zasady |
-|---|---|---|---|
-| Nazwa | tekst | tak | do 256 znaków, np. `Agreement` |
-| Treść | tekst | tak | do 256 znaków, np. `no. 1/2026` |
-
-Przyciski: **Dodaj opis**, **Usuń**.
-
-### 4.6 Pozycje
+### 4.5 Pozycje
 
 Od 1 do 500 pozycji.
 
@@ -219,12 +225,13 @@ Od 1 do 500 pozycji.
 | PKWiU | tekst | — | puste | do 50 znaków |
 | CN | tekst | — | puste | do 50 znaków |
 
-GTU, PKWiU i CN są w zwijanej części **Kody GTU, PKWiU, CN**. Pod pozycją widać jej wartość netto.
+Każda pozycja to wiersz tabeli, a ostatnia kolumna pokazuje jej wartość netto. GTU, PKWiU i CN są pod wierszem,
+w zwijanej części **Kody GTU, PKWiU, CN**.
 
 | Element | Działanie |
 |---|---|
 | Dodaj pozycję | dodaje pustą pozycję z jednostką i stawką scenariusza |
-| Usuń pozycję | dostępne, gdy pozycji jest więcej niż jedna |
+| Usuń pozycję (przy każdej pozycji) | dostępne, gdy pozycji jest więcej niż jedna |
 | Pokaż wszystkie stawki | odblokowuje pełną listę 14 stawek |
 
 Wszystkie stawki: 23%, 22%, 8%, 7%, 5%, 4%, 3%, 0% w kraju, 0% WDT, 0% eksport, zw., oo, np I, np II.
@@ -237,9 +244,9 @@ Wszystkie stawki: 23%, 22%, 8%, 7%, 5%, 4%, 3%, 0% w kraju, 0% WDT, 0% eksport, 
 | oo | nabywca z polskim NIP-em |
 | wszystkie oprócz zw., np I i np II | sprzedawca jest czynnym podatnikiem VAT |
 
-### 4.7 Podstawa zwolnienia z VAT
+### 4.6 Podstawa zwolnienia z VAT
 
-Widoczna, gdy któraś pozycja ma stawkę „zw.”.
+Widoczna pod pozycjami, gdy któraś ma stawkę „zw.”.
 
 | Pole | Typ | Wymagane | Zasady |
 |---|---|---|---|
@@ -248,9 +255,20 @@ Widoczna, gdy któraś pozycja ma stawkę „zw.”.
 
 W scenariuszu „sprzedawca zwolniony z VAT” oba pola są od razu wypełnione (art. 113 ust. 1 ustawy o VAT).
 
+### 4.7 Dodatkowy opis
+
+Dowolna liczba par (do 50), np. numer umowy lub zamówienia. Trafiają do XML i na PDF.
+
+| Pole | Typ | Wymagane | Zasady |
+|---|---|---|---|
+| Nazwa | tekst | tak | do 256 znaków, np. `Agreement` |
+| Treść | tekst | tak | do 256 znaków, np. `no. 1/2026` |
+
+Przyciski: **Dodaj opis**, **Usuń**.
+
 ### 4.8 Adnotacje
 
-Sekcja zwinięta. Same pola wyboru, domyślnie wyłączone.
+Sekcja zwinięta; zaznaczone adnotacje widać w jej nagłówku. Same pola wyboru, domyślnie wyłączone.
 
 | Pole | Zasady |
 |---|---|
@@ -274,7 +292,7 @@ Sekcja zwinięta. Same pola wyboru, domyślnie wyłączone.
 
 ### 4.10 Podsumowanie
 
-- Tabela według stawek: Stawka, Wartość netto, VAT, Brutto.
+- Tabela według stawek: Stawka, Netto, VAT, Brutto.
 - **Razem do zapłaty**, a dla obcej waluty także Wartość netto w złotych i VAT w złotych (gdy na fakturze jest VAT).
 - Ostrzeżenia, które **nie blokują** wystawienia:
   - data wystawienia w przyszłości albo w przeszłości (nie dotyczy faktur poza KSeF),
@@ -379,7 +397,8 @@ płatności, rachunkiem i oznaczeniem „Faktura poza KSeF”. Zmian z XML pobra
 
 ## 6. Kontrahenci
 
-Lista w kolejności alfabetycznej: nazwa, identyfikator, adres.
+Lista w kolejności alfabetycznej: nazwa, identyfikator z rodzajem (NIP, VAT UE albo kraj, który nadał numer), adres.
+Formularz otwiera się obok listy, a edytowany kontrahent jest podświetlony. Na wąskim ekranie formularz zastępuje listę.
 
 | Przycisk | Działanie |
 |---|---|
@@ -397,6 +416,8 @@ kontrahenci bez identyfikatora mogą się powtarzać.
 
 Dane sprzedawcy na nowych fakturach. Wystawione faktury zachowują dane z dnia wystawienia.
 
+**Dane sprzedawcy i kontakt**
+
 | Pole | Typ | Wymagane | Domyślnie | Zasady |
 |---|---|---|---|---|
 | NIP | tekst | tak | puste | 10 cyfr z poprawną sumą kontrolną; ten sam, na który logujesz się do KSeF |
@@ -408,7 +429,7 @@ Dane sprzedawcy na nowych fakturach. Wystawione faktury zachowują dane z dnia w
 | E-mail | e-mail | — | puste | do 255 znaków; trafia na fakturę |
 | Telefon | telefon | — | puste | do 16 znaków; trafia na fakturę |
 
-**Rachunek podpowiadany na nowych fakturach**
+**Rachunek** podpowiadany na nowych fakturach
 
 | Pole | Typ | Wymagane | Zasady |
 |---|---|---|---|
@@ -424,7 +445,7 @@ Przycisk **Zapisz**; po zapisie pojawia się „Zapisano.”.
 
 Prosta ewidencja kosztów w złotych, niezależna od faktur. Sumy z miesiąca są też w [Podsumowaniu](#9-podsumowanie).
 
-**Miesiąc:** strzałki ‹ › (poprzedni i następny) albo wybór z kalendarza. Obok jest suma kosztów brutto w miesiącu.
+**Miesiąc:** strzałki ‹ › (poprzedni i następny) albo wybór z kalendarza. Suma kosztów brutto jest nad listą pozycji.
 
 **Dodaj koszt**
 
@@ -437,7 +458,7 @@ Prosta ewidencja kosztów w złotych, niezależna od faktur. Sumy z miesiąca s�
 
 Przycisk **Dodaj**. Jeśli data jest z innego miesiąca, strona przełącza się na ten miesiąc.
 
-**Lista pozycji:** opis, data, kategoria, kwota i przycisk **Usuń**. Najnowsze są na górze. Zapisanego kosztu nie można edytować.
+**Lista pozycji:** data, opis, kategoria, kwota i przycisk **Usuń**. Najnowsze są na górze. Zapisanego kosztu nie można edytować.
 
 ---
 
@@ -449,6 +470,8 @@ Przychód, dane do VAT-UE, koszty i dochód z jednego miesiąca. Strona niczego 
 |---|---|
 | Miesiąc | strzałki ‹ › albo wybór z kalendarza, jak w Kosztach; domyślnie bieżący |
 | Pobierz CSV | cała strona w pliku dla Excela (UTF-8, średnik, przecinek dziesiętny), w języku interfejsu |
+
+Na górze jest działanie **Przychód netto − Koszty brutto = Dochód** z liczbą faktur i kategorii kosztów.
 
 **Zasada:** faktura należy do miesiąca, w którym wykonano usługę lub dostawę (dla okresu liczy się jego ostatni dzień),
 a nie do miesiąca wystawienia. Bez osobnej daty wykonania liczy się data wystawienia. Wersje robocze są pomijane.
@@ -478,7 +501,7 @@ Tylko stawki np II (usługi) i 0% WDT (dostawa towarów), zsumowane dla każdego
 
 ### Koszty i dochód
 
-- **Koszty:** sumy brutto według kategorii i razem.
+- **Koszty:** sumy brutto według kategorii i razem. Pasek porównuje kategorię z największą w miesiącu.
 - **Dochód:** przychód netto minus koszty brutto, z podpisem „Dochód orientacyjny – bez korekt i składek ZUS”.
   Czynny podatnik VAT, który ma koszty w tym miesiącu, widzi też uwagę, że przy odliczaniu VAT od zakupów dochód jest wyższy.
 

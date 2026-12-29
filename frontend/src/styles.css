@@ -180,9 +180,11 @@ button:disabled:hover {
   letter-spacing: -0.01em;
   text-decoration: none;
 }
+.menu-toggle {
+  display: none;
+}
 .menu-toggle,
 .menu-toggle:hover {
-  display: none;
   padding: 0 16px;
   border-color: var(--edge);
   color: var(--text);
@@ -340,7 +342,7 @@ button:disabled:hover {
   align-items: flex-start;
   gap: 16px;
 }
-.split-body > :not(.button, button) {
+.split-body > :not(.button, button, dialog) {
   width: 100%;
 }
 /* przyciski całego formularza, pod prawą kolumną sekcji */
@@ -453,13 +455,17 @@ input[type="checkbox"] {
 .invalid {
   box-shadow: inset 0 0 0 2px var(--error);
 }
-.field:has(input:focus, select:focus) {
+/* focus-within obejmuje też ikonę kalendarza wewnątrz pola daty */
+.field:has(input:focus-within, select:focus) {
   box-shadow: inset 0 0 0 2px var(--action);
 }
+/* w trybie wysokiego kontrastu cienie i tła znikają */
 @media (forced-colors: active) {
-  .field:has(input:focus, select:focus) {
-    outline: 3px solid Highlight; /* w trybie wysokiego kontrastu cienie znikają */
+  .field:has(input:focus-within, select:focus),
+  .tile[aria-pressed="true"] {
+    position: relative;
     z-index: 1;
+    outline: 3px solid Highlight;
   }
 }
 
@@ -681,6 +687,8 @@ tfoot :is(th, td) {
 }
 /* szeroka tabela przewija się w swojej ramce, a nie razem ze stroną */
 .table-scroll {
+  margin: 0 -5px;
+  padding: 0 5px; /* miejsce na obwódkę fokusu, którą ucięłaby ramka */
   overflow-x: auto;
 }
 
