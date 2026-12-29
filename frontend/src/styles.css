@@ -209,6 +209,7 @@ button:disabled:hover {
   margin-top: 24px;
 }
 .menu nav a[aria-current] {
+  min-height: 46px;
   margin-right: 0;
   border: solid var(--edge);
   border-width: 1px 0;
@@ -588,6 +589,206 @@ input[type="checkbox"] {
   cursor: pointer;
 }
 
+/* ---------- tabele ---------- */
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+th,
+td {
+  padding: 0 12px 0 0;
+  text-align: left;
+  font-weight: 400;
+}
+thead th {
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--text);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+tbody :is(th, td) {
+  height: 48px;
+  border-bottom: 1px solid var(--line);
+}
+tbody th {
+  font-weight: 600;
+}
+tbody tr:hover > * {
+  background: #f3f7f4;
+}
+tbody th a {
+  color: inherit;
+  text-decoration-color: var(--edge);
+}
+.amount {
+  padding-right: 0;
+  padding-left: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+.currency {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ---------- faktury ---------- */
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1px;
+  padding: 1px;
+}
+.tiles {
+  display: contents;
+}
+.tile {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 12px 16px 13px;
+  border: 0;
+  outline: 1px solid var(--edge);
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+.tile[aria-pressed="true"] {
+  background: var(--selected);
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+.tile:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--action);
+}
+.tile-count {
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 600;
+}
+.tile-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 14px;
+}
+.filters .cell {
+  grid-column: span 3;
+  padding: 9px 16px 10px;
+}
+.filters .cell:last-child {
+  grid-column: span 2;
+}
+.with-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.count {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.invoices .date {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.invoices thead th:nth-child(4) {
+  width: 21%;
+}
+.invoices thead th:nth-child(5) {
+  width: 13%;
+}
+.invoices thead .amount:not(:last-child) {
+  padding-right: 42px;
+}
+.invoices .currency {
+  display: inline-block;
+  width: 34px;
+  text-align: left;
+}
+.step {
+  font-weight: 600;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px 0;
+  border: solid var(--text);
+  border-width: 1px 0;
+  border-bottom-color: var(--line);
+}
+.empty > strong {
+  font-size: 17px;
+}
+.empty > p {
+  max-width: 52ch;
+  color: var(--muted);
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding-top: 8px;
+}
+.link {
+  align-self: flex-start;
+  font-size: 14px;
+}
+.actions .link {
+  align-self: auto;
+  padding: 8px 0;
+  font-size: inherit;
+}
+.strong {
+  margin-right: 8px;
+  font-weight: 600;
+}
+.previews {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-left: 16px;
+}
+.sum {
+  font-size: 20px;
+  font-weight: 600;
+}
+.steps {
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  position: relative;
+  padding: 10px 0 10px 32px;
+  border-bottom: 1px solid var(--line);
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  font-weight: 700;
+}
+.pdf-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 /* ---------- komunikaty i okna ---------- */
 
 .note,
@@ -676,6 +877,15 @@ dialog h2 {
   .file-button {
     min-height: 44px;
   }
+  .link,
+  .step {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .previews {
+    margin-left: 0;
+  }
 }
 
 /* 728 px to treść okna szerokiego na 760 px bez marginesów */
@@ -688,6 +898,94 @@ dialog h2 {
   }
   .fields .half {
     grid-column: auto;
+  }
+
+  /* wiersze tabeli układają się jak karty */
+  .cards,
+  .cards tbody {
+    display: block;
+  }
+  .cards thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .cards tbody {
+    border-top: 1px solid var(--text);
+  }
+  .cards tr {
+    display: grid;
+    gap: 5px 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .cards tr:hover > * {
+    background: none;
+  }
+  .cards tbody :is(th, td) {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tile:first-child,
+  .filters .cell,
+  .filters .cell:last-child {
+    grid-column: 1 / -1;
+  }
+  .invoices tr {
+    grid-template: "number amount" "buyer buyer" "status date" "next copy" / 1fr auto;
+    padding-bottom: 5px;
+  }
+  /* dotknięcie karty otwiera fakturę, a przyciski leżą nad tym odnośnikiem */
+  .invoices tbody tr {
+    position: relative;
+  }
+  .invoices tbody th a {
+    text-decoration: none;
+  }
+  .invoices tbody th a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .invoices :is(.step, .small) {
+    position: relative;
+    z-index: 1;
+  }
+  .invoices .small {
+    padding-right: 0;
+  }
+  .invoices .buyer {
+    grid-area: buyer;
+  }
+  .invoices .status {
+    grid-area: status;
+  }
+  .invoices .date {
+    grid-area: date;
+    justify-self: end;
+  }
+  .invoices :is(.status, .date) {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .invoices .next {
+    grid-area: next;
+  }
+  .invoices .row-actions {
+    grid-area: copy;
+  }
+  .invoices .stage {
+    gap: 8px;
+  }
+  .invoices .currency {
+    width: auto;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 600;
   }
 }
 
@@ -833,15 +1131,6 @@ summary h2 {
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
-.vies {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-.vies p {
-  margin: 0;
-}
 .totals {
   width: 100%;
   border-collapse: collapse;
@@ -880,32 +1169,4 @@ p.total {
   white-space: normal;
   overflow-wrap: anywhere;
   min-width: 9rem;
-}
-.facts {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.4rem 1rem;
-  margin: 0 0 1rem;
-}
-.facts dt {
-  color: var(--muted);
-}
-.facts dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-code {
-  overflow-wrap: anywhere;
-}
-.filters {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-.steps {
-  margin: 0;
-  padding-left: 1.4rem;
-  display: grid;
-  gap: 0.4rem;
 }

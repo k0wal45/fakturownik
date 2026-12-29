@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
 import App from "../App";
@@ -14,20 +14,23 @@ beforeEach(() => {
   location.hash = "#/invoices";
 });
 
-const shown = () => screen.getAllByRole("listitem").map((li) => li.querySelector("a")!.textContent);
+const shown = () => screen.getAllByRole("rowheader").map((cell) => cell.textContent);
 
 test("filtry historii zawężają listę", async () => {
   fakeBackend({ "GET /api/invoices": list });
   const user = userEvent.setup();
   render(<App />);
-  const status = await screen.findByLabelText("Status");
+  const statuses = within(await screen.findByRole("group", { name: "Status" }));
+  const status = (name: string) => statuses.getByRole("button", { name });
   expect(shown()).toEqual(["1/01/2027", "2/12/2026", "(bez numeru)"]);
 
-  await user.selectOptions(status, "XML_GENERATED");
+  await user.click(status("1 XML gotowy"));
+  expect(status("1 XML gotowy")).toHaveAttribute("aria-pressed", "true");
   expect(shown()).toEqual(["2/12/2026"]);
-  await user.selectOptions(status, "");
+  await user.click(status("3 Wszystkie"));
   await user.selectOptions(screen.getByLabelText("Miesiąc"), "01.2027");
   expect(shown()).toEqual(["1/01/2027"]);
+  expect(status("1 Wszystkie")).toBeInTheDocument(); // liczby uwzględniają miesiąc
   await user.selectOptions(screen.getByLabelText("Miesiąc"), "");
 
   const search = screen.getByLabelText(/Szukaj/);
@@ -38,6 +41,20 @@ test("filtry historii zawężają listę", async () => {
   expect(shown()).toEqual(["1/01/2027"]);
   await user.type(search, "xyz");
   expect(screen.getByText("Brak faktur pasujących do filtrów.")).toBeInTheDocument();
+});
+
+test("lista podpowiada następny krok", async () => {
+  const outside = { ...xmlView, id: 4, number: "4/12/2026", outsideKsef: true };
+  const done = { ...savedView, id: 5, number: "5/12/2026", status: "PDF_GENERATED" };
+  fakeBackend({ "GET /api/invoices": [...list, outside, done] });
+  render(<App />);
+  const next = async (name: RegExp) => within(await screen.findByRole("row", { name })).queryAllByRole("link")[1];
+  expect(await next(/Gamma/)).toHaveAttribute("href", "#/invoices/1/edit");
+  expect(await next(/Gamma/)).toHaveTextContent("Dokończ fakturę");
+  expect(await next(/^2\/12/)).toHaveTextContent("Wpisz numer KSeF");
+  expect(await next(/^1\/01/)).toHaveTextContent("Utwórz PDF");
+  expect(await next(/^4\/12.*XML gotowy, poza KSeF/)).toHaveTextContent("Utwórz PDF");
+  expect(await next(/^5\/12/)).toBeUndefined();
 });
 
 test("„Wystaw podobną” otwiera nową wersję roboczą", async () => {

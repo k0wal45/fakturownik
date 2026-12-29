@@ -1,4 +1,5 @@
-const fmt = new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN" });
+// "always": po polsku liczby czterocyfrowe są domyślnie bez odstępu, a w kolumnie obok "17 746,19" to razi
+const fmt = new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN", useGrouping: "always" });
 
 export function formatGrosze(grosze: number): string {
   return fmt.format(grosze / 100);
@@ -26,5 +27,15 @@ export function formatAmount(amount: string, currency: string, lang: "pl" | "en"
     style: "currency",
     currency,
     currencyDisplay: "code",
+    useGrouping: "always",
+  }).format(Number(amount));
+}
+
+/** Ta sama kwota bez waluty, do kolumn tabeli. */
+export function formatNumber(amount: string, lang: "pl" | "en"): string {
+  return new Intl.NumberFormat(lang === "en" ? "en-GB" : "pl-PL", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    useGrouping: "always",
   }).format(Number(amount));
 }

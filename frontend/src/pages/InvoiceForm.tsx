@@ -8,7 +8,7 @@ import OutsideKsefWarning from "../components/OutsideKsefWarning";
 import { translate, useLang, useT } from "../i18n";
 import { addDays, daysBetween, formatDate, MIN_DATE, todayISO } from "../lib/dates";
 import { focusFirstError } from "../lib/form";
-import { applyScenario, emptyItem, newInvoice, toPayload } from "../lib/invoice";
+import { applyScenario, buyerId, emptyItem, newInvoice, toPayload } from "../lib/invoice";
 import { formatAmount } from "../lib/money";
 import { navigate } from "../lib/route";
 import { invoiceSchema } from "../lib/schema";
@@ -24,7 +24,6 @@ import {
   type Preview,
   type Seller,
 } from "../types";
-import { buyerId } from "./Contractors";
 
 type Props = {
   dict: Dictionaries;

@@ -4,25 +4,12 @@ import BuyerFields from "../components/BuyerFields";
 import { useConfirm } from "../components/useConfirm";
 import { useT } from "../i18n";
 import { firstErrors, focusFirstError } from "../lib/form";
-import { emptyBuyer } from "../lib/invoice";
+import { buyerId, emptyBuyer } from "../lib/invoice";
 import { buyerSchema } from "../lib/schema";
 import { useLoad } from "../lib/useLoad";
 import type { Buyer, Contractor, Dictionaries } from "../types";
 
 type Props = { dict: Dictionaries; onError: (e: unknown) => void };
-
-export function buyerId(b: Buyer): string {
-  switch (b.idType) {
-    case "PL_NIP":
-      return `NIP ${b.nip}`;
-    case "EU_VAT":
-      return b.kodUE + b.nrVatUE;
-    case "OTHER_ID":
-      return b.nrId;
-    case "NONE":
-      return "";
-  }
-}
 
 export default function Contractors({ dict, onError }: Props) {
   const t = useT();

@@ -2,8 +2,9 @@ import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import { useLang, useT } from "../i18n";
 import type { Dictionaries, InvoiceView } from "../types";
-import Field from "./Field";
+import Field, { Check } from "./Field";
 import OutsideKsefWarning from "./OutsideKsefWarning";
+import Split from "./Split";
 
 type Props = {
   invoice: InvoiceView;
@@ -28,10 +29,9 @@ export default function PdfPanel({ invoice, dict, onChange, onError }: Props) {
 
   if (!invoice.outsideKsef && !invoice.ksefNumber) {
     return (
-      <section className="card form">
-        <h2>{t("pdf.title")}</h2>
+      <Split title={t("pdf.title")}>
         <p className="muted">{t("pdf.needNumber")}</p>
-      </section>
+      </Split>
     );
   }
 
@@ -64,63 +64,63 @@ export default function PdfPanel({ invoice, dict, onChange, onError }: Props) {
   }
 
   return (
-    <section className="card form">
-      <h2>{t("pdf.title")}</h2>
-      {invoice.files.map((f) => (
-        <a key={f.lang} className="button" href={f.url} download>
-          {t("pdf.download", { language: name(f.lang) })}
-        </a>
-      ))}
-      <form className="form" onSubmit={create}>
-        <Field label={t("pdf.language")}>
-          {(c) => (
-            <select {...c} value={language} onChange={(e) => setLanguage(e.target.value)}>
-              {languages.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.label[lang]}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <div className="checks">
+    <Split title={t("pdf.title")} text={invoice.outsideKsef ? undefined : t("pdf.about")}>
+      <form className="pdf-form" onSubmit={create}>
+        <div className="fields">
+          <Field label={t("pdf.language")}>
+            {(c) => (
+              <select {...c} value={language} onChange={(e) => setLanguage(e.target.value)}>
+                {languages.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.label[lang]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
           {language !== "pl" && (
             <>
-              <label>
-                <input type="checkbox" checked={bilingual} onChange={(e) => setBilingual(e.target.checked)} />
-                {t("pdf.bilingual")}
-              </label>
-              <label>
-                <input type="checkbox" checked={includePolish} onChange={(e) => setIncludePolish(e.target.checked)} />
-                {t("pdf.includePolish")}
-              </label>
+              <Check
+                label={t("pdf.bilingual")}
+                span={6}
+                checked={bilingual}
+                onChange={(e) => setBilingual(e.target.checked)}
+              />
+              <Check
+                label={t("pdf.includePolish")}
+                span={6}
+                checked={includePolish}
+                onChange={(e) => setIncludePolish(e.target.checked)}
+              />
             </>
           )}
           {foreign && (
-            <label>
-              <input type="checkbox" checked={showPln} onChange={(e) => setShowPln(e.target.checked)} />
-              {t("pdf.showPln")}
-            </label>
+            <Check label={t("pdf.showPln")} checked={showPln} onChange={(e) => setShowPln(e.target.checked)} />
           )}
         </div>
         {needsKsef && (
           <>
             <OutsideKsefWarning from={dict.ksef.onlyFrom} />
-            <label className="check">
-              <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-              {t("outside.confirm")}
-            </label>
+            <div className="fields">
+              <Check
+                label={t("outside.confirm")}
+                checked={confirmed}
+                onChange={(e) => setConfirmed(e.target.checked)}
+              />
+            </div>
           </>
         )}
         <div className="actions">
-          <button
-            className={invoice.files.length > 0 ? undefined : "primary"}
-            disabled={busy || (needsKsef && !confirmed)}
-          >
+          <button className="primary" disabled={busy || (needsKsef && !confirmed)}>
             {t(busy ? "pdf.creating" : invoice.files.length > 0 ? "pdf.recreate" : "pdf.create")}
           </button>
+          {invoice.files.map((f) => (
+            <a key={f.lang} className="button" href={f.url} download>
+              {t("pdf.download", { language: name(f.lang) })}
+            </a>
+          ))}
         </div>
       </form>
-    </section>
+    </Split>
   );
 }

@@ -6,6 +6,7 @@ import { openModal } from "../lib/dialog";
 import type { Dictionaries, InvoiceView } from "../types";
 import Field from "./Field";
 import FileField from "./FileField";
+import Split from "./Split";
 import { useConfirm } from "./useConfirm";
 
 type Props = {
@@ -37,51 +38,52 @@ export default function KsefPanel({ invoice, ksef, onChange, onError }: Props) {
   }
 
   return (
-    <section className="card form">
-      <h2>{t(hasNumber ? "ksef.number" : "ksef.title")}</h2>
+    <Split title={t("ksef.title")}>
       {ksef.env !== "prod" && <p className="note">{t(`ksef.env.${ksef.env}`)}</p>}
       {hasNumber ? (
         <>
-          <p>
-            <code>{invoice.ksefNumber}</code>
-          </p>
-          <p>
-            <a href={invoice.qrUrl} target="_blank" rel="noreferrer">
+          <dl className="fields">
+            <div className="cell readonly span-12">
+              <dt className="cell-label">{t("ksef.number")}</dt>
+              <dd className="cell-value">{invoice.ksefNumber}</dd>
+            </div>
+          </dl>
+          <div className="actions">
+            <a className="link strong" href={invoice.qrUrl} target="_blank" rel="noreferrer">
               {t("ksef.verify")}
             </a>
-          </p>
-          {invoice.hasUpo && (
-            <p>
-              <a href={`/api/invoices/${invoice.id}/upo`} download>
+            {invoice.hasUpo && (
+              <a className="button small" href={`/api/invoices/${invoice.id}/upo`} download>
                 {t("ksef.downloadUpo")}
               </a>
-            </p>
-          )}
+            )}
+            <button type="button" className="small" onClick={() => setOpen(true)}>
+              {t("ksef.change")}
+            </button>
+            <button type="button" className="small danger" onClick={remove}>
+              {t("ksef.remove")}
+            </button>
+          </div>
         </>
       ) : (
-        <ol className="steps">
-          <li>{t("ksef.step1")}</li>
-          <li>
-            {t("ksef.step2")}{" "}
-            <a href={ksef.appUrl} target="_blank" rel="noreferrer">
-              {new URL(ksef.appUrl).host}
-            </a>
-          </li>
-          <li>{t("ksef.step3")}</li>
-          <li>{t("ksef.step4")}</li>
-          <li>{t("ksef.step5")}</li>
-        </ol>
-      )}
-      <div className="actions">
-        <button className={hasNumber ? undefined : "primary"} onClick={() => setOpen(true)}>
-          {t(hasNumber ? "ksef.change" : "ksef.enter")}
-        </button>
-        {hasNumber && (
-          <button className="danger" onClick={remove}>
-            {t("ksef.remove")}
+        <>
+          <ol className="steps">
+            <li>{t("ksef.step1")}</li>
+            <li>
+              {t("ksef.step2")}{" "}
+              <a href={ksef.appUrl} target="_blank" rel="noreferrer">
+                {new URL(ksef.appUrl).host}
+              </a>
+            </li>
+            <li>{t("ksef.step3")}</li>
+            <li>{t("ksef.step4")}</li>
+            <li>{t("ksef.step5")}</li>
+          </ol>
+          <button type="button" className="primary" onClick={() => setOpen(true)}>
+            {t("ksef.enter")}
           </button>
-        )}
-      </div>
+        </>
+      )}
       {dialog}
       {open && (
         <KsefDialog
@@ -93,7 +95,7 @@ export default function KsefPanel({ invoice, ksef, onChange, onError }: Props) {
           }}
         />
       )}
-    </section>
+    </Split>
   );
 }
 

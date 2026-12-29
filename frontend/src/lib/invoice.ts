@@ -19,6 +19,20 @@ export const emptyBuyer: Buyer = {
   gv: false,
 };
 
+/** Identyfikator nabywcy do pokazania, np. "NIP 5265877635"; pusty, gdy go brakuje. */
+export function buyerId(b: Buyer): string {
+  switch (b.idType) {
+    case "PL_NIP":
+      return b.nip && `NIP ${b.nip}`;
+    case "EU_VAT":
+      return b.nrVatUE && b.kodUE + b.nrVatUE;
+    case "OTHER_ID":
+      return b.nrId;
+    case "NONE":
+      return "";
+  }
+}
+
 /** Kraj wynikający z identyfikatora nabywcy; pusty, gdy użytkownik musi go wybrać sam. */
 export function countryOf(b: Buyer): string {
   switch (b.idType) {
