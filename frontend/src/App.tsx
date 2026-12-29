@@ -120,5 +120,5 @@ function InvoicePages({ rest, dict, onError }: { rest: string[]; dict: Dictionar
   if (first === "new") return <InvoiceForm key="new" id={0} dict={dict} onError={onError} />;
   if (!first || !/^\d+$/.test(first)) return <Invoices onError={onError} />;
   if (second === "edit") return <InvoiceForm key={first} id={Number(first)} dict={dict} onError={onError} />;
-  return <InvoiceDetail key={first} id={Number(first)} onError={onError} />;
+  return <InvoiceDetail key={first} id={Number(first)} dict={dict} onError={onError} />;
 }

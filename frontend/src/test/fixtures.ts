@@ -59,6 +59,7 @@ export const dict: Dictionaries = {
     { code: "CZ", label: label("Czechy") },
     { code: "PL", label: label("Polska") },
   ],
+  ksef: { env: "test", appUrl: "https://ap-test.ksef.mf.gov.pl" },
 };
 
 export const seller: Seller = {
@@ -89,7 +90,7 @@ export const preview: Preview = {
   warnings: ["Przykładowe ostrzeżenie"],
 };
 
-export type Call = { method: string; url: string; body: Invoice };
+export type Call = { method: string; url: string; body: Invoice; form?: FormData };
 
 /** Podstawia backend. Zwraca listę wykonanych żądań. */
 export function fakeBackend(routes: Record<string, unknown>): Call[] {
@@ -105,12 +106,14 @@ export function fakeBackend(routes: Record<string, unknown>): Call[] {
   };
   globalThis.fetch = ((url: string, init: RequestInit) => {
     const method = init.method ?? "GET";
-    calls.push({ method, url, body: init.body ? (JSON.parse(init.body as string) as Invoice) : (undefined as never) });
+    const form = init.body instanceof FormData ? init.body : undefined;
+    const body = (init.body && !form ? JSON.parse(init.body as string) : undefined) as Invoice;
+    calls.push({ method, url, body, form });
     const answer = all[`${method} ${url.split("?")[0]}`];
     if (answer === undefined) return Promise.resolve(new Response("{}", { status: 404 }));
-    const { status = 200, body = answer } = (answer as { status?: number; body?: unknown }) ?? {};
+    const { status = 200, body: content = answer } = (answer as { status?: number; body?: unknown }) ?? {};
     return Promise.resolve(
-      new Response(JSON.stringify(typeof status === "number" ? body : answer), {
+      new Response(JSON.stringify(typeof status === "number" ? content : answer), {
         status: typeof status === "number" ? status : 200,
       }),
     );

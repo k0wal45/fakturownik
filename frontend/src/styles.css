@@ -513,6 +513,24 @@ code {
   background: #d9f2e1;
 }
 
+.steps {
+  margin: 0;
+  padding-left: 1.4rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+dialog {
+  width: min(560px, calc(100vw - 2rem));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  color: var(--text);
+}
+dialog::backdrop {
+  background: rgb(16 24 40 / 50%);
+}
+
 @media (max-width: 640px) {
   .item-grid {
     grid-template-columns: 1fr 1fr;

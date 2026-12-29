@@ -42,6 +42,24 @@ func TestConfigCookieSecure(t *testing.T) {
 	}
 }
 
+func TestConfigKsef(t *testing.T) {
+	load := func(name, base string) (config, error) {
+		return loadConfig(env(map[string]string{"APP_PASSWORD": "dlugie-haslo", "KSEF_ENV": name, "KSEF_QR_BASE_URL": base}))
+	}
+	if cfg, err := load("", ""); err != nil || cfg.Ksef.Name != "prod" {
+		t.Fatalf("domyślnie środowisko produkcyjne: %+v %v", cfg.Ksef, err)
+	}
+	if cfg, err := load("test", "https://qr.example/"); err != nil || cfg.Ksef.QRBase != "https://qr.example" {
+		t.Fatalf("własny adres: %+v %v", cfg.Ksef, err)
+	}
+	if _, err := load("produkcja", ""); err == nil {
+		t.Fatal("nieznane środowisko powinno zatrzymać start")
+	}
+	if _, err := load("prod", "http://qr.example"); err == nil {
+		t.Fatal("adres bez https powinien zatrzymać start")
+	}
+}
+
 func TestHealthcheck(t *testing.T) {
 	status := http.StatusOK
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(status) }))

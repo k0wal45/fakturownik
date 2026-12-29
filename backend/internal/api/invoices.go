@@ -293,7 +293,8 @@ type invoiceView struct {
 	Seller     *model.Seller   `json:"seller"`
 	Totals     json.RawMessage `json:"totals"`
 	Rate       *store.Rate     `json:"rate"`
-	Hash       string          `json:"hash"` // skrót obowiązującego pliku XML
+	Hash       string          `json:"hash"`  // skrót obowiązującego pliku XML
+	QRURL      string          `json:"qrUrl"` // link z kodu QR; pusty bez numeru KSeF
 	HasKsefXML bool            `json:"hasKsefXml"`
 	HasUPO     bool            `json:"hasUpo"`
 	Files      []store.File    `json:"files"`
@@ -307,12 +308,22 @@ func (s *Server) writeInvoice(w http.ResponseWriter, r *http.Request, id int64, 
 	if err != nil {
 		return invoiceError(err)
 	}
+	differences, err := ksefDifferences(v)
+	if err != nil {
+		return err
+	}
+	warnings = append(warnings, differences...)
 	out := invoiceView{
 		Summary: v.Summary, Invoice: v.Data, Totals: v.Totals, Rate: v.Rate, HasKsefXML: len(v.KsefXML) > 0, HasUPO: len(v.UPO) > 0,
 		Files: v.Files, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt, Warnings: texts(warnings, r),
 	}
 	if v.Status != store.Draft {
 		out.Seller, out.Hash = &v.Seller, ksef.Hash(v.ValidXML())
+	}
+	if v.KsefNumber != "" {
+		if out.QRURL, err = s.qrLink(v); err != nil {
+			return err
+		}
 	}
 	writeJSON(w, status, out)
 	return nil

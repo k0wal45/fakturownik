@@ -134,6 +134,7 @@ export type Dictionaries = {
   gtu: string[];
   countries: Country[];
   euVatPrefixes: Country[];
+  ksef: { env: "test" | "demo" | "prod"; appUrl: string };
 };
 
 export type Totals = {
@@ -173,6 +174,7 @@ export type InvoiceView = InvoiceSummary & {
   totals: Totals | null;
   rate: Rate | null;
   hash: string;
+  qrUrl: string; // pusty bez numeru KSeF
   hasKsefXml: boolean;
   hasUpo: boolean;
   files: { lang: string; createdAt: string }[];

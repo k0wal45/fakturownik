@@ -45,6 +45,15 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 - Sprzedawca jest zapisywany z fakturą. Późniejsza zmiana danych firmy nie zmienia wystawionych dokumentów.
 - Prefiks `XI` (Irlandia Północna) jest dozwolona tylko dla towarów (WDT); dla usług to kraj spoza UE.
 
+## Numer KSeF, UPO i plik z KSeF
+
+- Kod QR i PDF powstają zawsze z obowiązującego pliku: wgranego z KSeF, a jeśli go nie ma, z wygenerowanego tutaj.
+- UPO ze skrótem innego pliku jest odrzucane (409) z prośbą o XML z KSeF: inaczej kod QR prowadziłby donikąd.
+- Plik z KSeF musi przejść XSD i zawierać tylko dane, które umiemy pokazać na PDF. Inne dane (np. adnotacje
+  spoza v1) dają błąd z nazwami elementów, a nie PDF niezgodny z fakturą.
+- Data w numerze KSeF to dzień jego nadania, więc nie może być wcześniejsza niż data wystawienia (`P_1`).
+- Numer można usunąć (pomyłka przy wpisywaniu). Usuwa to też UPO, plik z KSeF i gotowe PDF-y.
+
 ## Biblioteki
 
 - **Walidacja XSD: `lestrrat-go/helium`.** Czysty Go, więc obraz pozostaje bez CGO i powłoki. Wyniki są porównywane

@@ -32,6 +32,12 @@ type dictionaries struct {
 	GTU            []string         `json:"gtu"`
 	Countries      []country        `json:"countries"`
 	EUVatPrefixes  []country        `json:"euVatPrefixes"`
+	Ksef           ksefInfo         `json:"ksef"`
+}
+
+type ksefInfo struct {
+	Env    string `json:"env"`
+	AppURL string `json:"appUrl"`
 }
 
 var allDictionaries = sync.OnceValue(func() dictionaries {
@@ -51,7 +57,9 @@ var allDictionaries = sync.OnceValue(func() dictionaries {
 })
 
 func (s *Server) dictionaries(w http.ResponseWriter, _ *http.Request) error {
-	writeJSON(w, http.StatusOK, allDictionaries())
+	d := allDictionaries()
+	d.Ksef = ksefInfo{Env: s.ksef.Name, AppURL: s.ksef.AppURL}
+	writeJSON(w, http.StatusOK, d)
 	return nil
 }
 

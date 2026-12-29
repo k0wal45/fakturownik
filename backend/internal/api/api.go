@@ -12,6 +12,7 @@ import (
 	"time"
 	_ "time/tzdata" // strefa Europe/Warsaw także tam, gdzie system jej nie ma
 
+	"github.com/k0wal45/fakturownik/internal/ksef"
 	"github.com/k0wal45/fakturownik/internal/msg"
 	"github.com/k0wal45/fakturownik/internal/nbp"
 	"github.com/k0wal45/fakturownik/internal/store"
@@ -29,6 +30,7 @@ type Config struct {
 	Version      string
 	NBPURL       string // puste = prawdziwe API
 	VIESURL      string
+	Ksef         ksef.Env
 }
 
 type Server struct {
@@ -42,6 +44,7 @@ type Server struct {
 	nbp          *nbp.Client
 	vies         *vies.Client
 	version      string
+	ksef         ksef.Env
 	zone         *time.Location
 }
 
@@ -65,6 +68,7 @@ func New(cfg Config) (*Server, error) {
 		nbp:          nbp.New(cmp.Or(cfg.NBPURL, nbp.BaseURL), now),
 		vies:         vies.New(cmp.Or(cfg.VIESURL, vies.BaseURL)),
 		version:      cfg.Version,
+		ksef:         cfg.Ksef,
 		zone:         zone,
 	}, nil
 }
@@ -108,6 +112,9 @@ func (s *Server) Handler() http.Handler {
 	private("DELETE /api/invoices/{id}", s.deleteInvoice)
 	private("GET /api/invoices/{id}/xml", s.invoiceXML)
 	private("POST /api/invoices/{id}/duplicate", s.duplicateInvoice)
+	private("POST /api/invoices/{id}/ksef", s.addKsef)
+	private("DELETE /api/invoices/{id}/ksef", s.removeKsef)
+	private("GET /api/invoices/{id}/upo", s.invoiceUPO)
 
 	public("/api/", func(http.ResponseWriter, *http.Request) error {
 		return notFound(msg.T("Nie znaleziono.", "Not found."))

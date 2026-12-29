@@ -16,6 +16,7 @@ import (
 
 	"github.com/k0wal45/fakturownik/internal/api"
 	"github.com/k0wal45/fakturownik/internal/db"
+	"github.com/k0wal45/fakturownik/internal/ksef"
 	"github.com/k0wal45/fakturownik/internal/store"
 	"github.com/k0wal45/fakturownik/web"
 )
@@ -26,6 +27,7 @@ type config struct {
 	DBPath       string
 	CookieSecure bool
 	SeedFile     string
+	Ksef         ksef.Env
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
@@ -57,6 +59,11 @@ func loadConfig(getenv func(string) string) (config, error) {
 		}
 		cfg.CookieSecure = b
 	}
+	env, err := ksef.NewEnv(getenv("KSEF_ENV"), getenv("KSEF_QR_BASE_URL"))
+	if err != nil {
+		return cfg, err
+	}
+	cfg.Ksef = env
 	return cfg, nil
 }
 
@@ -95,6 +102,7 @@ func run() error {
 		CookieSecure: cfg.CookieSecure,
 		Static:       web.FS(),
 		Version:      version,
+		Ksef:         cfg.Ksef,
 	})
 	if err != nil {
 		return err
@@ -118,7 +126,7 @@ func run() error {
 		}
 	}()
 
-	log.Printf("fakturownik %s nasłuchuje na :%s (baza: %s, Secure cookie: %v)", version, cfg.Port, cfg.DBPath, cfg.CookieSecure)
+	log.Printf("fakturownik %s nasłuchuje na :%s (baza: %s, Secure cookie: %v, KSeF: %s)", version, cfg.Port, cfg.DBPath, cfg.CookieSecure, cfg.Ksef.Name)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

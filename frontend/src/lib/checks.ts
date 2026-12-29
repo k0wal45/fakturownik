@@ -25,6 +25,22 @@ export function validIban(value: string): boolean {
   return rem === 1;
 }
 
+/** Porządkuje numer wklejony z Aplikacji Podatnika. */
+export function cleanKsefNumber(value: string): string {
+  return value.replace(/\s/g, "").toUpperCase();
+}
+
+/** Format i suma CRC-8 numeru KSeF (wielomian 0x07). */
+export function isKsefNumber(value: string): boolean {
+  if (!/^\d{10}-20\d{6}-[0-9A-F]{12}-[0-9A-F]{2}$/.test(value)) return false;
+  let crc = 0;
+  for (const c of value.slice(0, 32)) {
+    crc ^= c.charCodeAt(0);
+    for (let i = 0; i < 8; i++) crc = crc & 0x80 ? ((crc << 1) ^ 0x07) & 0xff : crc << 1;
+  }
+  return crc === parseInt(value.slice(33), 16);
+}
+
 /** Zapis liczby dla backendu: "1 234,50" → "1234.50". */
 export function cleanNumber(value: string): string {
   return value.replace(/[\s\u00a0]/g, "").replace(",", ".");

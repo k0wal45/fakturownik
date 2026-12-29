@@ -5,15 +5,17 @@ import { formatDate } from "../lib/dates";
 import { formatAmount } from "../lib/money";
 import { navigate } from "../lib/route";
 import { useLoad } from "../lib/useLoad";
+import KsefPanel from "../components/KsefPanel";
+import type { Dictionaries } from "../types";
 import { StatusBadge } from "./Invoices";
 
-type Props = { id: number; onError: (e: unknown) => void };
+type Props = { id: number; dict: Dictionaries; onError: (e: unknown) => void };
 
-export default function InvoiceDetail({ id, onError }: Props) {
+export default function InvoiceDetail({ id, dict, onError }: Props) {
   const t = useT();
   const lang = useLang();
   const load = useCallback(() => api.invoice(id), [id]);
-  const { data: v } = useLoad(load, onError);
+  const { data: v, setData } = useLoad(load, onError);
   const [busy, setBusy] = useState(false);
   if (!v) return <p className="muted">{t("app.loading")}</p>;
 
@@ -72,10 +74,16 @@ export default function InvoiceDetail({ id, onError }: Props) {
           </div>
         )}
       </section>
+      {v.warnings.map((w) => (
+        <p key={w} className="note">
+          {w}
+        </p>
+      ))}
       {v.status !== "DRAFT" && (
         <section className="card form">
           <h2>{t("detail.file")}</h2>
-          <p>{t(v.outsideKsef ? "detail.outside" : "detail.send")}</p>
+          {v.outsideKsef && <p>{t("detail.outside")}</p>}
+          {!v.outsideKsef && <p>{t(v.hasKsefXml ? "ksef.fromKsef" : "detail.send")}</p>}
           <a className="button primary" href={`/api/invoices/${id}/xml`} download>
             {t("detail.download")}
           </a>
@@ -83,6 +91,9 @@ export default function InvoiceDetail({ id, onError }: Props) {
             {t("detail.hash")}: <code>{v.hash}</code>
           </p>
         </section>
+      )}
+      {v.status !== "DRAFT" && !v.outsideKsef && (
+        <KsefPanel invoice={v} ksef={dict.ksef} onChange={setData} onError={onError} />
       )}
     </main>
   );

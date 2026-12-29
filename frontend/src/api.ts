@@ -52,12 +52,13 @@ export function setApiLang(next: Lang) {
 
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { "Accept-Language": lang };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const form = body instanceof FormData; // nagłówek z granicą multipart ustawia przeglądarka
+  if (body !== undefined && !form) headers["Content-Type"] = "application/json";
   const res = await fetch(url, {
     method,
     credentials: "same-origin",
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined || form ? body : JSON.stringify(body),
   });
   if (!res.ok) throw await toApiError(res);
   if (res.status === 204) return undefined as T;
@@ -99,4 +100,6 @@ export const api = {
   saveInvoice: (inv: Invoice, id = 0, draft = false) =>
     request<InvoiceView>(id ? "PUT" : "POST", `/api/invoices${id ? `/${id}` : ""}${draft ? "?draft=true" : ""}`, inv),
   deleteInvoice: (id: number) => request<void>("DELETE", `/api/invoices/${id}`),
+  addKsef: (id: number, form: FormData) => request<InvoiceView>("POST", `/api/invoices/${id}/ksef`, form),
+  removeKsef: (id: number) => request<InvoiceView>("DELETE", `/api/invoices/${id}/ksef`),
 };

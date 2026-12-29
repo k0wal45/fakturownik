@@ -213,6 +213,38 @@ func unlocked(ctx context.Context, tx *sql.Tx, id int64) error {
 	return nil
 }
 
+// SetKsef zapisuje numer KSeF oraz pliki z KSeF (puste = brak) i usuwa stare PDF-y.
+func (s *Store) SetKsef(ctx context.Context, id int64, number string, ksefXML, upo []byte) error {
+	err := s.changeKsef(ctx, id, KsefNumberAdded, number, nilIfEmpty(ksefXML), nilIfEmpty(upo))
+	if isDuplicate(err) {
+		return ErrDuplicate
+	}
+	return err
+}
+
+// ClearKsef cofa wpisanie numeru, np. gdy trafił do niewłaściwej faktury.
+func (s *Store) ClearKsef(ctx context.Context, id int64) error {
+	return s.changeKsef(ctx, id, XMLGenerated, nil, nil, nil)
+}
+
+func (s *Store) changeKsef(ctx context.Context, id int64, status Status, number, ksefXML, upo any) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if err := changed(tx.ExecContext(ctx, `UPDATE invoices SET status = ?, ksef_number = ?, ksef_xml = ?, upo = ?, updated_at = ?
+			WHERE id = ? AND status <> 'DRAFT' AND NOT outside_ksef`, status, number, ksefXML, upo, s.timestamp(), id)); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `DELETE FROM invoice_files WHERE invoice_id = ?`, id)
+		return err
+	})
+}
+
+func nilIfEmpty(b []byte) any {
+	if len(b) == 0 {
+		return nil
+	}
+	return b
+}
+
 // DeleteInvoice usuwa fakturę, której nie ma w KSeF.
 func (s *Store) DeleteInvoice(ctx context.Context, id int64) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {

@@ -45,7 +45,7 @@ func newEnv(t *testing.T) *env {
 		"index.html":    {Data: []byte("<!doctype html><title>app</title>")},
 		"assets/app.js": {Data: []byte("console.log(1)")},
 	}
-	s, err := New(Config{DB: conn, Password: testPassword, Static: static, Now: clock.Now, Version: "test", NBPURL: fakeNBP(t), VIESURL: fakeVIES(t)})
+	s, err := New(Config{DB: conn, Password: testPassword, Static: static, Now: clock.Now, Version: "test", NBPURL: fakeNBP(t), VIESURL: fakeVIES(t), Ksef: testKsef(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
