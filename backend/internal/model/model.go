@@ -1,0 +1,193 @@
+// Package model zawiera typy domenowe faktury (JSON z frontendu), słowniki
+// i reguły walidacji. Backend jest źródłem prawdy: frontend tylko je powiela.
+package model
+
+// Status podatnika VAT sprzedawcy.
+const (
+	ActiveVAT = "ACTIVE_VAT" // czynny podatnik VAT
+	ExemptVAT = "EXEMPT"     // zwolniony z VAT (np. art. 113)
+)
+
+// Rodzaj identyfikatora nabywcy.
+const (
+	BuyerPLNIP   = "PL_NIP"
+	BuyerEUVAT   = "EU_VAT"
+	BuyerOtherID = "OTHER_ID"
+	BuyerNone    = "NONE"
+)
+
+// Tryb daty sprzedaży.
+const (
+	SingleDate = "SINGLE_DATE"
+	Period     = "PERIOD"
+)
+
+// Sposób ustalenia kursu waluty.
+const (
+	RateNBP    = "NBP"
+	RateManual = "MANUAL"
+)
+
+// Rodzaj podstawy zwolnienia z VAT (P_19A, P_19B, P_19C).
+const (
+	ExemptionLaw       = "LAW"
+	ExemptionDirective = "DIRECTIVE"
+	ExemptionOther     = "OTHER"
+)
+
+// Seller to profil sprzedawcy (Podmiot1).
+type Seller struct {
+	NIP         string `json:"nip"`
+	Name        string `json:"name"`
+	CountryCode string `json:"countryCode"`
+	AddressL1   string `json:"addressL1"`
+	AddressL2   string `json:"addressL2"`
+	Email       string `json:"email"`
+	Phone       string `json:"phone"`
+	VatStatus   string `json:"vatStatus"`
+	// domyślny rachunek, podpowiadany w nowych fakturach
+	IBAN     string `json:"iban"`
+	SWIFT    string `json:"swift"`
+	BankName string `json:"bankName"`
+}
+
+// Buyer to nabywca (Podmiot2). Wypełnione są tylko pola właściwe dla IDType.
+type Buyer struct {
+	IDType      string `json:"idType"`
+	NIP         string `json:"nip"`
+	KodUE       string `json:"kodUE"`
+	NrVatUE     string `json:"nrVatUE"`
+	IDCountry   string `json:"idCountry"`
+	NrID        string `json:"nrId"`
+	Name        string `json:"name"`
+	CountryCode string `json:"countryCode"`
+	AddressL1   string `json:"addressL1"`
+	AddressL2   string `json:"addressL2"`
+	Email       string `json:"email"`
+	Phone       string `json:"phone"`
+	JST         bool   `json:"jst"`
+	GV          bool   `json:"gv"`
+}
+
+// Item to pozycja faktury (FaWiersz). Liczby są tekstem, żeby nigdy nie
+// przechodziły przez typ zmiennoprzecinkowy.
+type Item struct {
+	Name      string `json:"name"`
+	Unit      string `json:"unit"`
+	Quantity  string `json:"quantity"`
+	UnitPrice string `json:"unitPrice"`
+	VatRate   string `json:"vatRate"`
+	GTU       string `json:"gtu"`
+	PKWiU     string `json:"pkwiu"`
+	CN        string `json:"cn"`
+}
+
+// Note to para DodatkowyOpis (Klucz, Wartosc).
+type Note struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
+// Exemption to podstawa zwolnienia z VAT.
+type Exemption struct {
+	Kind string `json:"kind"`
+	Text string `json:"text"`
+}
+
+// Annotations to element Adnotacje.
+type Annotations struct {
+	CashMethod    bool      `json:"cashMethod"`    // P_16
+	SelfBilling   bool      `json:"selfBilling"`   // P_17
+	ReverseCharge bool      `json:"reverseCharge"` // P_18; dla "np II" i "oo" zawsze tak
+	SplitPayment  bool      `json:"splitPayment"`  // P_18A
+	Triangular    bool      `json:"triangular"`    // P_23
+	Exemption     Exemption `json:"exemption"`     // P_19A/B/C
+}
+
+// Payment to element Platnosc.
+type Payment struct {
+	DueDate  string `json:"dueDate"`
+	Method   string `json:"method"`
+	IBAN     string `json:"iban"`
+	SWIFT    string `json:"swift"`
+	BankName string `json:"bankName"`
+	Paid     bool   `json:"paid"`
+	PaidDate string `json:"paidDate"`
+}
+
+// ExchangeRate mówi, skąd wziąć kurs; Rate jest potrzebny tylko dla MANUAL.
+type ExchangeRate struct {
+	Mode string `json:"mode"`
+	Rate string `json:"rate"`
+}
+
+// Invoice to dane z formularza. Sprzedawcę dokłada backend z profilu.
+type Invoice struct {
+	Scenario          string       `json:"scenario"`
+	OutsideKsef       bool         `json:"outsideKsef"`
+	InvoiceType       string       `json:"invoiceType"`
+	Number            string       `json:"number"`
+	IssueDate         string       `json:"issueDate"`
+	IssuePlace        string       `json:"issuePlace"`
+	SaleDateMode      string       `json:"saleDateMode"`
+	SaleDate          string       `json:"saleDate"`
+	PeriodFrom        string       `json:"periodFrom"`
+	PeriodTo          string       `json:"periodTo"`
+	Currency          string       `json:"currency"`
+	Buyer             Buyer        `json:"buyer"`
+	Items             []Item       `json:"items"`
+	Notes             []Note       `json:"notes"`
+	Annotations       Annotations  `json:"annotations"`
+	Payment           Payment      `json:"payment"`
+	ExchangeRate      ExchangeRate `json:"exchangeRate"`
+	ShowPlnConversion bool         `json:"showPlnConversion"`
+}
+
+// SaleEnd to data wykonania usługi lub dostawy: P_6, P_6_Do albo data wystawienia.
+func (i Invoice) SaleEnd() string {
+	switch {
+	case i.SaleDateMode == Period:
+		return i.PeriodTo
+	case i.SaleDate != "":
+		return i.SaleDate
+	default:
+		return i.IssueDate
+	}
+}
+
+// RateReferenceDate to dzień, przed którym szukamy tabeli NBP: wcześniejsza
+// z dat wykonania i wystawienia (art. 31a ust. 1 i 2 ustawy o VAT).
+// Daty w formacie RRRR-MM-DD porównują się poprawnie jako tekst.
+func (i Invoice) RateReferenceDate() string {
+	if end := i.SaleEnd(); end != "" && end < i.IssueDate {
+		return end
+	}
+	return i.IssueDate
+}
+
+// HasRate mówi, czy któraś pozycja ma podaną stawkę.
+func (i Invoice) HasRate(codes ...string) bool {
+	for _, it := range i.Items {
+		for _, c := range codes {
+			if it.VatRate == c {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// HasTaxedItems mówi, czy na fakturze jest podatek do zapłaty w Polsce.
+func (i Invoice) HasTaxedItems() bool {
+	for _, it := range i.Items {
+		if r, ok := RateByCode(it.VatRate); ok && r.Percent > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// ReverseCharge to ostateczna wartość P_18.
+func (i Invoice) ReverseCharge() bool {
+	return i.Annotations.ReverseCharge || i.HasRate(RateNpII, RateOO)
+}
