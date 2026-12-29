@@ -7,7 +7,7 @@ w Aplikacji Podatnika KSeF.
 - 7 scenariuszy: usługi dla firmy z UE (odwrotne obciążenie), krajowa z VAT, krajowa ze zwolnieniem, usługi poza UE,
   krajowe odwrotne obciążenie, WDT, eksport towarów
 - każdy XML przechodzi walidację oficjalnego XSD Ministerstwa Finansów, zanim da się go pobrać
-- kurs NBP z ostatniego dnia roboczego przed wykonaniem usługi, sprawdzanie numerów VAT w VIES
+- kurs NBP z ostatniego dnia roboczego przed wykonaniem usługi (albo wystawieniem, gdy tak każe ustawa), sprawdzanie numerów VAT w VIES
 - PDF po angielsku, polsku i czesku, także dwujęzyczny z polskim
 - historia faktur, wersje robocze, „Wystaw podobną”, zapisani kontrahenci
 - ewidencja kosztów w osobnej zakładce
@@ -45,7 +45,7 @@ Ustaw `KSEF_ENV=test`: linki i kody QR będą prowadzić do [testowej Aplikacji 
 2. W **Moja firma** wpisz losowy NIP z poprawną sumą kontrolną, na który logujesz się w środowisku testowym.
 3. Przejdź kroki 2–5 powyżej.
 
-## Ograniczenia wersji 1
+## Ograniczenia
 
 - tylko faktury podstawowe (`VAT`): bez korekt, zaliczkowych, rozliczeniowych i uproszczonych
 - bez wysyłki przez API KSeF, trybu offline i certyfikatów KSeF
@@ -71,6 +71,7 @@ backend/                 serwer Go
   internal/nbp/, vies/   kursy NBP, numery VAT UE
   internal/summary/      podsumowanie miesiąca i jego CSV
   internal/workdays/     dni robocze i polskie święta
+  internal/msg/          komunikaty po polsku i angielsku
   internal/store/, db/   SQLite i migracje
   internal/backup/       kopie zapasowe i przywracanie
   internal/api/          handlery HTTP, sesje, limit logowań
@@ -109,6 +110,7 @@ Skopiuj `.env.example` do `.env` i ustaw hasło. Plik `.env` jest w `.gitignore`
 
 Zamiast wpisywać dane firmy w aplikacji, możesz skopiować `seed.example.json` do `seed/seed.json` i uzupełnić.
 Plik jest wczytywany **tylko do pustej bazy**, a katalog `seed/` jest ignorowany przez gita i nie trafia do obrazu.
+Działa to z `compose.yaml`. `compose.prod.yaml` nie używa tego pliku: na serwerze wpisz dane w aplikacji.
 
 ---
 

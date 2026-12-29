@@ -37,10 +37,11 @@ Oznaczenia w tabelach: **tak** = pole wymagane, **—** = nieobowiązkowe, **war
 | Element | Działanie |
 |---|---|
 | Menu | Faktury, Kontrahenci, Moja firma, Koszty, Podsumowanie, Kopia zapasowa |
-| Język interfejsu | PL albo EN; wybór jest pamiętany w przeglądarce. Dotyczy też komunikatów z serwera. Języka PDF nie zmienia |
+| Język interfejsu | PL (domyślnie) albo EN; wybór jest pamiętany w przeglądarce. Dotyczy też komunikatów z serwera. Języka PDF nie zmienia |
 | Wyloguj | kończy sesję; gdy nie ma połączenia, pokazuje błąd zamiast udawać wylogowanie |
 
-- **Błędy pól** są pod polem. Po nieudanym zapisie kursor przechodzi do pierwszego błędnego pola.
+- **Błędy pól** są pod polem. Po nieudanym zapisie faktury, kontrahenta albo danych firmy kursor przechodzi do pierwszego
+  błędnego pola. W Kosztach komunikat jest nad przyciskiem **Dodaj**.
 - **Błędy ogólne** (np. „Brak połączenia z serwerem. Spróbuj ponownie.”) są na górze strony, na której wystąpiły.
 - **Liczby** można wpisywać z przecinkiem albo kropką, także ze spacjami: `1 234,50`.
 - **Identyfikatory** (NIP, IBAN, SWIFT, numer VAT UE) mogą mieć spacje i myślniki; aplikacja je usuwa.
@@ -100,7 +101,8 @@ Gdy nie ma faktur albo nic nie pasuje do filtrów, strona o tym informuje.
 ## 4. Nowa faktura i edycja
 
 Jeden formularz służy do obu zadań. Kwoty, kurs i ostrzeżenia przeliczają się same chwilę po ostatniej zmianie.
-Przy edycji faktury z gotowym XML jest przypomnienie, żeby nie zmieniać jej, jeśli plik został już wysłany do KSeF.
+Przy edycji faktury z gotowym XML jest przypomnienie, żeby nie zmieniać jej, jeśli plik został już wysłany do KSeF
+(nie dotyczy faktur poza KSeF).
 
 ### 4.1 Scenariusz
 
@@ -123,8 +125,9 @@ wyjątki: osobę prywatną, która nie prowadzi działalności, i awarię całko
 | Dostawa towarów do UE (WDT) | VAT UE | 0% WDT | EUR | jeden dzień | szt. | nie |
 | Eksport towarów poza UE | inny numer | 0% eksport | USD | jeden dzień | szt. | nie |
 
-Zmiana scenariusza zachowuje to, co już wpisano: dane nabywcy, nazwy, ilości, ceny i własne jednostki.
-Wartości z tabeli można potem zmienić ręcznie.
+Zmiana scenariusza zachowuje to, co już wpisano: dane nabywcy, nazwy, ilości, ceny i własne jednostki. Ustawia wartości
+z tabeli, a oprócz nich kurs na średni NBP i podstawę zwolnienia oraz odznacza podzieloną płatność i procedurę trójstronną.
+Wszystko to można potem zmienić ręcznie.
 
 ### 4.2 Sprzedawca
 
@@ -154,15 +157,16 @@ prowadzi do edycji. Bez uzupełnionych danych firmy nie da się wygenerować XML
 **Sprawdź w VIES** (przy numerze VAT UE) pokazuje, czy numer jest aktywny, oraz nazwę i adres z rejestru, jeśli kraj je
 udostępnia. **Wstaw nazwę i adres** przepisuje je do formularza.
 
-Nabywca z wystawionej faktury zapisuje się sam na liście kontrahentów (oprócz nabywcy bez identyfikatora).
+Nabywca z wystawionej faktury zapisuje się sam na liście kontrahentów (oprócz nabywcy bez identyfikatora). Jeśli kontrahent
+z tym identyfikatorem już tam jest, jego zapisane dane się nie zmieniają.
 
 ### 4.4 Dane faktury
 
 | Pole | Typ | Wymagane | Domyślnie | Zasady |
 |---|---|---|---|---|
-| Numer faktury | tekst | tak | kolejny wolny: `{nr}/{miesiąc}/{rok}` | do 256 znaków; niepowtarzalny wśród wystawionych faktur, sprawdzany w trakcie pisania |
+| Numer faktury | tekst | tak | kolejny w miesiącu: `{nr}/{miesiąc}/{rok}`; liczą się też wersje robocze | do 256 znaków; niepowtarzalny wśród wystawionych faktur, sprawdzany w trakcie pisania |
 | Rodzaj faktury | lista | tak | faktura podstawowa | pozostałe rodzaje są wyszarzone z dopiskiem „wkrótce” |
-| Data wystawienia | data | tak | dzisiaj | od 2006-01-01 |
+| Data wystawienia | data | tak | dzisiaj | od 2006-01-01 do 2050-01-01 |
 | Miejsce wystawienia | tekst | — | puste | do 256 znaków |
 | Data sprzedaży | lista | tak | według scenariusza | jeden dzień albo okres |
 | Data dostawy lub wykonania usługi | data | — | dzisiaj | widoczna dla „jeden dzień” |
@@ -170,7 +174,7 @@ Nabywca z wystawionej faktury zapisuje się sam na liście kontrahentów (opróc
 | Okres do | data | warunkowo | dzisiaj | jak wyżej; nie wcześniej niż początek okresu |
 | Waluta | lista | tak | według scenariusza | PLN, EUR, USD, CZK, GBP, CHF |
 | Kurs waluty | lista | warunkowo | średni NBP (automatycznie) | widoczny dla waluty innej niż PLN; albo „wpisany ręcznie”. Pod polem widać kurs, numer i datę tabeli NBP oraz dzień, od którego kurs jest liczony |
-| Kurs (waluta) w złotych | liczba | warunkowo | puste | widoczny przy kursie ręcznym albo gdy nie udało się pobrać kursu z NBP; do 6 miejsc po przecinku |
+| Kurs (waluta) w złotych | liczba | warunkowo | puste | widoczny przy kursie ręcznym albo gdy kurs jest wymagany, a NBP go nie podał lub nie opublikował jeszcze właściwej tabeli; do 6 miejsc po przecinku |
 | Pokaż przeliczenie na złote na PDF | pole wyboru | — | tak dla waluty innej niż PLN | tabela NBP i wartość netto w złotych; sam kurs jest na PDF zawsze |
 
 Zmiana daty wystawienia:
@@ -229,9 +233,9 @@ Wszystkie stawki: 23%, 22%, 8%, 7%, 5%, 4%, 3%, 0% w kraju, 0% WDT, 0% eksport, 
 |---|---|
 | np II | nabywca z numerem VAT UE z innego kraju Unii (bez Irlandii Północnej) |
 | np I | nabywca spoza UE |
-| 0% WDT | nabywca z numerem VAT UE |
+| 0% WDT | nabywca z numerem VAT UE z innego kraju Unii albo z Irlandii Północnej |
 | oo | nabywca z polskim NIP-em |
-| pozostałe poza zw. | sprzedawca jest czynnym podatnikiem VAT |
+| wszystkie oprócz zw., np I i np II | sprzedawca jest czynnym podatnikiem VAT |
 
 ### 4.7 Podstawa zwolnienia z VAT
 
@@ -250,7 +254,7 @@ Sekcja zwinięta. Same pola wyboru, domyślnie wyłączone.
 
 | Pole | Zasady |
 |---|---|
-| odwrotne obciążenie | przy stawkach np II i oo włączone na stałe, z dopiskiem „wynika ze stawki” |
+| odwrotne obciążenie | przy stawkach np II i oo włączone na stałe, z dopiskiem „wynika ze stawki”; poza tym można je zaznaczyć tylko przy stawce np I albo procedurze trójstronnej |
 | mechanizm podzielonej płatności | — |
 | metoda kasowa | — |
 | samofakturowanie | — |
@@ -260,31 +264,32 @@ Sekcja zwinięta. Same pola wyboru, domyślnie wyłączone.
 
 | Pole | Typ | Wymagane | Domyślnie | Zasady |
 |---|---|---|---|---|
-| Termin płatności | data | — | 14 dni od daty wystawienia | przyciski 7 dni, 14 dni, 30 dni liczą od daty wystawienia |
+| Termin płatności | data | — | 14 dni od daty wystawienia | przyciski 7 dni, 14 dni, 30 dni liczą od daty wystawienia; nie wcześniej niż 2016-07-01 |
 | Forma płatności | lista | — | przelew | brak, gotówka, karta, bon, czek, kredyt, przelew, mobilna |
 | Numer rachunku (IBAN) | tekst | warunkowo | z „Moja firma” | wymagany po podaniu SWIFT lub banku; suma kontrolna; do polskiego numeru `PL` dopisuje się samo |
 | SWIFT/BIC | tekst | — | z „Moja firma” | 8 lub 11 znaków |
 | Nazwa banku | tekst | — | z „Moja firma” | do 256 znaków |
 | Zapłacono | pole wyboru | — | nie | — |
-| Data zapłaty | data | warunkowo | puste | widoczna i wymagana po zaznaczeniu „Zapłacono” |
+| Data zapłaty | data | warunkowo | puste | widoczna i wymagana po zaznaczeniu „Zapłacono”; nie wcześniej niż 2016-07-01 |
 
 ### 4.10 Podsumowanie
 
 - Tabela według stawek: Stawka, Wartość netto, VAT, Brutto.
-- **Razem do zapłaty**, a dla obcej waluty także VAT w złotych i Wartość netto w złotych.
+- **Razem do zapłaty**, a dla obcej waluty także Wartość netto w złotych i VAT w złotych (gdy na fakturze jest VAT).
 - Ostrzeżenia, które **nie blokują** wystawienia:
-  - data wystawienia w przyszłości albo w przeszłości,
+  - data wystawienia w przyszłości albo w przeszłości (nie dotyczy faktur poza KSeF),
   - przelew bez numeru rachunku,
   - brak terminu płatności albo termin przed datą wystawienia,
   - kwota powyżej 15 000 zł z VAT bez podzielonej płatności,
   - stawka np I bez zaznaczonego odwrotnego obciążenia,
   - WDT razem z inną sprzedażą na fakturze w obcej walucie (każda może wymagać innego kursu),
+  - brak kursu NBP albo kurs tymczasowy na fakturze poza KSeF bez polskiego VAT-u (na pozostałych to błąd),
   - nabywca JST lub członek grupy VAT (KSeF wymaga wtedy danych, których aplikacja nie obsługuje),
   - znaki, których nie da się pokazać na PDF.
 
 | Przycisk | Działanie |
 |---|---|
-| Generuj XML | sprawdza wszystkie pola, tworzy plik, sprawdza go ze schematem FA(3) i otwiera stronę faktury |
+| Generuj XML | sprawdza wszystkie pola, tworzy plik, sprawdza go ze schematem FA(3) i otwiera stronę faktury; przy edycji zastępuje poprzedni plik i usuwa gotowe PDF-y |
 | Zapisz wersję roboczą | zapisuje bez sprawdzania i wraca do listy; dostępne dla nowej faktury i wersji roboczej |
 
 ---
@@ -293,8 +298,8 @@ Sekcja zwinięta. Same pola wyboru, domyślnie wyłączone.
 
 ### 5.1 Dane i przyciski
 
-Pokazuje numer, status, nabywcę, datę wystawienia, okres (jeśli jest) i kwotę brutto, a pod nimi ostrzeżenia dotyczące
-faktury. Link **Wróć do listy** jest na górze.
+Pokazuje numer, status, nabywcę, datę wystawienia, okres (jeśli jest i nie wgrano XML z KSeF) i kwotę brutto, a pod nimi
+ostrzeżenia dotyczące faktury. Link **Wróć do listy** jest na górze.
 
 | Przycisk | Kiedy dostępny | Działanie |
 |---|---|---|
@@ -321,8 +326,9 @@ Widoczne sekcje zależą od stanu faktury:
 
 ### 5.3 Wysyłka do KSeF
 
-Przed wpisaniem numeru: instrukcja w 5 krokach z linkiem do właściwej Aplikacji Podatnika. W środowisku testowym i demo jest
-też ostrzeżenie, że faktury nie mają skutków prawnych.
+W środowisku testowym i demo zawsze jest tu ostrzeżenie, że faktury nie mają skutków prawnych.
+
+Przed wpisaniem numeru: instrukcja w 5 krokach z linkiem do właściwej Aplikacji Podatnika.
 
 Po wpisaniu numeru: numer KSeF, link **Sprawdź fakturę w KSeF** i **Pobierz UPO** (jeśli je wgrano).
 
@@ -337,8 +343,8 @@ Po wpisaniu numeru: numer KSeF, link **Sprawdź fakturę w KSeF** i **Pobierz UP
 | Pole | Typ | Wymagane | Zasady |
 |---|---|---|---|
 | Numer KSeF | tekst | warunkowo | można pominąć, gdy wgrywasz UPO. Sprawdzane: format, suma kontrolna, NIP sprzedawcy, data nie wcześniejsza niż wystawienie, niepowtarzalność |
-| UPO (plik XML) | plik | — | aplikacja odczyta z niego numer i sprawdzi, czy KSeF przyjął dokładnie ten sam plik |
-| XML pobrany z KSeF | plik | — | potrzebny, gdy faktura w KSeF różni się od pliku z aplikacji; od tej chwili to z niego powstają PDF i kod QR, a strona pokazuje różnice |
+| UPO (plik XML) | plik | — | do 5 MB; aplikacja odczyta z niego numer i sprawdzi, czy KSeF przyjął dokładnie ten sam plik |
+| XML pobrany z KSeF | plik | — | do 1 MB; potrzebny, gdy faktura w KSeF różni się od pliku z aplikacji; od tej chwili to z niego powstają PDF i kod QR, a strona pokazuje różnice |
 
 Przyciski: **Zapisz**, **Anuluj**.
 
@@ -361,9 +367,10 @@ PDF ma kod QR i numer KSeF. Faktura poza KSeF ma PDF bez nich.
 
 ### Wystaw podobną
 
-Tworzy wersję roboczą z tym samym nabywcą, pozycjami, adnotacjami i rachunkiem. Zmienia:
+Tworzy wersję roboczą z danymi z formularza faktury: nabywcą, pozycjami, walutą, dodatkowym opisem, adnotacjami, formą
+płatności, rachunkiem i oznaczeniem „Faktura poza KSeF”. Zmian z XML pobranego z KSeF nie przenosi. Ustawia od nowa:
 
-- numer na kolejny wolny,
+- numer na kolejny w miesiącu,
 - datę wystawienia i sprzedaży na dzisiejszą, a okres na „od dnia po poprzednim okresie do dzisiaj”,
 - termin płatności: ten sam odstęp od daty wystawienia,
 - kurs na średni NBP, a zapłatę na „niezapłacono”.
@@ -381,7 +388,8 @@ Lista w kolejności alfabetycznej: nazwa, identyfikator, adres.
 | Usuń | po potwierdzeniu; wystawione faktury się nie zmieniają |
 
 Formularz ma te same pola, zasady i sprawdzanie w VIES co [nabywca na fakturze](#43-nabywca), oprócz listy
-„Zapisany kontrahent”. Przyciski: **Zapisz**, **Anuluj**. Dwóch kontrahentów z tym samym identyfikatorem nie da się zapisać.
+„Zapisany kontrahent”. Przyciski: **Zapisz**, **Anuluj**. Dwóch kontrahentów z tym samym identyfikatorem nie da się zapisać;
+kontrahenci bez identyfikatora mogą się powtarzać.
 
 ---
 
@@ -414,7 +422,7 @@ Przycisk **Zapisz**; po zapisie pojawia się „Zapisano.”.
 
 ## 8. Koszty
 
-Prosta ewidencja kosztów w złotych, niezależna od faktur.
+Prosta ewidencja kosztów w złotych, niezależna od faktur. Sumy z miesiąca są też w [Podsumowaniu](#9-podsumowanie).
 
 **Miesiąc:** strzałki ‹ › (poprzedni i następny) albo wybór z kalendarza. Obok jest suma kosztów brutto w miesiącu.
 
@@ -465,13 +473,14 @@ Tylko stawki np II (usługi) i 0% WDT (dostawa towarów), zsumowane dla każdego
 - Usługi są w miesiącu wykonania, a WDT w miesiącu wystawienia faktury, najpóźniej 15. dnia miesiąca po dostawie.
   Dlatego WDT może być tu w innym miesiącu niż w przychodzie.
 - **Termin złożenia** to 25. dzień następnego miesiąca, a gdy wypada w dzień wolny, najbliższy dzień roboczy.
-  Na przykład za listopad 2026 jest to 28.12.2026.
+  Na przykład za listopad 2026 jest to 28.12.2026. Widać go, gdy jest co wykazać.
+- Faktura bez zapisanego kursu jest pomijana, a strona informuje, że zestawienie jest niepełne.
 
 ### Koszty i dochód
 
 - **Koszty:** sumy brutto według kategorii i razem.
 - **Dochód:** przychód netto minus koszty brutto, z podpisem „Dochód orientacyjny – bez korekt i składek ZUS”.
-  Czynny podatnik VAT widzi też uwagę, że przy odliczaniu VAT od zakupów dochód jest wyższy.
+  Czynny podatnik VAT, który ma koszty w tym miesiącu, widzi też uwagę, że przy odliczaniu VAT od zakupów dochód jest wyższy.
 
 ---
 
@@ -491,8 +500,8 @@ Lista od najnowszej: data, rodzaj, rozmiar i przycisk **Pobierz**.
 | dzienna | sama, raz dziennie |
 | sprzed przywrócenia | przed każdym przywracaniem, z danymi, które zostaną zastąpione |
 
-Z każdego rodzaju zostaje 14 najnowszych; liczbę ustawia się na serwerze (`BACKUP_KEEP`). Kopie leżą na tym samym dysku
-co baza, więc co jakiś czas trzeba pobrać kopię na swój komputer.
+Z każdego rodzaju zostaje 14 najnowszych; liczbę ustawia się na serwerze (`BACKUP_KEEP`, `0` wyłącza kopie dzienne).
+Kopie leżą na tym samym dysku co baza, więc co jakiś czas trzeba pobrać kopię na swój komputer.
 
 ### Przywróć z kopii
 

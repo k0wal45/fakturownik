@@ -23,7 +23,7 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 4. **`P_6`.** Wypełniane zawsze przy pojedynczej dacie, także równej `P_1`: tak robi Aplikacja Podatnika.
    Według XSD wystarczyłoby przy innej dacie. `P_6` i `OkresFa` się wykluczają.
 5. **`P_18` dla `np I`.** Adnotacja dotyczy też nabywców spoza UE, którzy sami rozliczają podatek o podobnym
-   charakterze. Domyślnie `2`, jak w opisie, ale formularz pokazuje pole z podpowiedzią.
+   charakterze. Domyślnie `2`, jak w opisie, ale formularz ostrzega, gdy adnotacja nie jest zaznaczona.
 6. **`schemaLocation`.** Oficjalne przykłady go nie zawierają, więc nasz XML też nie.
 7. **Środowisko testowe KSeF.** MF zabrania wysyłania tam prawdziwych danych, dlatego test ręczny z kryterium 2 należy
    wykonać na danych fikcyjnych.
@@ -84,18 +84,19 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 ## Zapis i edycja faktur
 
 - Fakturę można zmienić lub usunąć, dopóki nie ma numeru KSeF. Potem jest zablokowana: zostaje korekta.
-- Numer musi być unikalny wśród wystawionych faktur sprzedawcy. Wersje robocze nie rezerwują numeru.
+- Numer musi być unikalny wśród wystawionych faktur sprzedawcy. Wersje robocze nie rezerwują numeru,
+  ale podpowiadany numer jest kolejny także po nich.
 - Sprzedawca jest zapisywany z fakturą. Późniejsza zmiana danych firmy nie zmienia wystawionych dokumentów.
 - Sesja trwa 30 dni od zalogowania. Jeśli wygaśnie w trakcie wypełniania faktury, niezapisany formularz przepada:
   to świadomie przyjęte ograniczenie.
-- Prefiks `XI` (Irlandia Północna) jest dozwolona tylko dla towarów (WDT); dla usług to kraj spoza UE.
+- Prefiks `XI` (Irlandia Północna) jest dozwolony tylko dla towarów (WDT); dla usług to kraj spoza UE.
 
 ## Numer KSeF, UPO i plik z KSeF
 
 - Kod QR i PDF powstają zawsze z obowiązującego pliku: wgranego z KSeF, a jeśli go nie ma, z wygenerowanego tutaj.
 - UPO ze skrótem innego pliku jest odrzucane (409) z prośbą o XML z KSeF: inaczej kod QR prowadziłby donikąd.
-- Plik z KSeF musi przejść XSD i zawierać tylko dane, które umiemy pokazać na PDF. Inne dane (np. adnotacje
-  spoza v1) dają błąd z nazwami elementów, a nie PDF niezgodny z fakturą.
+- Plik z KSeF musi przejść XSD i zawierać tylko dane, które umiemy pokazać na PDF. Inne dane (np. adnotacje,
+  których nie ma w formularzu) dają błąd z nazwami elementów, a nie PDF niezgodny z fakturą.
 - Gdy obowiązuje plik z KSeF, historia i strona faktury pokazują kwotę, walutę, datę i nabywcę z niego, a nie z formularza.
 - Numer, UPO i plik zapisują się tylko do tej wersji faktury, z którą zostały porównane. Zmiana w innej karcie daje błąd 409.
 - Data w numerze KSeF to dzień jego nadania, więc nie może być wcześniejsza niż data wystawienia (`P_1`).
