@@ -1,0 +1,38 @@
+.table {
+  font-size: 14px;
+}
+.table :is(th, td) {
+  height: auto;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+.table thead th {
+  padding: 0 0 6px;
+}
+.table th:first-child {
+  text-align: left;
+}
+.table tbody tr:hover > * {
+  background: none;
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+.total strong {
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.inZloty {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}

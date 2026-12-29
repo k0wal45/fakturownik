@@ -4,11 +4,16 @@
  */
 export { Button, IconButton } from "./Button";
 export { Callout } from "./Callout";
+export { Cell, CellAction, CellLabel, CellValue, Fields } from "./Cell";
+export { Container } from "./Container";
 export * as DataList from "./DataList";
 export * as Dialog from "./Dialog";
-export { Cell, CellAction, CheckboxField, Field, Fields, FileField, Input, Select } from "./Field";
-export { Container, Flex, Section, SplitSection } from "./Layout";
+export { CheckboxField, Field, Input, Select } from "./Field";
+export { FileField } from "./FileField";
+export { Flex } from "./Flex";
+export { Link } from "./Link";
 export * as Pagination from "./Pagination";
+export { Section, SplitSection } from "./Section";
 export * as Table from "./Table";
-export { Heading, Link, Text, VisuallyHidden } from "./Text";
+export { Heading, Text, VisuallyHidden } from "./Text";
 export * as ToggleGroup from "./ToggleGroup";

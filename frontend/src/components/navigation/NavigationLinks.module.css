@@ -1,0 +1,38 @@
+.nav {
+  display: flex;
+  flex-direction: column;
+}
+.link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: 1px; /* zostawia widoczną krawędź menu */
+  padding: 0 24px;
+  color: var(--text);
+  text-decoration: none;
+}
+.link:hover {
+  background: #dde5e0;
+}
+.link:focus-visible {
+  outline-offset: -3px;
+}
+.apart {
+  margin-top: 24px;
+}
+
+/* strona, na której jesteśmy, łączy się z treścią */
+.link[aria-current] {
+  min-height: 46px;
+  margin-right: 0;
+  border: solid var(--edge);
+  border-width: 1px 0;
+  background: #fff;
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .link {
+    margin-right: 0;
+  }
+}

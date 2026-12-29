@@ -1,5 +1,6 @@
 import { createContext, useContext, type ComponentProps } from "react";
 import { cx } from "./cx";
+import styles from "./Table.module.css";
 
 /** Czy wiersze zmieniają się na telefonie w karty. Wtedy każda część tabeli wpisuje swoją rolę wprost. */
 const CardsContext = createContext(false);
@@ -12,7 +13,11 @@ function useRole(role: string) {
 export function Root({ cards = false, ...props }: ComponentProps<"table"> & { cards?: boolean }) {
   return (
     <CardsContext value={cards}>
-      <table role={cards ? "table" : undefined} {...props} className={cx("table", cards && "cards", props.className)} />
+      <table
+        role={cards ? "table" : undefined}
+        {...props}
+        className={cx(styles.table, cards && styles.cards, props.className)}
+      />
     </CardsContext>
   );
 }
@@ -48,11 +53,16 @@ export function Cell({ justify, ...props }: ComponentProps<"td"> & Justify) {
   return <td role={useRole("cell")} data-justify={justify} {...props} />;
 }
 
+/** Komórka z przyciskami wiersza, przy prawej krawędzi. */
+export function ActionsCell({ className, ...props }: ComponentProps<"td">) {
+  return <Cell {...props} className={cx(styles.actions, className)} />;
+}
+
 /**
  * Ramka, w której przewija się szeroka tabela, żeby nie przewijała się cała strona.
  * Tabela bez przycisków i linków w środku potrzebuje `label`: wtedy da się ją przewinąć klawiaturą.
  */
 export function ScrollArea({ label, ...props }: ComponentProps<"div"> & { label?: string }) {
   const focusable = label ? { role: "region", "aria-label": label, tabIndex: 0 } : undefined;
-  return <div {...focusable} {...props} className="table-scroll" />;
+  return <div {...focusable} {...props} className={styles.scroll} />;
 }

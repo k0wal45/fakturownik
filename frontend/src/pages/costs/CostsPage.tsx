@@ -10,6 +10,7 @@ import { formatGrosze } from "../../lib/money";
 import { Section, Text } from "../../ui";
 import CostForm from "./CostForm";
 import CostTable from "./CostTable";
+import styles from "./CostsPage.module.css";
 
 type Props = { onError: (e: unknown) => void; onLoaded: () => void };
 
@@ -79,7 +80,7 @@ export default function CostsPage({ onError, onLoaded }: Props) {
       <Section
         title={t("costs.items", { count: data?.items.length ?? 0 })}
         aside={
-          <p className="costs-total">
+          <p className={styles.total}>
             {t("costs.total")} <strong>{data ? formatGrosze(data.total) : "—"}</strong>
           </p>
         }

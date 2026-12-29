@@ -1,0 +1,38 @@
+/* kliknięcie w dowolne miejsce komórki działa jak kliknięcie etykiety */
+.field label::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.field :is(input, select, button) {
+  position: relative;
+  z-index: 1;
+}
+
+/* obwódkę ma cała komórka; focus-within obejmuje też ikonę kalendarza wewnątrz pola daty */
+.field :is(input, select) {
+  outline: none;
+}
+.field:has(input:focus-within, select:focus) {
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+/* w trybie wysokiego kontrastu cienie znikają */
+@media (forced-colors: active) {
+  .field:has(input:focus-within, select:focus) {
+    position: relative;
+    z-index: 1;
+    outline: 3px solid Highlight;
+  }
+}
+
+.check {
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 14px;
+}
+.check label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}

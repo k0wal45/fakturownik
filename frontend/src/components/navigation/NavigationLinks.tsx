@@ -1,5 +1,6 @@
 import { useT, type MessageKey } from "../../i18n";
 import { cx } from "../../ui/cx";
+import styles from "./NavigationLinks.module.css";
 
 /** Codzienna praca, a po odstępie ustawienia. */
 const LINKS: { path: string; label: MessageKey; apart?: boolean }[] = [
@@ -16,11 +17,11 @@ type Props = { current: string; onNavigate: () => void };
 export default function NavigationLinks({ current, onNavigate }: Props) {
   const t = useT();
   return (
-    <nav aria-label={t("app.menu")}>
+    <nav className={styles.nav} aria-label={t("app.menu")}>
       {LINKS.map(({ path, label, apart }) => (
         <a
           key={path}
-          className={cx("menu-link", apart && "apart")}
+          className={cx(styles.link, apart && styles.apart)}
           href={`#/${path}`}
           aria-current={current === path ? "page" : undefined}
           onClick={onNavigate}

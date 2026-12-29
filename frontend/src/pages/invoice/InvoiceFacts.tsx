@@ -4,6 +4,7 @@ import { buyerId } from "../../lib/invoice";
 import { formatAmount } from "../../lib/money";
 import type { InvoiceView } from "../../types";
 import { DataList, Text } from "../../ui";
+import styles from "./InvoiceFacts.module.css";
 
 /** Pasek najważniejszych danych. Z pliku pobranego z KSeF znamy tylko nabywcę, datę i kwotę. */
 export default function InvoiceFacts({ invoice: v }: { invoice: InvoiceView }) {
@@ -36,7 +37,9 @@ export default function InvoiceFacts({ invoice: v }: { invoice: InvoiceView }) {
       )}
       <DataList.Item span={3} half={!period}>
         <DataList.Label>{t("invoices.gross")}</DataList.Label>
-        <DataList.Value className="sum">{v.gross ? formatAmount(v.gross, v.currency, lang) : "—"}</DataList.Value>
+        <DataList.Value className={styles.sum}>
+          {v.gross ? formatAmount(v.gross, v.currency, lang) : "—"}
+        </DataList.Value>
       </DataList.Item>
     </DataList.Root>
   );

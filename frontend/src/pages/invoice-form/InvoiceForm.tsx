@@ -21,6 +21,7 @@ import PaymentSection from "./PaymentSection";
 import ScenarioSection from "./ScenarioSection";
 import SellerSection from "./SellerSection";
 import SummaryPanel from "./SummaryPanel";
+import styles from "./InvoiceForm.module.css";
 
 type Props = {
   dict: Dictionaries;
@@ -94,7 +95,7 @@ export default function InvoiceForm({ dict, id, seller, contractors, existing, n
 
   return (
     <FormProvider {...form}>
-      <Link standalone href="#/invoices">
+      <Link standalone size="medium" href="#/invoices">
         {t("common.back")}
       </Link>
       <PageHeader
@@ -103,8 +104,8 @@ export default function InvoiceForm({ dict, id, seller, contractors, existing, n
       {existing?.status === "XML_GENERATED" && !existing.outsideKsef && (
         <Callout color="warning">{t("form.resent")}</Callout>
       )}
-      <form className="invoice-form" onSubmit={submit} noValidate>
-        <div className="form-main">
+      <form className={styles.form} onSubmit={submit} noValidate>
+        <div className={styles.main}>
           <ScenarioSection {...section} onScenarioChange={changeScenario} />
           <SellerSection seller={seller} />
           <BuyerSection {...section} contractors={contractors} />

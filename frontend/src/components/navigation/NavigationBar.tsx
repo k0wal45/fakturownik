@@ -1,5 +1,6 @@
 import { useT } from "../../i18n";
 import { Button } from "../../ui";
+import styles from "./NavigationBar.module.css";
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; controls: string };
 
@@ -7,13 +8,13 @@ type Props = { open: boolean; onOpenChange: (open: boolean) => void; controls: s
 export default function NavigationBar({ open, onOpenChange, controls }: Props) {
   const t = useT();
   return (
-    <div className="menu-bar">
-      <a className="logo" href="#/invoices">
+    <div className={styles.bar}>
+      <a className={styles.logo} href="#/invoices">
         Fakturownik
       </a>
       <Button
         color="neutral"
-        className="menu-toggle"
+        className={styles.toggle}
         aria-expanded={open}
         aria-controls={controls}
         onClick={() => onOpenChange(!open)}

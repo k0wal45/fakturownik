@@ -141,7 +141,7 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 ## Wygląd
 
 - Zero zaokrągleń, cieni, gradientów i animacji. Kolory są w zmiennych na początku `frontend/src/styles.css`,
-  a ikony to małe SVG w `src/ui/icons.tsx`. Bez Tailwinda i bibliotek komponentów: wystarcza jeden plik CSS.
+  a ikony to małe SVG w `src/ui/icons.tsx`. Bez Tailwinda i bibliotek komponentów: wystarcza zwykły CSS.
 - Pola stykają się krawędziami jak w druku faktury. Linie rysuje `outline` komórek, a obwódka fokusu i błędu obejmuje
   całą komórkę. Wszystko robią `Fields`, `Field` i `CheckboxField`, więc formularze wyglądają tak samo.
 - Pismo Archivo jest w paczce z aplikacją (`@fontsource-variable/archivo`), bo CSP nie pozwala pobierać niczego z sieci.
@@ -172,6 +172,20 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
   i liczby przy statusach muszą obejmować wszystkie faktury. Po zmianie strony fokus zostaje na przycisku.
 - Sekcje formularza faktury biorą rejestrację pól z `useFormContext`. Fokus na pierwszym błędzie ustawia tylko
   `focusFirstError`: react-hook-form nie zna pól nabywcy i przeskakiwał do pozycji faktury.
+
+## Style
+
+- Każdy komponent ma style w pliku obok, np. `Button.tsx` i `Button.module.css` (CSS Modules, wbudowane w Vite, bez
+  nowych pakietów). Klasa działa tylko w swoim komponencie, więc nazwy mogą być krótkie: `.table`, `.date`, `.actions`.
+- W `src/styles.css` są tylko zmienne z kolorami, pismo i wygląd zwykłych znaczników (`input`, `legend`, `summary`).
+- Strona zmienia wygląd elementu z `src/ui` na trzy sposoby: własną klasą (`className`), atrybutem `data-*`
+  (np. `[data-part="label"]` wewnątrz `Field`) albo zmienną (`--row-height` w tabeli). Do cudzych klas nie sięga.
+- Żeby klasa strony wygrywała, warianty w `src/ui` stoją w `:where()`, a style importuje się na końcu importów:
+  wtedy trafiają do arkusza po stylach elementów. Kolejności pilnuje ESLint.
+- Literówka w `styles.nazwa` nie jest błędem dla TypeScriptu, dlatego `src/test/styles.test.ts` sprawdza, czy klasy
+  w pliku stylów i w komponencie są te same. Wyłapuje też reguły, których nic już nie używa.
+- Progi szerokości powtarzają się w plikach, bo `@container` nie przyjmuje zmiennych: 728 px to układ na telefon
+  (okno 760 px bez marginesów), a 779, 895 i 951 px to miejsca, w których dwie kolumny przestają się mieścić.
 
 ## Uruchomienie
 

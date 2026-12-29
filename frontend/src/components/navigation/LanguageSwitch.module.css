@@ -1,0 +1,21 @@
+.lang {
+  display: flex;
+}
+.item {
+  width: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 400;
+}
+.item + .item {
+  margin-left: -1px;
+}
+.item[aria-pressed="true"] {
+  background: #fff;
+  color: var(--text);
+  font-weight: 700;
+}
+.item:focus-visible {
+  z-index: 1;
+}

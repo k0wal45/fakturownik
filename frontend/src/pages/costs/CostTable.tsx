@@ -3,13 +3,14 @@ import { useT } from "../../i18n";
 import { formatDate } from "../../lib/dates";
 import { formatGrosze } from "../../lib/money";
 import { Button, Table, VisuallyHidden } from "../../ui";
+import styles from "./CostTable.module.css";
 
 type Props = { costs: CostList["items"]; onRemove: (id: number, name: string) => void };
 
 export default function CostTable({ costs, onRemove }: Props) {
   const t = useT();
   return (
-    <Table.Root cards className="costs">
+    <Table.Root cards className={styles.table}>
       <Table.Header>
         <Table.Row>
           <Table.ColumnHeaderCell>{t("costs.date")}</Table.ColumnHeaderCell>
@@ -24,13 +25,13 @@ export default function CostTable({ costs, onRemove }: Props) {
       <Table.Body>
         {costs.map((c) => (
           <Table.Row key={c.id}>
-            <Table.Cell className="date">{formatDate(c.date)}</Table.Cell>
-            <Table.RowHeaderCell>{c.description}</Table.RowHeaderCell>
-            <Table.Cell className="category">{c.category}</Table.Cell>
-            <Table.Cell justify="end">
+            <Table.Cell className={styles.date}>{formatDate(c.date)}</Table.Cell>
+            <Table.RowHeaderCell className={styles.description}>{c.description}</Table.RowHeaderCell>
+            <Table.Cell className={styles.category}>{c.category}</Table.Cell>
+            <Table.Cell justify="end" className={styles.amount}>
               <strong>{formatGrosze(c.amount)}</strong>
             </Table.Cell>
-            <Table.Cell className="row-actions">
+            <Table.ActionsCell className={styles.actions}>
               <Button
                 variant="quiet"
                 size="small"
@@ -40,7 +41,7 @@ export default function CostTable({ costs, onRemove }: Props) {
               >
                 {t("costs.delete")}
               </Button>
-            </Table.Cell>
+            </Table.ActionsCell>
           </Table.Row>
         ))}
       </Table.Body>

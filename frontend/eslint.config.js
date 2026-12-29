@@ -3,6 +3,11 @@ import reactHooks from "eslint-plugin-react-hooks";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
+const stylesLast = {
+  selector: "ImportDeclaration[source.value=/\\.module\\.css$/] ~ ImportDeclaration",
+  message: "Style importuj na końcu: wtedy klasa podana elementowi z src/ui wygrywa z jego własną.",
+};
+
 export default defineConfig([
   globalIgnores(["dist"]),
   {
@@ -16,10 +21,15 @@ export default defineConfig([
     },
   },
   {
+    files: ["src/ui/**/*.tsx"],
+    rules: { "no-restricted-syntax": ["error", stylesLast] },
+  },
+  {
     files: ["src/App.tsx", "src/components/**/*.tsx", "src/pages/**/*.tsx"],
     rules: {
       "no-restricted-syntax": [
         "error",
+        stylesLast,
         {
           selector: "JSXOpeningElement[name.name=/^(button|select|table|dialog|dl|h[1-6])$/]",
           message: "Użyj elementu z src/ui, żeby wygląd i dostępność były w jednym miejscu.",

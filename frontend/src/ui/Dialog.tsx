@@ -1,8 +1,9 @@
 import { createContext, useContext, useId, type ComponentProps, type ReactNode } from "react";
 import { Button, type ButtonProps } from "./Button";
-import { cx } from "./cx";
-import { Flex } from "./Layout";
+import { Flex } from "./Flex";
+import { Slot } from "./Slot";
 import { Heading } from "./Text";
+import styles from "./Dialog.module.css";
 
 type Context = { open: boolean; onOpenChange: (open: boolean) => void; titleId: string; textId: string };
 const DialogContext = createContext<Context | null>(null);
@@ -53,14 +54,21 @@ export function Content({ size, ...props }: ComponentProps<"dialog"> & { size?: 
       aria-describedby={textId}
       {...props}
       ref={openModal}
-      className={cx("dialog", size)}
+      className={styles.dialog}
+      data-size={size}
       onClose={() => onOpenChange(false)}
     />
   );
 }
 
+/** Kolumna z treścią okna. Gdy okno zawiera formularz: `<Dialog.Body asChild><form>`. */
+export function Body({ asChild, ...props }: { asChild?: boolean; children: ReactNode }) {
+  const Comp = asChild ? Slot : "div";
+  return <Comp {...props} className={styles.body} />;
+}
+
 export function Title(props: { children: ReactNode }) {
-  return <Heading as="h2" id={useDialog().titleId} {...props} />;
+  return <Heading as="h2" id={useDialog().titleId} className={styles.title} {...props} />;
 }
 
 export function Description(props: { children: ReactNode }) {

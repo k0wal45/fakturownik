@@ -1,0 +1,26 @@
+.link {
+  color: var(--action);
+  text-underline-offset: 3px;
+}
+.link:hover {
+  color: var(--action-hover);
+}
+.link:where([data-size="medium"]) {
+  font-size: 14px;
+}
+.link:where([data-weight="bold"]) {
+  font-weight: 600;
+}
+
+/* w kolumnie nie rozciąga się na całą szerokość */
+.standalone {
+  width: fit-content;
+}
+
+@media (max-width: 760px) {
+  .standalone {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

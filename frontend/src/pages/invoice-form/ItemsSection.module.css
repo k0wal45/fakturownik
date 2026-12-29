@@ -1,0 +1,21 @@
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 1px;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+@container (max-width: 728px) {
+  .items {
+    gap: 12px;
+  }
+}

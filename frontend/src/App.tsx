@@ -8,6 +8,7 @@ import LoginPage from "./pages/login/LoginPage";
 import Page from "./pages/Page";
 import type { Dictionaries } from "./types";
 import { Container, Text } from "./ui";
+import styles from "./App.module.css";
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(initialLang);
@@ -54,7 +55,7 @@ export default function App() {
   const errorText = error.place === place ? error.text : "";
   if (authed && !dict) {
     return (
-      <div className="center">
+      <div className={styles.center}>
         <Text color="muted">{errorText || t("app.loading")}</Text>
       </div>
     );
@@ -64,7 +65,7 @@ export default function App() {
       {!authed || !dict ? (
         <LoginPage onSuccess={() => setAuthed(true)} onLangChange={setLang} />
       ) : (
-        <div className="shell">
+        <div className={styles.shell}>
           <Navigation place={place} onLangChange={setLang} onLogout={logout} />
           <Container>
             <ErrorMessage messages={[errorText]} />

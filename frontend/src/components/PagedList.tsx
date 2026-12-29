@@ -37,7 +37,7 @@ export default function PagedList<T>({ items, resetKey = "", status, children }:
   }
 
   return (
-    <Flex ref={list} direction="column" gap={24} className="paged-list">
+    <Flex ref={list} direction="column" gap={24}>
       {children(visible)}
       {text && (
         <Flex align="center" justify="between" gap={16} wrap>

@@ -14,7 +14,7 @@ export default function BackupPage({ ksefEnv, onError }: Props) {
   return (
     <>
       <PageHeader title={t("backup.title")} />
-      <Flex direction="column" gap={32} className="sections">
+      <Flex direction="column" gap={32}>
         <SplitSection title={t("backup.downloadTitle")} text={t("backup.contents")}>
           <Button asChild variant="solid">
             <a href="/api/backup/download" download>

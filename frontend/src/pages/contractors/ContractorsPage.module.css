@@ -1,0 +1,17 @@
+.page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+}
+.list {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+/* formularz nie mieści się obok listy (560 + 32 + 360), więc ją zastępuje */
+@container (max-width: 951px) {
+  .editing .list {
+    display: none;
+  }
+}

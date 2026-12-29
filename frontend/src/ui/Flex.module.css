@@ -1,0 +1,45 @@
+.flex {
+  display: flex;
+}
+.flex:where([data-direction="column"]) {
+  flex-direction: column;
+}
+.flex:where([data-wrap]) {
+  flex-wrap: wrap;
+}
+
+.flex:where([data-align="start"]) {
+  align-items: flex-start;
+}
+.flex:where([data-align="center"]) {
+  align-items: center;
+}
+.flex:where([data-align="end"]) {
+  align-items: flex-end;
+}
+.flex:where([data-direction="column"][data-align="start"]) > :not(button, a, dialog) {
+  width: 100%;
+}
+
+.flex:where([data-justify="between"]) {
+  justify-content: space-between;
+}
+.flex:where([data-justify="end"]) {
+  justify-content: flex-end;
+}
+
+.flex:where([data-gap="8"]) {
+  gap: 8px;
+}
+.flex:where([data-gap="10"]) {
+  gap: 10px;
+}
+.flex:where([data-gap="16"]) {
+  gap: 16px;
+}
+.flex:where([data-gap="24"]) {
+  gap: 24px;
+}
+.flex:where([data-gap="32"]) {
+  gap: 32px;
+}

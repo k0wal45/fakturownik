@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { cx } from "./cx";
+import styles from "./Callout.module.css";
 
 type Props = ComponentProps<"div"> & { color: "warning" | "danger" | "accent" };
 
@@ -9,7 +10,7 @@ type Props = ComponentProps<"div"> & { color: "warning" | "danger" | "accent" };
  */
 export function Callout({ color, className, children, ...props }: Props) {
   return (
-    <div {...props} className={cx("callout", className)} data-color={color}>
+    <div {...props} className={cx(styles.callout, className)} data-color={color}>
       {typeof children === "string" ? <p>{children}</p> : children}
     </div>
   );

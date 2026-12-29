@@ -1,0 +1,22 @@
+.reports {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  padding-top: 8px;
+}
+/* VAT-UE i koszty obok siebie, a gdy brakuje miejsca, jedno pod drugim */
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px 48px;
+}
+.pair > * {
+  min-width: 0;
+}
+.pair > :first-child {
+  flex: 1.35 1 480px;
+}
+.pair > :last-child {
+  flex: 1 1 340px;
+}

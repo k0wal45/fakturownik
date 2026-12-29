@@ -1,0 +1,48 @@
+.table thead th:first-child {
+  width: 13%;
+}
+.table thead th:nth-child(2) {
+  width: 39%;
+}
+.table thead th:nth-child(3) {
+  width: 20%;
+}
+.date {
+  color: var(--muted);
+}
+.description {
+  overflow-wrap: anywhere;
+}
+
+/* karta kosztu */
+@container (max-width: 728px) {
+  .table tr {
+    grid-template: "name name amount" "date category delete" / auto 1fr auto;
+    gap: 0 4px;
+    padding: 10px 0 4px;
+  }
+  .description {
+    grid-area: name;
+  }
+  .amount {
+    grid-area: amount;
+  }
+  .date {
+    grid-area: date;
+  }
+  .date::after {
+    content: ",";
+  }
+  .category {
+    grid-area: category;
+  }
+  .actions {
+    grid-area: delete;
+  }
+  .date,
+  .category {
+    align-self: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+}

@@ -4,6 +4,7 @@ import { copyText } from "../../lib/clipboard";
 import { formatDate } from "../../lib/dates";
 import type { MonthSummary } from "../../types";
 import { Button, Callout, Section, Table, Text, VisuallyHidden } from "../../ui";
+import styles from "./VatUeSection.module.css";
 
 /** Dane do informacji podsumowującej VAT-UE. */
 export default function VatUeSection({ data }: { data: MonthSummary }) {
@@ -30,7 +31,7 @@ function VatUeTable({ rows }: { rows: MonthSummary["vatUe"] }) {
   return (
     <>
       <Table.ScrollArea>
-        <Table.Root className="vat-ue">
+        <Table.Root className={styles.table}>
           <Table.Header>
             <Table.Row>
               <Table.ColumnHeaderCell>{t("summary.country")}</Table.ColumnHeaderCell>
@@ -57,7 +58,7 @@ function VatUeTable({ rows }: { rows: MonthSummary["vatUe"] }) {
                   <Table.Cell justify="end">
                     <strong>{whole.format(Number(v.total))}</strong>
                   </Table.Cell>
-                  <Table.Cell className="row-actions">
+                  <Table.ActionsCell>
                     <Button
                       variant="ghost"
                       size="small"
@@ -66,7 +67,7 @@ function VatUeTable({ rows }: { rows: MonthSummary["vatUe"] }) {
                     >
                       {t("summary.copy")}
                     </Button>
-                  </Table.Cell>
+                  </Table.ActionsCell>
                 </Table.Row>
               );
             })}

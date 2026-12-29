@@ -5,8 +5,9 @@ import { emptyItem } from "../../lib/invoice";
 import type { Invoice, Scenario } from "../../types";
 import { Button, Flex, Section, Text } from "../../ui";
 import ExemptionFields from "./ExemptionFields";
-import ItemRow from "./ItemRow";
+import ItemRow, { ItemHead } from "./ItemRow";
 import type { SectionProps } from "./types";
+import styles from "./ItemsSection.module.css";
 
 type Props = SectionProps & { scenario: Scenario };
 
@@ -20,15 +21,19 @@ export default function ItemsSection({ dict, values, preview, scenario }: Props)
   return (
     <Section
       title={t("form.items")}
-      aside={<Text color="muted">{t("form.pricesIn", { currency: values.currency })}</Text>}
+      aside={
+        <Text size="medium" color="muted">
+          {t("form.pricesIn", { currency: values.currency })}
+        </Text>
+      }
     >
       <datalist id="units">
         {dict.units.map((u) => (
           <option key={u} value={u} />
         ))}
       </datalist>
-      <div className="items">
-        <ItemsHead />
+      <div className={styles.items}>
+        <ItemHead />
         {items.fields.map((row, i) => {
           const rate = values.items[i]?.vatRate;
           return (
@@ -46,27 +51,12 @@ export default function ItemsSection({ dict, values, preview, scenario }: Props)
       </div>
       <Flex align="center" gap={8} wrap>
         <Button onClick={() => items.append(emptyItem(scenario))}>{t("form.addItem")}</Button>
-        <label className="toggle">
+        <label className={styles.toggle}>
           <input type="checkbox" checked={allRates} onChange={(e) => setAllRates(e.target.checked)} />
           {t("form.allRates")}
         </label>
       </Flex>
       {values.items.some((i) => i.vatRate === "zw") && <ExemptionFields bases={dict.exemptionBases} />}
     </Section>
-  );
-}
-
-/** Nagłówki tylko dla oka: każde pole ma własną etykietę. */
-function ItemsHead() {
-  const t = useT();
-  return (
-    <div className="item item-head" aria-hidden="true">
-      <span>{t("form.itemName")}</span>
-      <span>{t("form.unit")}</span>
-      <span>{t("form.quantity")}</span>
-      <span>{t("form.unitPrice")}</span>
-      <span>{t("form.vatRate")}</span>
-      <span>{t("form.net")}</span>
-    </div>
   );
 }

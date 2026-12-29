@@ -1,6 +1,7 @@
 import { useT } from "../../i18n";
 import type { Seller } from "../../types";
 import { Callout, DataList, Link, Section } from "../../ui";
+import styles from "./SellerSection.module.css";
 
 /** Sprzedawca tylko do odczytu: dane zmienia się na stronie „Moja firma”. */
 export default function SellerSection({ seller }: { seller: Seller | null }) {
@@ -9,7 +10,7 @@ export default function SellerSection({ seller }: { seller: Seller | null }) {
     <Section
       title={t("form.seller")}
       aside={
-        <Link standalone href="#/seller">
+        <Link standalone size="medium" href="#/seller">
           {t("form.sellerEdit")}
         </Link>
       }
@@ -21,7 +22,7 @@ export default function SellerSection({ seller }: { seller: Seller | null }) {
             <DataList.Value>
               {seller.name}, {seller.addressL1}
               {seller.addressL2 && ", "}
-              <span className="unbroken">{seller.addressL2}</span>
+              <span className={styles.unbroken}>{seller.addressL2}</span>
             </DataList.Value>
           </DataList.Item>
           <DataList.Item span={3} half>

@@ -6,6 +6,7 @@ import { firstErrors, focusFirstError } from "../../lib/form";
 import { sellerSchema } from "../../lib/schema";
 import type { Country, Seller } from "../../types";
 import { Button, Field, Fields, Flex, Input, Select, SplitSection, Text } from "../../ui";
+import styles from "./SellerForm.module.css";
 
 type Props = { initial: Seller; countries: Country[]; onError: (e: unknown) => void };
 
@@ -47,7 +48,7 @@ export default function SellerForm({ initial, countries, onError }: Props) {
   }
 
   return (
-    <Flex asChild direction="column" gap={32} className="sections">
+    <Flex asChild direction="column" gap={32}>
       <form onSubmit={submit} noValidate>
         <SplitSection title={t("seller.data")} text={t("seller.hint")}>
           <Fields>
@@ -109,7 +110,7 @@ export default function SellerForm({ initial, countries, onError }: Props) {
             </Field>
           </Fields>
         </SplitSection>
-        <Flex align="center" gap={8} wrap className="split-foot">
+        <Flex align="center" gap={8} wrap className={styles.actions}>
           <Button type="submit" variant="solid" disabled={state === "busy"}>
             {state === "busy" ? t("common.saving") : t("common.save")}
           </Button>

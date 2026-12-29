@@ -1,0 +1,4 @@
+/* kod pocztowy z miastem przechodzi do nowego wiersza w całości */
+.unbroken {
+  display: inline-block;
+}

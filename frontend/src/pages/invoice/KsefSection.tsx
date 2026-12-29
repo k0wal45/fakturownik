@@ -6,6 +6,7 @@ import type { Dictionaries, InvoiceView } from "../../types";
 import { Button, Callout, DataList, Dialog, Flex, Link, SplitSection } from "../../ui";
 import KsefForm from "./KsefForm";
 import KsefSteps from "./KsefSteps";
+import styles from "./KsefSection.module.css";
 
 type Props = {
   invoice: InvoiceView;
@@ -47,7 +48,7 @@ export default function KsefSection({ invoice, ksef, onChange, onError }: Props)
               </DataList.Item>
             </DataList.Root>
             <Flex align="center" gap={8} wrap>
-              <Link standalone external weight="bold" className="verify" href={invoice.qrUrl}>
+              <Link standalone external weight="bold" className={styles.verify} href={invoice.qrUrl}>
                 {t("ksef.verify")}
               </Link>
               {invoice.hasUpo && (

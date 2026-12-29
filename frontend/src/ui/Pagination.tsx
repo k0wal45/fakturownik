@@ -2,6 +2,7 @@ import { createContext, useContext, type ComponentProps, type MouseEvent } from 
 import { useT } from "../i18n";
 import { Button, IconButton } from "./Button";
 import { NextIcon, PreviousIcon } from "./icons";
+import styles from "./Pagination.module.css";
 
 type Context = {
   /** Numer strony od 1. */
@@ -21,7 +22,7 @@ export function Root({ page, pageCount, onPageChange, ...props }: ComponentProps
   const t = useT();
   return (
     <PaginationContext value={{ page, pageCount, onPageChange }}>
-      <nav aria-label={t("common.pages")} {...props} className="pagination" />
+      <nav aria-label={t("common.pages")} {...props} className={styles.pagination} />
     </PaginationContext>
   );
 }
@@ -43,6 +44,7 @@ function Arrow({ step }: { step: -1 | 1 }) {
   return (
     <IconButton
       label={t(step < 0 ? "common.prevPage" : "common.nextPage")}
+      className={styles.item}
       aria-disabled={!possible}
       onClick={(e) => possible && onPageChange(to, e)}
     >
@@ -58,13 +60,14 @@ export function Pages() {
   const numbers = visiblePages(page, pageCount);
   return numbers.flatMap((n, i) => [
     i > 0 && n - numbers[i - 1] > 1 && (
-      <span key={`gap-${n}`} className="gap" aria-hidden="true">
+      <span key={`gap-${n}`} className={styles.gap} aria-hidden="true">
         …
       </span>
     ),
     <Button
       key={n}
       color="neutral"
+      className={styles.item}
       aria-label={t("common.page", { n })}
       aria-current={n === page ? "page" : undefined}
       onClick={(e) => onPageChange(n, e)}

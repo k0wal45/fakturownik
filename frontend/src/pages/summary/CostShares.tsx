@@ -2,6 +2,7 @@ import { useLang, useT } from "../../i18n";
 import { formatAmount } from "../../lib/money";
 import type { MonthSummary } from "../../types";
 import { Section, Table } from "../../ui";
+import styles from "./CostShares.module.css";
 
 /** Koszty według kategorii. Pasek pokazuje kwotę względem największej kategorii. */
 export default function CostShares({ data }: { data: MonthSummary }) {
@@ -14,7 +15,7 @@ export default function CostShares({ data }: { data: MonthSummary }) {
       {data.costs.length === 0 ? (
         <p>{t("costs.empty")}</p>
       ) : (
-        <Table.Root className="cost-shares">
+        <Table.Root className={styles.table}>
           <Table.Header>
             <Table.Row>
               <Table.ColumnHeaderCell>{t("costs.category")}</Table.ColumnHeaderCell>
@@ -27,7 +28,7 @@ export default function CostShares({ data }: { data: MonthSummary }) {
               <Table.Row key={c.category}>
                 <Table.RowHeaderCell>{c.category}</Table.RowHeaderCell>
                 <Table.Cell>
-                  <svg className="bar" aria-hidden="true">
+                  <svg className={styles.bar} aria-hidden="true">
                     <rect width={`${(Number(c.total) / largest) * 100}%`} height="100%" />
                   </svg>
                 </Table.Cell>

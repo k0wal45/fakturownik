@@ -4,6 +4,7 @@ import LanguageSwitch from "./LanguageSwitch";
 import LogoutButton from "./LogoutButton";
 import NavigationBar from "./NavigationBar";
 import NavigationLinks from "./NavigationLinks";
+import styles from "./Navigation.module.css";
 
 type Props = {
   /** Adres strony bez #/, np. "invoices/7/edit". */
@@ -21,11 +22,11 @@ export default function Navigation({ place, onLangChange, onLogout }: Props) {
   const setOpen = (open: boolean) => setMenu({ open, place });
 
   return (
-    <header className="menu">
+    <header className={styles.menu}>
       <NavigationBar open={menu.open} onOpenChange={setOpen} controls={LINKS_ID} />
-      <div id={LINKS_ID} className="menu-links" data-state={menu.open ? "open" : "closed"}>
+      <div id={LINKS_ID} className={styles.links} data-state={menu.open ? "open" : "closed"}>
         <NavigationLinks current={place.split("/")[0]} onNavigate={() => setOpen(false)} />
-        <div className="menu-foot">
+        <div className={styles.foot}>
           <LanguageSwitch onChange={onLangChange} />
           <LogoutButton onLogout={onLogout} />
         </div>

@@ -5,6 +5,7 @@ import { formatDate } from "../../lib/dates";
 import { formatNumber } from "../../lib/money";
 import type { InvoiceSummary } from "../../types";
 import { Link, Table, VisuallyHidden } from "../../ui";
+import styles from "./InvoiceTable.module.css";
 
 type RowProps = { invoice: InvoiceSummary; onError: (e: unknown) => void };
 
@@ -14,7 +15,7 @@ export default function InvoiceTable({
 }: { invoices: InvoiceSummary[] } & Pick<RowProps, "onError">) {
   const t = useT();
   return (
-    <Table.Root cards className="invoices">
+    <Table.Root cards className={styles.table}>
       <Table.Header>
         <Table.Row>
           <Table.ColumnHeaderCell>{t("invoices.number")}</Table.ColumnHeaderCell>
@@ -45,14 +46,16 @@ function InvoiceRow({ invoice: v, onError }: RowProps) {
   return (
     <Table.Row>
       <Table.RowHeaderCell>
-        <Link href={`#/invoices/${v.id}`}>{number}</Link>
+        <Link href={`#/invoices/${v.id}`} className={styles.number}>
+          {number}
+        </Link>
       </Table.RowHeaderCell>
-      <Table.Cell className="date">{v.issueDate && formatDate(v.issueDate)}</Table.Cell>
-      <Table.Cell className="buyer">{v.buyerName}</Table.Cell>
-      <Table.Cell className="status">
-        <Stage invoice={v} />
+      <Table.Cell className={styles.date}>{v.issueDate && formatDate(v.issueDate)}</Table.Cell>
+      <Table.Cell className={styles.buyer}>{v.buyerName}</Table.Cell>
+      <Table.Cell className={styles.status}>
+        <Stage invoice={v} className={styles.stage} />
       </Table.Cell>
-      <Table.Cell className="next">
+      <Table.Cell className={styles.next}>
         {next && (
           <Link standalone weight="bold" href={next.href} aria-label={`${t(next.label)}: ${number}`}>
             {t(next.label)}
@@ -62,13 +65,13 @@ function InvoiceRow({ invoice: v, onError }: RowProps) {
       <Table.Cell justify="end">
         {v.gross && (
           <>
-            <strong>{formatNumber(v.gross, lang)}</strong> <span className="currency">{v.currency}</span>
+            <strong>{formatNumber(v.gross, lang)}</strong> <span className={styles.currency}>{v.currency}</span>
           </>
         )}
       </Table.Cell>
-      <Table.Cell className="row-actions">
+      <Table.ActionsCell className={styles.actions}>
         <DuplicateButton variant="quiet" size="small" id={v.id} onError={onError} />
-      </Table.Cell>
+      </Table.ActionsCell>
     </Table.Row>
   );
 }

@@ -8,6 +8,7 @@ import { emptyBuyer } from "../../lib/invoice";
 import { buyerSchema } from "../../lib/schema";
 import type { Buyer, Contractor, Dictionaries } from "../../types";
 import { Button, Flex, Heading, Text } from "../../ui";
+import styles from "./ContractorForm.module.css";
 
 type Props = {
   /** null: nowy kontrahent. */
@@ -56,7 +57,7 @@ export default function ContractorForm({ contractor, dict, onError, onClose }: P
   }
 
   return (
-    <form ref={form} className="panel" aria-labelledby="contractor-title" onSubmit={submit} noValidate>
+    <form ref={form} className={styles.panel} aria-labelledby="contractor-title" onSubmit={submit} noValidate>
       <Heading as="h2" id="contractor-title">
         {t(contractor ? "contractors.editTitle" : "contractors.add")}
       </Heading>

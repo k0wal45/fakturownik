@@ -15,6 +15,7 @@ import InvoiceFacts from "./InvoiceFacts";
 import KsefSection from "./KsefSection";
 import PdfSection from "./PdfSection";
 import XmlSection from "./XmlSection";
+import styles from "./InvoicePage.module.css";
 
 /** notices: ostrzeżenia z wystawienia, których sama faktura już nie zawiera. */
 type Props = { id: number; dict: Dictionaries; notices: string[]; onError: (e: unknown) => void };
@@ -51,12 +52,12 @@ export default function InvoicePage({ id, dict, notices, onError }: Props) {
 
   return (
     <>
-      <Link standalone href="#/invoices">
+      <Link standalone size="medium" href="#/invoices">
         {t("common.back")}
       </Link>
       <PageHeader
         title={
-          <Flex align="center" wrap className="title">
+          <Flex align="center" wrap className={styles.title}>
             <Heading as="h1">{t("detail.title", { number })}</Heading>
             <Stage invoice={v} />
           </Flex>
@@ -79,7 +80,7 @@ export default function InvoicePage({ id, dict, notices, onError }: Props) {
       <InvoiceFacts invoice={v} />
       <Warnings messages={[...notices, ...v.warnings]} />
       {!draft && (
-        <Flex direction="column" gap={32} className="sections">
+        <Flex direction="column" gap={32} className={styles.sections}>
           <XmlSection invoice={v} languages={dict.pdfLanguages} />
           {!v.outsideKsef && <KsefSection invoice={v} ksef={dict.ksef} onChange={setData} onError={onError} />}
           <PdfSection invoice={v} dict={dict} onChange={setData} onError={onError} />

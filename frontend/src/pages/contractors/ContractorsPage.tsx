@@ -10,6 +10,7 @@ import { Button, Text } from "../../ui";
 import { cx } from "../../ui/cx";
 import ContractorForm from "./ContractorForm";
 import ContractorTable from "./ContractorTable";
+import styles from "./ContractorsPage.module.css";
 
 type Props = { dict: Dictionaries; onError: (e: unknown) => void };
 
@@ -55,8 +56,8 @@ export default function ContractorsPage({ dict, onError }: Props) {
           {t("contractors.add")}
         </Button>
       </PageHeader>
-      <div className={cx("contractors", edited !== null && "editing")}>
-        <div className="contractor-list">
+      <div className={cx(styles.page, edited !== null && styles.editing)}>
+        <div className={styles.list}>
           {list?.length === 0 && (
             <Text as="p" color="muted">
               {t("contractors.empty")}

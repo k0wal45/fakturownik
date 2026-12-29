@@ -82,7 +82,7 @@ frontend/                React + Vite
   src/pages/             strony, każda w swoim folderze razem z testem
   src/lib/               daty, kwoty, walidacja formularzy, adresy stron
   src/i18n/              teksty po polsku i angielsku
-  src/styles.css         cały wygląd
+  src/styles.css         kolory, pismo i zwykłe znaczniki; reszta stylów leży w *.module.css obok komponentów
 docs/ksef/               schematy XSD i przykłady MF, używane w testach
 docs/DECISIONS.md        decyzje i odstępstwa
 docs/FRONTEND.md         strony, pola i przyciski interfejsu

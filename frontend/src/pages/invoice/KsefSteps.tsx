@@ -1,11 +1,12 @@
 import { useT } from "../../i18n";
 import { Link } from "../../ui";
+import styles from "./KsefSteps.module.css";
 
 /** Jak wysłać plik XML do KSeF w Aplikacji Podatnika. */
 export default function KsefSteps({ appUrl }: { appUrl: string }) {
   const t = useT();
   return (
-    <ol className="steps">
+    <ol className={styles.steps}>
       <li>{t("ksef.step1")}</li>
       <li>
         {t("ksef.step2")}{" "}

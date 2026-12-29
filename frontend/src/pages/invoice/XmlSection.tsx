@@ -1,6 +1,7 @@
 import { useLang, useT } from "../../i18n";
 import type { Dictionaries, InvoiceView } from "../../types";
 import { Button, DataList, Flex, Link, SplitSection, Text } from "../../ui";
+import styles from "./XmlSection.module.css";
 
 type Props = { invoice: InvoiceView; languages: Dictionaries["pdfLanguages"] };
 
@@ -19,13 +20,14 @@ export default function XmlSection({ invoice: v, languages }: Props) {
           </a>
         </Button>
         {previews && (
-          <Flex align="center" wrap className="previews">
+          <Flex align="center" wrap className={styles.previews}>
             <Text color="muted">{t("detail.previews")}</Text>
             {languages.map((l) => (
               <Link
                 key={l.code}
                 standalone
                 external
+                className={styles.preview}
                 href={`/api/invoices/${v.id}/preview/${l.code}`}
                 aria-label={t("detail.preview", { language: l.label[lang] })}
               >

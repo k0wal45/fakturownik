@@ -5,6 +5,7 @@ import { addDays } from "../../lib/dates";
 import type { Invoice } from "../../types";
 import { CheckboxField, Field, Fields, Input, Section, Select, ToggleGroup } from "../../ui";
 import type { SectionProps } from "./types";
+import styles from "./PaymentSection.module.css";
 
 export default function PaymentSection({ dict, values }: SectionProps) {
   const t = useT();
@@ -53,13 +54,20 @@ function DueDateShortcuts({ values }: { values: Invoice }) {
   const chosen = issueDate && SHORTCUTS.find((n) => addDays(issueDate, n) === payment.dueDate);
   return (
     <ToggleGroup.Root
-      className="terms"
+      className={styles.terms}
       aria-label={t("form.daysFromIssue")}
       value={String(chosen)}
       onValueChange={(days) => setValue("payment.dueDate", addDays(issueDate, Number(days)))}
     >
       {SHORTCUTS.map((n) => (
-        <ToggleGroup.Item key={n} value={String(n)} color="accent" size="small" disabled={!issueDate}>
+        <ToggleGroup.Item
+          key={n}
+          className={styles.term}
+          value={String(n)}
+          color="accent"
+          size="small"
+          disabled={!issueDate}
+        >
           {t("form.days", { n })}
         </ToggleGroup.Item>
       ))}

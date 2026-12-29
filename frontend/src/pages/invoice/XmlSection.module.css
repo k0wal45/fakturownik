@@ -1,0 +1,13 @@
+.previews {
+  gap: 4px 16px;
+  margin-left: 16px;
+}
+.preview {
+  padding: 8px 0;
+}
+
+@media (max-width: 760px) {
+  .previews {
+    margin-left: 0;
+  }
+}

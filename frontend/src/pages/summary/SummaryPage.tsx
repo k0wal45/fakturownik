@@ -12,6 +12,7 @@ import CostShares from "./CostShares";
 import IncomeEquation from "./IncomeEquation";
 import RevenueSection from "./RevenueSection";
 import VatUeSection from "./VatUeSection";
+import styles from "./SummaryPage.module.css";
 
 type Props = { onError: (e: unknown) => void; onLoaded: () => void };
 
@@ -47,9 +48,9 @@ function Report({ data }: { data: MonthSummary }) {
   return (
     <>
       <IncomeEquation data={data} />
-      <div className="reports">
+      <div className={styles.reports}>
         <RevenueSection data={data} />
-        <div className="report-pair">
+        <div className={styles.pair}>
           <VatUeSection data={data} />
           <CostShares data={data} />
         </div>

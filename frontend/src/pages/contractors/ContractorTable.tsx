@@ -1,6 +1,7 @@
 import { useLang, useT } from "../../i18n";
 import type { Contractor, Country } from "../../types";
 import { Button, Table, Text, VisuallyHidden } from "../../ui";
+import styles from "./ContractorTable.module.css";
 
 type Props = {
   contractors: Contractor[];
@@ -13,7 +14,7 @@ type Props = {
 export default function ContractorTable({ contractors, countries, editedId, onEdit, onRemove }: Props) {
   const t = useT();
   return (
-    <Table.Root cards>
+    <Table.Root cards className={styles.table}>
       <Table.Header>
         <Table.Row>
           <Table.ColumnHeaderCell>{t("contractors.name")}</Table.ColumnHeaderCell>
@@ -27,14 +28,14 @@ export default function ContractorTable({ contractors, countries, editedId, onEd
       <Table.Body>
         {contractors.map((c) => (
           <Table.Row key={c.id} selected={c.id === editedId}>
-            <Table.RowHeaderCell>{c.name}</Table.RowHeaderCell>
-            <Table.Cell className="identifier">
+            <Table.RowHeaderCell className={styles.name}>{c.name}</Table.RowHeaderCell>
+            <Table.Cell className={styles.identifier}>
               <Identifier contractor={c} countries={countries} />
             </Table.Cell>
-            <Table.Cell className="address">
+            <Table.Cell className={styles.address}>
               <span>{c.addressL1}</span> {c.addressL2 && <span>{c.addressL2}</span>}
             </Table.Cell>
-            <Table.Cell className="row-actions">
+            <Table.ActionsCell className={styles.actions}>
               <Button
                 variant="ghost"
                 size="small"
@@ -52,7 +53,7 @@ export default function ContractorTable({ contractors, countries, editedId, onEd
               >
                 {t("common.delete")}
               </Button>
-            </Table.Cell>
+            </Table.ActionsCell>
           </Table.Row>
         ))}
       </Table.Body>

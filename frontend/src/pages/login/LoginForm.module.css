@@ -1,0 +1,8 @@
+.form {
+  margin-top: 24px;
+}
+/* przycisk jest wyższy od pola, ale nie powiększa komórki */
+.reveal {
+  margin: -9px -8px;
+  white-space: nowrap;
+}

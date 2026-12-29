@@ -1,0 +1,14 @@
+/* sama rama nie tworzy komórki: ma być na stronie, zanim pojawi się w niej wynik */
+.result {
+  display: contents;
+}
+.cell {
+  padding: 0;
+}
+.message {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}

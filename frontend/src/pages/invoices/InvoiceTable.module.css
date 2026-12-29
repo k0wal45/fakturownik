@@ -1,0 +1,78 @@
+.table thead th:nth-child(4) {
+  width: 21%;
+}
+.table thead th:nth-child(5) {
+  width: 13%;
+}
+/* nagłówek stoi nad kwotami, a nie nad walutą */
+.table thead [data-justify="end"]:not(:last-child) {
+  padding-right: 42px;
+}
+.date {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.currency {
+  display: inline-block;
+  width: 34px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+}
+
+/* karta faktury */
+@container (max-width: 728px) {
+  .table tr {
+    grid-template: "number amount" "buyer buyer" "status date" "next copy" / 1fr auto;
+    padding-bottom: 5px;
+  }
+  .buyer {
+    grid-area: buyer;
+  }
+  .status {
+    grid-area: status;
+  }
+  .date {
+    grid-area: date;
+    justify-self: end;
+  }
+  .next {
+    grid-area: next;
+  }
+  .actions {
+    grid-area: copy;
+  }
+
+  .status,
+  .date {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .stage {
+    gap: 8px;
+  }
+  .currency {
+    width: auto;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 600;
+  }
+
+  /* dotknięcie karty otwiera fakturę, a przyciski leżą nad tym odnośnikiem */
+  .table tbody tr {
+    position: relative;
+  }
+  .number {
+    text-decoration: none;
+  }
+  .number::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .next > a,
+  .actions > button {
+    position: relative;
+    z-index: 1;
+  }
+}

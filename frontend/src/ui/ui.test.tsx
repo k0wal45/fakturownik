@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { expect, test, vi } from "vitest";
 import { Button, Callout, Dialog, Field, Input, Pagination, Table, ToggleGroup } from ".";
+import styles from "./Button.module.css";
 
 test("Button nie wysyła formularza, dopóki nie ma type=submit", async () => {
   const send = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
@@ -30,7 +31,7 @@ test("asChild oddaje wygląd i zdarzenia dziecku", async () => {
   );
   const link = screen.getByRole("link", { name: "Pobierz" });
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  expect(link).toHaveClass("button", "a", "b");
+  expect(link).toHaveClass(styles.button, "a", "b");
   expect(link).toHaveAttribute("data-variant", "solid");
   expect(link).not.toHaveAttribute("type");
   await userEvent.click(link);

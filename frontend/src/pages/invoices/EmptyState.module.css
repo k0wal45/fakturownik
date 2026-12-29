@@ -1,0 +1,16 @@
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px 0;
+  border: solid var(--text);
+  border-width: 1px 0;
+  border-bottom-color: var(--line);
+}
+.empty > strong {
+  font-size: 17px;
+}
+.text {
+  max-width: 52ch;
+}

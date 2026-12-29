@@ -3,6 +3,7 @@ import { api, ApiError } from "../api";
 import { useT } from "../i18n";
 import type { Buyer, ViesResult } from "../types";
 import { Button, Callout, Cell, CellAction } from "../ui";
+import styles from "./ViesCheck.module.css";
 
 type Props = { buyer: Buyer; onUse: (patch: Partial<Buyer>) => void };
 
@@ -34,10 +35,10 @@ export default function ViesCheck({ buyer, onUse }: Props) {
           {state === "busy" ? t("buyer.viesBusy") : t("buyer.vies")}
         </Button>
       </CellAction>
-      <div className="vies-result" role="status">
+      <div className={styles.result} role="status">
         {result && (
-          <Cell asChild>
-            <Callout color={result.valid ? "accent" : "danger"}>
+          <Cell className={styles.cell}>
+            <Callout className={styles.message} color={result.valid ? "accent" : "danger"}>
               <p>
                 <strong>{t(result.valid ? "buyer.viesValid" : "buyer.viesInvalid")}</strong>
                 {result.name && ` ${result.name}, ${result.address.replaceAll("\n", ", ")}`}
@@ -51,8 +52,10 @@ export default function ViesCheck({ buyer, onUse }: Props) {
           </Cell>
         )}
         {error && (
-          <Cell asChild>
-            <Callout color="danger">{error}</Callout>
+          <Cell className={styles.cell}>
+            <Callout className={styles.message} color="danger">
+              {error}
+            </Callout>
           </Cell>
         )}
       </div>

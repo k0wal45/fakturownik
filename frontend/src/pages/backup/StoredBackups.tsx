@@ -37,7 +37,7 @@ function BackupTable({ items }: Pick<BackupList, "items">) {
             <Table.Cell>
               {t(`backup.${b.kind}`)}, {formatFileSize(b.size, lang)}
             </Table.Cell>
-            <Table.Cell className="row-actions">
+            <Table.ActionsCell>
               <Button asChild variant="ghost" size="small">
                 <a
                   href={`/api/backup/files/${b.name}`}
@@ -47,7 +47,7 @@ function BackupTable({ items }: Pick<BackupList, "items">) {
                   {t("backup.get")}
                 </a>
               </Button>
-            </Table.Cell>
+            </Table.ActionsCell>
           </Table.Row>
         ))}
       </Table.Body>

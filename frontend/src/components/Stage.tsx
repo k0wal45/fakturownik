@@ -1,5 +1,7 @@
 import { useT } from "../i18n";
 import type { InvoiceStatus, InvoiceSummary } from "../types";
+import { cx } from "../ui/cx";
+import styles from "./Stage.module.css";
 
 /** Kolejne etapy faktury. */
 export const STATUSES: InvoiceStatus[] = ["DRAFT", "XML_GENERATED", "KSEF_NUMBER_ADDED", "PDF_GENERATED"];
@@ -8,11 +10,14 @@ export const STATUSES: InvoiceStatus[] = ["DRAFT", "XML_GENERATED", "KSEF_NUMBER
 export function StageMarks({ status, outsideKsef }: Pick<InvoiceSummary, "status"> & { outsideKsef?: boolean }) {
   const reached = STATUSES.indexOf(status);
   return (
-    <span className="marks" aria-hidden="true">
+    <span className={styles.marks} aria-hidden="true">
       {STATUSES.map((s, i) => (
         <i
           key={s}
-          className={outsideKsef && s === "KSEF_NUMBER_ADDED" ? "skipped" : i <= reached ? "reached" : undefined}
+          className={cx(
+            styles.mark,
+            outsideKsef && s === "KSEF_NUMBER_ADDED" ? styles.skipped : i <= reached && styles.reached,
+          )}
         />
       ))}
     </span>
@@ -20,10 +25,10 @@ export function StageMarks({ status, outsideKsef }: Pick<InvoiceSummary, "status
 }
 
 /** Etap faktury z nazwą statusu, np. „PDF gotowy, poza KSeF”. */
-export default function Stage({ invoice }: { invoice: InvoiceSummary }) {
+export default function Stage({ invoice, className }: { invoice: InvoiceSummary; className?: string }) {
   const t = useT();
   return (
-    <span className="stage">
+    <span className={cx(styles.stage, className)}>
       <StageMarks status={invoice.status} outsideKsef={invoice.outsideKsef} />
       <span>
         {t(`status.${invoice.status}`)}

@@ -3,6 +3,7 @@ import { formatDate } from "../../lib/dates";
 import { formatAmount } from "../../lib/money";
 import type { MonthSummary } from "../../types";
 import { Callout, Link, Section, Table, Text } from "../../ui";
+import styles from "./RevenueSection.module.css";
 
 export default function RevenueSection({ data }: { data: MonthSummary }) {
   const t = useT();
@@ -25,7 +26,7 @@ function RevenueTable({ data }: { data: MonthSummary }) {
   const pln = (amount: string) => formatAmount(amount, "PLN", lang);
   return (
     <Table.ScrollArea label={t("summary.revenue")}>
-      <Table.Root className="revenue">
+      <Table.Root className={styles.table}>
         <Table.Header>
           <Table.Row>
             <Table.ColumnHeaderCell>{t("invoices.number")}</Table.ColumnHeaderCell>
@@ -40,7 +41,9 @@ function RevenueTable({ data }: { data: MonthSummary }) {
           {data.invoices.map((v) => (
             <Table.Row key={v.id}>
               <Table.RowHeaderCell>
-                <Link href={`#/invoices/${v.id}`}>{v.number}</Link>
+                <Link href={`#/invoices/${v.id}`} className={styles.number}>
+                  {v.number}
+                </Link>
               </Table.RowHeaderCell>
               <Table.Cell>{v.buyer}</Table.Cell>
               <Table.Cell>

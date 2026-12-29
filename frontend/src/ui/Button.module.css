@@ -1,0 +1,83 @@
+/*
+ * tone: kolor napisu i krawędzi, tint: tło po najechaniu, solid: tło pełnego przycisku po najechaniu.
+ * Warianty stoją w :where(), więc klasa podana z zewnątrz może je zmienić.
+ */
+.button {
+  --tone: var(--action);
+  --tint: var(--selected);
+  --solid: var(--action-hover);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--tone);
+  border-radius: 0;
+  background: #fff;
+  color: var(--tone);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.button:where([data-color="neutral"]) {
+  --tone: var(--text);
+  border-color: var(--edge);
+}
+.button:where([data-color="danger"]) {
+  --tone: var(--error);
+  --tint: var(--error-bg);
+  --solid: var(--error);
+}
+.button:hover {
+  background: var(--tint);
+}
+
+.button:where([data-variant="solid"]) {
+  background: var(--tone);
+  color: #fff;
+}
+.button:where([data-variant="solid"]):hover {
+  background: var(--solid);
+}
+.button:where([data-variant="ghost"], [data-variant="quiet"]) {
+  border: 0;
+  background: transparent;
+}
+.button:where([data-variant="ghost"], [data-variant="quiet"]):hover {
+  background: var(--tint);
+}
+.button:where([data-variant="quiet"]) {
+  font-weight: 400;
+}
+.button:where([data-variant="quiet"][data-color="accent"]) {
+  color: var(--muted);
+}
+
+.button:where([data-size="small"]) {
+  min-height: 36px;
+  padding: 0 8px;
+  font-size: 14px;
+}
+.icon {
+  width: 44px;
+  padding: 0;
+}
+
+.button:is(:disabled, [aria-disabled="true"]),
+.button:is(:disabled, [aria-disabled="true"]):hover {
+  border-color: var(--disabled);
+  background: var(--disabled);
+  color: var(--muted);
+  cursor: default;
+}
+
+@media (max-width: 760px) {
+  .button {
+    white-space: normal;
+  }
+  .button[data-size="small"] {
+    min-height: 44px;
+  }
+}

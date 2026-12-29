@@ -1,0 +1,36 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* tabela, także w ramce do przewijania albo z przyciskami stron, stoi trochę dalej od tytułu niż pola */
+.section > :is(table, :has(> table)) {
+  margin-top: 4px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 28px;
+}
+
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  padding-top: 18px;
+  border-top: 1px solid var(--text);
+}
+.splitHead {
+  flex: 1 1 208px;
+}
+.splitText {
+  max-width: 34ch;
+  margin-top: 6px;
+}
+.splitBody {
+  flex: 999 1 540px;
+  min-width: 0;
+}

@@ -15,5 +15,6 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["src/test/setup.ts"],
     restoreMocks: true,
+    css: { include: /\.css\?raw$/ }, // treść stylów czyta tylko styles.test.ts; komponenty dostają same nazwy klas
   },
 });

@@ -3,7 +3,7 @@ import { useFormContext } from "react-hook-form";
 import { useT } from "../../i18n";
 import { formatDate } from "../../lib/dates";
 import type { Invoice, Preview } from "../../types";
-import { Cell, CheckboxField, Field, Input, Select, Text } from "../../ui";
+import { Cell, CellValue, CheckboxField, Field, Input, Select, Text } from "../../ui";
 import type { SectionProps } from "./types";
 
 /** Waluta, a dla obcej także kurs i przeliczenie na PDF. */
@@ -70,11 +70,11 @@ function RateInfo({ id, preview }: { id: string; preview: Preview | undefined })
     <Cell span={6} readOnly id={id}>
       {r && (
         <>
-          <span className="cell-value">
+          <CellValue>
             {r.table
               ? t("form.rateInfo", { rate: r.rate, table: r.table, date: formatDate(r.date ?? "") })
               : t("form.rateInfoManual", { rate: r.rate })}
-          </span>{" "}
+          </CellValue>{" "}
           <Text size="small" color="muted">
             {notes && notes.filter(Boolean).join(" ")}
           </Text>

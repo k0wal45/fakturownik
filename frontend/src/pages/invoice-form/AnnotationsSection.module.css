@@ -1,0 +1,13 @@
+.annotations {
+  border: 1px solid var(--edge);
+}
+.annotations summary {
+  padding: 12px 14px;
+}
+.title {
+  display: inline;
+}
+/* siatka wewnątrz ramki: boki i dół rysuje już ramka */
+.fields {
+  padding: 1px 0 0;
+}

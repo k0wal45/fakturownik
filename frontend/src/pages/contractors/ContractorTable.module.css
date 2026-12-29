@@ -1,0 +1,57 @@
+.table thead th:first-child {
+  width: 32%;
+}
+.table thead th:nth-child(2) {
+  width: 21%;
+}
+.table .actions {
+  padding-top: 2px;
+}
+
+@container (width > 728px) {
+  .table :is(th, td):first-child {
+    padding-left: 10px;
+  }
+  .table tbody :is(th, td) {
+    height: 63px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    vertical-align: top;
+  }
+  .table td > span {
+    display: block;
+  }
+}
+
+/* karta kontrahenta */
+@container (max-width: 728px) {
+  .table tr {
+    grid-template: "name actions" auto "identifier actions" auto "address actions" 1fr / 1fr auto;
+    gap: 2px 12px;
+    padding: 12px 0;
+  }
+  .name {
+    grid-area: name;
+  }
+  .identifier {
+    grid-area: identifier;
+    font-size: 14px;
+  }
+  .address {
+    grid-area: address;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .address span:not(:last-child)::after {
+    content: ",";
+  }
+  .actions {
+    grid-area: actions;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .actions > button {
+    padding-right: 0;
+  }
+}

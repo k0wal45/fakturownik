@@ -1,0 +1,14 @@
+/* sekcje, a obok nich podsumowanie, które na wąskim ekranie przechodzi na koniec */
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+}
+.main {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}

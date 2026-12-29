@@ -1,0 +1,39 @@
+.file {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.about {
+  min-width: 0;
+}
+.about > :is(strong, [data-part="note"]) {
+  display: block;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.button {
+  position: relative;
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.button:focus-within {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+.button input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .button {
+    min-height: 44px;
+  }
+}

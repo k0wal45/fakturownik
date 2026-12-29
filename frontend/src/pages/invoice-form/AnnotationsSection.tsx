@@ -2,6 +2,7 @@ import { useFormContext } from "react-hook-form";
 import { useT } from "../../i18n";
 import type { Invoice } from "../../types";
 import { CheckboxField, Fields, Heading, Text } from "../../ui";
+import styles from "./AnnotationsSection.module.css";
 
 const ANNOTATIONS = ["reverseCharge", "splitPayment", "cashMethod", "selfBilling", "triangular"] as const;
 
@@ -16,12 +17,16 @@ export default function AnnotationsSection({ values }: { values: Invoice }) {
   const reverseCharge = { label: t("form.reverseCharge"), error: errors?.reverseCharge?.message, span: 6 } as const;
 
   return (
-    <details className="annotations" open={errors ? true : undefined}>
+    <details className={styles.annotations} open={errors ? true : undefined}>
       <summary>
-        <Heading as="h2">{t("form.annotations")}</Heading>{" "}
-        <Text color="muted">{marked.map((k) => t(`form.${k}`)).join(", ")}</Text>
+        <Heading as="h2" className={styles.title}>
+          {t("form.annotations")}
+        </Heading>{" "}
+        <Text size="medium" color="muted">
+          {marked.map((k) => t(`form.${k}`)).join(", ")}
+        </Text>
       </summary>
-      <Fields>
+      <Fields className={styles.fields}>
         {reverseForced ? (
           <CheckboxField key="forced" {...reverseCharge} note={t("form.reverseForced")} checked disabled />
         ) : (

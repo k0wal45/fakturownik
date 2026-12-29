@@ -1,0 +1,142 @@
+/* pozycje wyglądają jak tabela, ale każda jest osobną grupą pól */
+.item {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 36fr) minmax(64px, 11fr) minmax(56px, 9fr) minmax(80px, 13fr) minmax(84px, 13fr)
+    minmax(100px, 18fr);
+  gap: 1px;
+}
+.head span {
+  padding: 7px 10px;
+  background: var(--panel);
+  outline: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.head :nth-child(n + 3):not(:nth-child(5)) {
+  text-align: right;
+}
+
+.field,
+.net,
+.foot {
+  grid-column: auto;
+  gap: 0;
+  padding: 0;
+}
+/* etykiety zastępuje wiersz nagłówków, ale czytnik ekranu nadal je zna */
+:is(.field, .net) [data-part="label"] {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.field :is(input, select) {
+  height: 46px;
+  margin: 0;
+  padding: 0 10px;
+}
+.field select {
+  padding: 0 6px;
+}
+.field [inputmode="decimal"] {
+  text-align: right;
+}
+.field [data-part="note"] {
+  padding: 0 10px 8px;
+}
+
+.net {
+  padding: 0 10px;
+  text-align: right;
+  white-space: nowrap;
+}
+.net strong {
+  line-height: 46px;
+}
+.currency {
+  display: none;
+}
+
+.foot {
+  grid-column: 1 / -1;
+}
+.foot summary {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+/* siatka wewnątrz ramki: boki i dół rysuje już ramka */
+.codes {
+  padding: 1px 0 0;
+}
+.remove {
+  position: absolute;
+  top: 0;
+  right: 2px;
+}
+
+/* przy oknie 1140–1280 px: miejsce na strzałkę listy zajmowałoby połowę pola jednostki */
+@container (min-width: 896px) and (max-width: 1040px) {
+  .field [list]::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+}
+
+/* każda pozycja jest osobną siatką dwóch kolumn, z etykietami w polach */
+@container (max-width: 728px) {
+  .item {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .head {
+    display: none;
+  }
+  .field,
+  .net {
+    grid-column: 1 / -1;
+  }
+  .field[data-half] {
+    grid-column: auto;
+  }
+  :is(.field, .net) [data-part="label"] {
+    position: static;
+    clip-path: none;
+  }
+
+  .field {
+    gap: 2px;
+    padding: 9px 14px 10px;
+  }
+  .field :is(input, select) {
+    height: 26px;
+    padding: 0;
+  }
+  .field select {
+    margin-left: -4px;
+  }
+  .field [inputmode="decimal"] {
+    text-align: left;
+  }
+  .field [data-part="note"] {
+    padding: 0;
+  }
+
+  .net {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+  }
+  .net strong {
+    line-height: 44px;
+  }
+  .currency {
+    display: inline;
+  }
+  .foot summary {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+}

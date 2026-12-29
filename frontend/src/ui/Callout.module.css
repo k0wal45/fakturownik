@@ -1,0 +1,17 @@
+.callout {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+}
+.callout:where([data-color="warning"]) {
+  background: var(--note);
+  color: var(--note-text);
+}
+.callout:where([data-color="danger"]) {
+  background: var(--error-bg);
+  color: #7a1a12;
+}
+.callout:where([data-color="accent"]) {
+  background: var(--selected);
+}

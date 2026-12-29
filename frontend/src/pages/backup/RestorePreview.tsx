@@ -2,6 +2,7 @@ import { useT } from "../../i18n";
 import type { BackupPreview } from "../../types";
 import { Button, Callout, Flex, Heading, Table, Text } from "../../ui";
 import { formatDateTime } from "./format";
+import styles from "./RestorePreview.module.css";
 
 type Props = { preview: BackupPreview; ksefEnv: string; busy: boolean; onRestore: () => void };
 
@@ -9,12 +10,12 @@ type Props = { preview: BackupPreview; ksefEnv: string; busy: boolean; onRestore
 export default function RestorePreview({ preview, ksefEnv, busy, onRestore }: Props) {
   const t = useT();
   return (
-    <Flex direction="column" align="start" gap={16} className="preview">
+    <Flex direction="column" align="start" gap={16} className={styles.preview}>
       <Heading as="h3">{t("backup.preview", { date: formatDateTime(preview.createdAt) })}</Heading>
       <Text as="p" size="medium" color="muted">
         {t("backup.version", { version: preview.appVersion })}
       </Text>
-      <Table.Root>
+      <Table.Root className={styles.table}>
         <Table.Header>
           <Table.Row>
             <Table.Cell />

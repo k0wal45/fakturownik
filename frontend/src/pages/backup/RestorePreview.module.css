@@ -1,0 +1,14 @@
+.preview {
+  padding: 18px;
+  background: var(--panel);
+}
+.table {
+  --row-height: 40px;
+  max-width: 560px;
+}
+.table thead td {
+  border-bottom: 1px solid var(--text);
+}
+.table tbody th {
+  font-weight: 400;
+}

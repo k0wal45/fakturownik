@@ -3,6 +3,7 @@ import { api } from "../../api";
 import ErrorMessage from "../../components/ErrorMessage";
 import { useT } from "../../i18n";
 import { Button, Field, Fields, Flex, Input } from "../../ui";
+import styles from "./LoginForm.module.css";
 
 export default function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   const t = useT();
@@ -27,11 +28,11 @@ export default function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   }
 
   return (
-    <Flex asChild direction="column" gap={24}>
+    <Flex asChild direction="column" gap={24} className={styles.form}>
       <form onSubmit={submit}>
         <Fields>
           <Field label={t("login.password")}>
-            <span className="with-icon">
+            <Flex align="center" gap={8}>
               <Input
                 type={visible ? "text" : "password"}
                 autoComplete="current-password"
@@ -42,10 +43,10 @@ export default function LoginForm({ onSuccess }: { onSuccess: () => void }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
-              <Button variant="ghost" size="small" onClick={() => setVisible(!visible)}>
+              <Button variant="ghost" size="small" className={styles.reveal} onClick={() => setVisible(!visible)}>
                 {t(visible ? "login.hide" : "login.show")}
               </Button>
-            </span>
+            </Flex>
           </Field>
         </Fields>
         <ErrorMessage messages={[error]} />

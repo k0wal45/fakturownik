@@ -1,0 +1,10 @@
+/* pod prawą kolumną sekcji (SplitSection: 208 + 32), dopóki mieści się ona obok lewej */
+.actions {
+  margin-left: 240px;
+}
+
+@container (max-width: 779px) {
+  .actions {
+    margin-left: 0;
+  }
+}

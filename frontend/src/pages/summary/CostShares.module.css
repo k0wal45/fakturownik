@@ -1,0 +1,15 @@
+.table {
+  --row-height: 40px;
+}
+.table tbody th {
+  font-weight: 400;
+}
+.table thead th:nth-child(2) {
+  width: 38%;
+}
+.bar {
+  display: block;
+  width: 100%;
+  height: 10px;
+  fill: var(--action);
+}

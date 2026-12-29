@@ -31,7 +31,7 @@ function ConfirmDialog({ title, text, action, answer }: Question & { answer: Ans
   return (
     <Dialog.Root open onOpenChange={() => answer(confirmed.current)}>
       <Dialog.Content>
-        <div className="dialog-body">
+        <Dialog.Body>
           <Dialog.Title>{title}</Dialog.Title>
           <Dialog.Description>{text}</Dialog.Description>
           <Dialog.Actions>
@@ -40,7 +40,7 @@ function ConfirmDialog({ title, text, action, answer }: Question & { answer: Ans
               {action}
             </Dialog.Close>
           </Dialog.Actions>
-        </div>
+        </Dialog.Body>
       </Dialog.Content>
     </Dialog.Root>
   );

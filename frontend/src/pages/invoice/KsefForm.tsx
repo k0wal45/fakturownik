@@ -49,22 +49,38 @@ export default function KsefForm({ invoice, onSaved }: Props) {
   }
 
   return (
-    <form className="dialog-body" onSubmit={submit} noValidate>
-      <Dialog.Title>{t(invoice.ksefNumber ? "ksef.change" : "ksef.enter")}</Dialog.Title>
-      <Fields>
-        <Field label={t("ksef.number")} error={errors.ksefNumber} hint={t("ksef.numberHint")}>
-          <Input name="ksefNumber" defaultValue={invoice.ksefNumber} autoComplete="off" spellCheck={false} />
-        </Field>
-        <FileField label={t("ksef.upo")} error={errors.upo} hint={t("ksef.upoHint")} optional name="upo" accept={XML} />
-        <FileField label={t("ksef.xml")} error={errors.xml} hint={t("ksef.xmlHint")} optional name="xml" accept={XML} />
-      </Fields>
-      <ErrorMessage messages={message} />
-      <Dialog.Actions>
-        <Dialog.Close disabled={busy}>{t("common.cancel")}</Dialog.Close>
-        <Button type="submit" variant="solid" disabled={busy}>
-          {t(busy ? "common.saving" : "common.save")}
-        </Button>
-      </Dialog.Actions>
-    </form>
+    <Dialog.Body asChild>
+      <form onSubmit={submit} noValidate>
+        <Dialog.Title>{t(invoice.ksefNumber ? "ksef.change" : "ksef.enter")}</Dialog.Title>
+        <Fields>
+          <Field label={t("ksef.number")} error={errors.ksefNumber} hint={t("ksef.numberHint")}>
+            <Input name="ksefNumber" defaultValue={invoice.ksefNumber} autoComplete="off" spellCheck={false} />
+          </Field>
+          <FileField
+            label={t("ksef.upo")}
+            error={errors.upo}
+            hint={t("ksef.upoHint")}
+            optional
+            name="upo"
+            accept={XML}
+          />
+          <FileField
+            label={t("ksef.xml")}
+            error={errors.xml}
+            hint={t("ksef.xmlHint")}
+            optional
+            name="xml"
+            accept={XML}
+          />
+        </Fields>
+        <ErrorMessage messages={message} />
+        <Dialog.Actions>
+          <Dialog.Close disabled={busy}>{t("common.cancel")}</Dialog.Close>
+          <Button type="submit" variant="solid" disabled={busy}>
+            {t(busy ? "common.saving" : "common.save")}
+          </Button>
+        </Dialog.Actions>
+      </form>
+    </Dialog.Body>
   );
 }

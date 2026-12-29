@@ -1,8 +1,10 @@
+import styles from "./icons.module.css";
+
 /** Małe ikony 18×18 rysowane kolorem tekstu. Są ozdobą, więc czytnik ekranu je pomija. */
 function icon(path: string) {
   return function Icon() {
     return (
-      <svg className="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
+      <svg className={styles.icon} aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
         <path d={path} />
       </svg>
     );

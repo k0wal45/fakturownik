@@ -1,0 +1,102 @@
+/*
+ * Reguły dla komórek mają w :where() całe położenie, więc każda waży tyle co jedna klasa:
+ * klasa podana komórce z zewnątrz wygrywa. Wysokość wierszy zmienia --row-height na tabeli.
+ */
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.table :where(th, td) {
+  padding: 0 12px 0 0;
+  text-align: left;
+  font-weight: 400;
+}
+
+.table :where(thead th) {
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--text);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.table :where(tbody th, tbody td) {
+  height: var(--row-height, 48px);
+  padding-top: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.table :where(tbody th) {
+  font-weight: 600;
+}
+.table :where(tbody th) a {
+  color: inherit;
+  text-decoration-color: var(--edge);
+}
+.table :where(tbody tr:hover > *) {
+  background: #f3f7f4;
+}
+.table :where(tbody [data-state="selected"] > *) {
+  background: var(--selected);
+}
+
+.table :where(tfoot th, tfoot td) {
+  padding-top: 12px;
+  border-top: 1px solid var(--text);
+  font-weight: 700;
+}
+
+.table :where([data-justify="end"]) {
+  padding-right: 0;
+  padding-left: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+.table :where(thead [data-justify="end"]) {
+  white-space: normal;
+}
+.actions {
+  padding: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* szeroka tabela przewija się w swojej ramce, a nie razem ze stroną */
+.scroll {
+  margin: 0 -5px;
+  padding: 0 5px; /* miejsce na obwódkę fokusu, którą ucięłaby ramka */
+  overflow-x: auto;
+}
+
+/* wiersze układają się jak karty; miejsca w karcie ustala tabela, która ich używa */
+@container (max-width: 728px) {
+  .cards,
+  .cards tbody {
+    display: block;
+  }
+  .cards thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .cards tbody {
+    border-top: 1px solid var(--text);
+  }
+  .cards tr {
+    display: grid;
+    gap: 5px 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .cards tr:hover > * {
+    background: none;
+  }
+  .cards tbody :is(th, td) {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+  .cards .actions > :last-child {
+    padding-right: 0;
+  }
+}

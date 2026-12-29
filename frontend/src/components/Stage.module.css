@@ -1,0 +1,22 @@
+.stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.marks {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.mark {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--action);
+}
+.reached {
+  background: var(--action);
+}
+.skipped {
+  height: 2px;
+}

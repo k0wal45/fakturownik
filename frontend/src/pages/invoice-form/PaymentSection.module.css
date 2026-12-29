@@ -1,0 +1,18 @@
+.terms {
+  display: flex;
+  gap: 6px;
+  padding-top: 6px;
+}
+.term {
+  min-height: 32px;
+  padding: 0 10px;
+}
+.term[aria-pressed="true"] {
+  background: var(--selected);
+}
+
+@container (max-width: 728px) {
+  .term {
+    min-height: 44px;
+  }
+}

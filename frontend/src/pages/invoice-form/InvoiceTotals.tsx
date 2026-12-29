@@ -2,6 +2,7 @@ import { useLang, useT } from "../../i18n";
 import { formatAmount, formatNumber } from "../../lib/money";
 import type { Preview } from "../../types";
 import { Table, Text } from "../../ui";
+import styles from "./InvoiceTotals.module.css";
 
 type Props = { totals: Preview["totals"] | undefined; currency: string };
 
@@ -18,7 +19,7 @@ export default function InvoiceTotals({ totals, currency }: Props) {
   }
   return (
     <>
-      <Table.Root className="totals">
+      <Table.Root className={styles.table}>
         <Table.Header>
           <Table.Row>
             <Table.ColumnHeaderCell>{t("form.group")}</Table.ColumnHeaderCell>
@@ -38,7 +39,7 @@ export default function InvoiceTotals({ totals, currency }: Props) {
           ))}
         </Table.Body>
       </Table.Root>
-      <p className="total">
+      <p className={styles.total}>
         <span>{t("form.total")}</span> <strong>{formatAmount(totals.gross, currency, lang)}</strong>
       </p>
       {totals.vatPln && <InZloty label={t("form.vatPln")} amount={totals.vatPln} />}
@@ -50,7 +51,7 @@ export default function InvoiceTotals({ totals, currency }: Props) {
 function InZloty({ label, amount }: { label: string; amount: string }) {
   const lang = useLang();
   return (
-    <p className="total-pln">
+    <p className={styles.inZloty}>
       <Text color="muted">{label}</Text> <span>{formatAmount(amount, "PLN", lang)}</span>
     </p>
   );
