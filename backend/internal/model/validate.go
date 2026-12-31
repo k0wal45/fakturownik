@@ -228,7 +228,7 @@ func (i *Invoice) Normalize() {
 		i.Payment.PaidDate = ""
 	}
 	if i.Currency == "PLN" {
-		i.ExchangeRate, i.ShowPlnConversion = ExchangeRate{Mode: RateNBP}, false
+		i.ExchangeRate, i.ShowPlnConversion, i.PlnConversion = ExchangeRate{Mode: RateNBP}, false, PlnChoice{}
 	} else if i.ExchangeRate.Mode != RateManual {
 		i.ExchangeRate.Rate = ""
 	}

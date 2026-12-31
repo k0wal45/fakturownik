@@ -1,4 +1,4 @@
-import { useLang, useT } from "../../i18n";
+import { useT } from "../../i18n";
 import { formatAmount } from "../../lib/money";
 import type { MonthSummary } from "../../types";
 import { Heading, Text } from "../../ui";
@@ -37,7 +37,6 @@ export default function IncomeEquation({ data }: { data: MonthSummary }) {
 type TermProps = { label: string; amount: string; note: string; result?: boolean };
 
 function Term({ label, amount, note, result }: TermProps) {
-  const lang = useLang();
   return (
     <div className={cx(styles.term, result && styles.result)}>
       {result ? (
@@ -47,7 +46,7 @@ function Term({ label, amount, note, result }: TermProps) {
       ) : (
         <span className={styles.label}>{label}</span>
       )}
-      <strong>{formatAmount(amount, "PLN", lang)}</strong>
+      <strong>{formatAmount(amount, "PLN")}</strong>
       <Text size="small" color="muted" className={styles.note}>
         {note}
       </Text>

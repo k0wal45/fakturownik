@@ -93,6 +93,7 @@ export const preview: Preview = {
   },
   rate: { rate: "4.2815", table: "242/A/NBP/2026", date: "2026-12-14" },
   rateReference: { date: "2026-12-15", kind: "SALE" },
+  plnConversion: { main: true, polish: true },
   fields: {},
   warnings: ["Przykładowe ostrzeżenie"],
 };
@@ -113,7 +114,9 @@ export const xmlView = {
   invoice: { saleDateMode: "SINGLE_DATE", showPlnConversion: true, buyer: { idType: "EU_VAT" } },
   seller,
   totals: preview.totals,
-  rate: null,
+  rate: preview.rate,
+  grossPln: "8220.48",
+  plnConversion: { main: true, polish: true },
   hash: "abc",
   qrUrl: "",
   hasKsefXml: false,

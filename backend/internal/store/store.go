@@ -93,6 +93,9 @@ func ident(b model.Buyer) any {
 	}
 }
 
+// SameContractor mówi, czy obaj nabywcy to ten sam zapisany kontrahent.
+func SameContractor(a, b model.Buyer) bool { return ident(a) == ident(b) }
+
 func (s *Store) Contractors(ctx context.Context) ([]Contractor, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id, data FROM contractors ORDER BY name COLLATE NOCASE, id`)
 	if err != nil {
@@ -144,6 +147,23 @@ func (s *Store) UpdateContractor(ctx context.Context, id int64, b model.Buyer) e
 
 func (s *Store) DeleteContractor(ctx context.Context, id int64) error {
 	return changed(s.db.ExecContext(ctx, `DELETE FROM contractors WHERE id = ?`, id))
+}
+
+// PlnChoice zwraca wybór zapamiętany dla nabywcy; pusty, gdy nie ma go wśród kontrahentów.
+func (s *Store) PlnChoice(ctx context.Context, b model.Buyer) (model.PlnChoice, error) {
+	var c model.PlnChoice
+	err := s.db.QueryRowContext(ctx, `SELECT pln_main, pln_polish FROM contractors WHERE ident = ?`, ident(b)).Scan(&c.Main, &c.Polish)
+	if errors.Is(err, sql.ErrNoRows) {
+		return model.PlnChoice{}, nil
+	}
+	return c, err
+}
+
+// SavePlnChoice zapamiętuje wybór; nil zostawia poprzedni. Nabywcy bez identyfikatora nie da się rozpoznać.
+func (s *Store) SavePlnChoice(ctx context.Context, b model.Buyer, c model.PlnChoice) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE contractors SET pln_main = COALESCE(?, pln_main), pln_polish = COALESCE(?, pln_polish)
+		WHERE ident = ?`, c.Main, c.Polish, ident(b))
+	return err
 }
 
 func changed(res sql.Result, err error) error {

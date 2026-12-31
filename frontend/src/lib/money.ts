@@ -21,9 +21,11 @@ export function parseToGrosze(input: string): number | null {
   return zl * 100 + gr;
 }
 
+// Zapis liczb jest wspólny dla obu języków interfejsu i dla PDF: "1 920,00".
+
 /** Kwota z backendu ("1920.00") do wyświetlenia. Do obliczeń nie używać. */
-export function formatAmount(amount: string, currency: string, lang: "pl" | "en"): string {
-  return new Intl.NumberFormat(lang === "en" ? "en-GB" : "pl-PL", {
+export function formatAmount(amount: string, currency: string): string {
+  return new Intl.NumberFormat("pl-PL", {
     style: "currency",
     currency,
     currencyDisplay: "code",
@@ -31,9 +33,21 @@ export function formatAmount(amount: string, currency: string, lang: "pl" | "en"
   }).format(Number(amount));
 }
 
+/** Kurs z backendu ("4.2815"): bez zaokrąglania i dopisywania zer. */
+export function formatRate(rate: string): string {
+  return rate.replace(".", ",");
+}
+
+const whole = new Intl.NumberFormat("pl-PL", { useGrouping: "always", maximumFractionDigits: 0 });
+
+/** Kwota w pełnych złotych ("8220"). */
+export function formatWhole(amount: string): string {
+  return whole.format(Number(amount));
+}
+
 /** Ta sama kwota bez waluty, do kolumn tabeli. */
-export function formatNumber(amount: string, lang: "pl" | "en"): string {
-  return new Intl.NumberFormat(lang === "en" ? "en-GB" : "pl-PL", {
+export function formatNumber(amount: string): string {
+  return new Intl.NumberFormat("pl-PL", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
     useGrouping: "always",

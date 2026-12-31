@@ -1,6 +1,6 @@
-import { useLang, useT } from "../../i18n";
+import { useT } from "../../i18n";
 import { formatDate } from "../../lib/dates";
-import { formatAmount } from "../../lib/money";
+import { formatAmount, formatRate } from "../../lib/money";
 import type { MonthSummary } from "../../types";
 import { Callout, Link, Section, Table, Text } from "../../ui";
 import styles from "./RevenueSection.module.css";
@@ -22,8 +22,7 @@ export default function RevenueSection({ data }: { data: MonthSummary }) {
 
 function RevenueTable({ data }: { data: MonthSummary }) {
   const t = useT();
-  const lang = useLang();
-  const pln = (amount: string) => formatAmount(amount, "PLN", lang);
+  const pln = (amount: string) => formatAmount(amount, "PLN");
   return (
     <Table.ScrollArea label={t("summary.revenue")}>
       <Table.Root className={styles.table}>
@@ -49,9 +48,9 @@ function RevenueTable({ data }: { data: MonthSummary }) {
               <Table.Cell>
                 <Text color="muted">{formatDate(v.saleDate)}</Text>
               </Table.Cell>
-              <Table.Cell justify="end">{formatAmount(v.net, v.currency, lang)}</Table.Cell>
+              <Table.Cell justify="end">{formatAmount(v.net, v.currency)}</Table.Cell>
               <Table.Cell justify="end">
-                <Text color="muted">{lang === "pl" ? v.rate.replace(".", ",") : v.rate}</Text>
+                <Text color="muted">{formatRate(v.rate)}</Text>
               </Table.Cell>
               <Table.Cell justify="end">
                 {v.netPln === null ? (

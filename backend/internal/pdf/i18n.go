@@ -22,11 +22,10 @@ var localeFiles embed.FS
 type locale struct {
 	lang           string
 	DateFormat     string            `json:"dateFormat"`
-	Decimal        string            `json:"decimalSeparator"`
-	Thousands      string            `json:"thousandsSeparator"`
 	Texts          map[string]string `json:"texts"`
 	VatRates       map[string]string `json:"vatRates"`
 	Units          map[string]string `json:"units"`
+	Countries      map[string]string `json:"countries"` // nazwy inne niż w model.CountryName
 	PaymentMethods map[string]string `json:"paymentMethods"`
 }
 
@@ -42,7 +41,13 @@ func loadLocale(lang string) (locale, error) {
 	return l, json.Unmarshal(data, &l)
 }
 
-// tr tłumaczy na jeden albo dwa języki. Zapis dat i liczb wyznacza pierwszy.
+// Zapis liczb jest wspólny dla wszystkich języków: "1 920,00".
+const (
+	decimalSeparator   = ","
+	thousandsSeparator = "\u00a0" // twarda spacja: kwota nie może się podzielić na dwie linie
+)
+
+// tr tłumaczy na jeden albo dwa języki. Zapis dat wyznacza pierwszy.
 type tr []locale
 
 func newTr(langs ...string) (tr, error) {
@@ -93,7 +98,12 @@ func (t tr) paymentMethod(code string) string {
 }
 
 func (t tr) country(code string) string {
-	return strings.Join(t.each(func(l locale) string { return model.CountryName(code, l.lang) }), " / ")
+	return strings.Join(t.each(func(l locale) string {
+		if name, ok := l.Countries[code]; ok {
+			return name
+		}
+		return model.CountryName(code, l.lang)
+	}), " / ")
 }
 
 func known(dict map[string]string, key string) string {
@@ -126,12 +136,12 @@ func (t tr) number(d decimal.Decimal, places int32) string {
 	b.WriteString(sign)
 	for i, digit := range whole {
 		if i > 0 && (len(whole)-i)%3 == 0 {
-			b.WriteString(t[0].Thousands)
+			b.WriteString(thousandsSeparator)
 		}
 		b.WriteRune(digit)
 	}
 	if hasFraction {
-		b.WriteString(t[0].Decimal + fraction)
+		b.WriteString(decimalSeparator + fraction)
 	}
 	return b.String()
 }

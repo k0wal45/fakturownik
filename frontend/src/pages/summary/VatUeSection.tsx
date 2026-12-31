@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { useLang, useT } from "../../i18n";
+import { useT } from "../../i18n";
 import { copyText } from "../../lib/clipboard";
 import { formatDate } from "../../lib/dates";
+import { formatWhole } from "../../lib/money";
 import type { MonthSummary } from "../../types";
 import { Button, Callout, Section, Table, Text, VisuallyHidden } from "../../ui";
 import styles from "./VatUeSection.module.css";
@@ -25,9 +26,7 @@ export default function VatUeSection({ data }: { data: MonthSummary }) {
 
 function VatUeTable({ rows }: { rows: MonthSummary["vatUe"] }) {
   const t = useT();
-  const lang = useLang();
   const [copied, setCopied] = useState("");
-  const whole = new Intl.NumberFormat(lang === "en" ? "en-GB" : "pl-PL", { useGrouping: "always" });
   return (
     <>
       <Table.ScrollArea>
@@ -56,7 +55,7 @@ function VatUeTable({ rows }: { rows: MonthSummary["vatUe"] }) {
                     {v.triangular && ` (${t("summary.triangular")})`}
                   </Table.Cell>
                   <Table.Cell justify="end">
-                    <strong>{whole.format(Number(v.total))}</strong>
+                    <strong>{formatWhole(v.total)}</strong>
                   </Table.Cell>
                   <Table.ActionsCell>
                     <Button

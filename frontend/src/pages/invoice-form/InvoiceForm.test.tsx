@@ -237,7 +237,7 @@ test("pod kursem widać, od której daty jest liczony", async () => {
   await scenario();
   await waitFor(() =>
     expect(screen.getByLabelText("Kurs waluty")).toHaveAccessibleDescription(
-      "Kurs 4.4313 z 30.12.2026, tabela 252/A/NBP/2026. Liczy się ostatni dzień roboczy przed datą wykonania (31.12.2026).",
+      "Kurs 4,4313 z 30.12.2026, tabela 252/A/NBP/2026. Liczy się ostatni dzień roboczy przed datą wykonania (31.12.2026).",
     ),
   );
   responses["POST /api/invoices/preview"].body = body("WDT_ISSUE", true);
@@ -273,4 +273,78 @@ test("zmiana typu nabywcy odznacza procedurę trójstronną", async () => {
   await user.click(screen.getByRole("button", { name: "Zapisz wersję roboczą" }));
   await waitFor(() => expect(location.hash).toBe("#/invoices"));
   expect(calls.find((c) => c.url === "/api/invoices?draft=true")!.body.annotations.triangular).toBe(false);
+});
+
+test("kurs można pokazać tylko na wybranej wersji PDF", async () => {
+  const calls = fakeBackend({
+    // serwer podpowiada wybór zapamiętany dla kontrahenta
+    "POST /api/invoices/preview": { body: { ...preview, plnConversion: { main: false, polish: true } } },
+    "POST /api/invoices": { status: 201, body: { id: 7 } },
+  });
+  const user = userEvent.setup();
+  render(<App />);
+  await scenario();
+  const foreign = () => screen.getByLabelText("Kurs i przeliczenie na złote na PDF w języku obcym");
+  const polish = () => screen.getByLabelText("Kurs i przeliczenie na złote na polskim PDF");
+  await waitFor(() => expect(foreign()).not.toBeChecked());
+  expect(polish()).toBeChecked();
+  await user.click(foreign());
+  await user.click(polish());
+  expect(foreign()).toBeChecked();
+  expect(polish()).not.toBeChecked();
+  await fillBuyerAndItem(user);
+  await user.click(screen.getByRole("button", { name: "Generuj XML" }));
+  await waitFor(() => expect(location.hash).toBe("#/invoices/7"));
+  const sent = calls.find((c) => c.method === "POST" && c.url === "/api/invoices")!.body;
+  expect(sent.plnConversion).toEqual({ main: true, polish: false });
+
+  // faktura w złotych nie ma czego przeliczać
+  location.hash = "#/invoices/new";
+  await user.selectOptions(await scenario(), "DOMESTIC_EXEMPT");
+  expect(screen.queryByLabelText(/przeliczenie na złote/)).not.toBeInTheDocument();
+});
+
+test("podpowiedź dla poprzedniej waluty nie zmienia wyboru wersji PDF", async () => {
+  // podgląd faktury w złotych: bez przeliczenia
+  const responses = {
+    "POST /api/invoices/preview": { body: { ...preview, plnConversion: { main: false, polish: false } } } as unknown,
+    "POST /api/invoices": { status: 201, body: { id: 8 } },
+  };
+  const calls = fakeBackend(responses);
+  const user = userEvent.setup();
+  render(<App />);
+  await user.selectOptions(await scenario(), "DOMESTIC_EXEMPT");
+  await screen.findByText("Przykładowe ostrzeżenie");
+  responses["POST /api/invoices/preview"] = new Promise(() => {}); // NBP długo nie odpowiada
+  const later = fakeBackend(responses);
+  await user.selectOptions(screen.getByLabelText("Waluta"), "EUR");
+  expect(screen.getByLabelText(/na PDF w języku obcym/)).toBeChecked();
+  await user.click(screen.getByLabelText(/na polskim PDF/));
+  await user.click(screen.getByRole("button", { name: "Zapisz wersję roboczą" }));
+  await waitFor(() => expect(location.hash).toBe("#/invoices"));
+  const sent = [...calls, ...later].find((c) => c.url === "/api/invoices?draft=true")!.body;
+  // drugie pole nie jest utrwalone, więc zależy od kontrahenta
+  expect(sent.plnConversion).toEqual({ polish: false });
+});
+
+test("inny kontrahent nie przejmuje wyboru wersji PDF z kursem", async () => {
+  const contractor = (id: number, nrVatUE: string) => ({
+    ...{ id, idType: "EU_VAT", nip: "", kodUE: "CZ", nrVatUE, idCountry: "", nrId: "", name: `Klient ${id}` },
+    ...{ countryCode: "CZ", addressL1: "Dlouhá 1", addressL2: "", email: "", phone: "", jst: false, gv: false },
+  });
+  const calls = fakeBackend({
+    "GET /api/contractors": [contractor(1, "11111111"), contractor(2, "22222222")],
+    "POST /api/invoices": { status: 201, body: { id: 8 } },
+  });
+  const user = userEvent.setup();
+  render(<App />);
+  const saved = await screen.findByLabelText(/Zapisany kontrahent/);
+  await user.selectOptions(saved, "1");
+  await user.click(screen.getByLabelText(/na PDF w języku obcym/));
+  expect(screen.getByLabelText(/na PDF w języku obcym/)).not.toBeChecked();
+  await user.selectOptions(saved, "2");
+  expect(screen.getByLabelText(/na PDF w języku obcym/)).toBeChecked();
+  await user.click(screen.getByRole("button", { name: "Zapisz wersję roboczą" }));
+  await waitFor(() => expect(location.hash).toBe("#/invoices"));
+  expect(calls.find((c) => c.url === "/api/invoices?draft=true")!.body.plnConversion).toEqual({});
 });

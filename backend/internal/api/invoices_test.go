@@ -247,6 +247,9 @@ func TestVatInForeignCurrencyNeedsRate(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 	inv.ExchangeRate = model.ExchangeRate{Mode: model.RateManual, Rate: "3.9"}
+	if v.GrossPLN != "10111.19" { // 1920 × 4,2815 = 8220,48 oraz VAT z pliku: 1890,71
+		t.Errorf("kwota w złotych: %s", v.GrossPLN)
+	}
 	if v := e.create(inv); v.Rate.Rate != "3.9" || v.Rate.Table != "" {
 		t.Errorf("kurs ręczny: %+v", v.Rate)
 	}
@@ -339,7 +342,7 @@ func TestWDTRate(t *testing.T) {
 	}
 	// PDF liczy dzień odniesienia z pliku XML i musi dojść do tego samego kursu
 	e.upload(v.ID, map[string]string{"ksefNumber": testKsefNumber})
-	v = call[invoiceView](e, "POST", invPath(v.ID, "/pdf"), pdfRequest{Languages: []string{"pl"}, ShowPlnConversion: true}, 200)
+	v = call[invoiceView](e, "POST", invPath(v.ID, "/pdf"), pdfRequest{Languages: []string{"pl"}, PlnConversion: []string{"pl"}}, 200)
 	if v.Rate == nil || v.Rate.Table != "242/A/NBP/2026" || len(v.Warnings) != 0 {
 		t.Fatalf("po utworzeniu PDF: %+v %v", v.Rate, v.Warnings)
 	}

@@ -42,7 +42,8 @@ function PdfForm({ invoice, dict, onChange, onError }: Props) {
   const [language, setLanguage] = useState(invoice.invoice.buyer.idType === "PL_NIP" ? "pl" : "en");
   const [bilingual, setBilingual] = useState(false);
   const [includePolish, setIncludePolish] = useState(true);
-  const [showPln, setShowPln] = useState(invoice.invoice.showPlnConversion);
+  const [plnMain, setPlnMain] = useState(invoice.plnConversion.main);
+  const [plnPolish, setPlnPolish] = useState(invoice.plnConversion.polish);
   const [confirmed, setConfirmed] = useState(false);
   const needsKsef = invoice.outsideKsef && invoice.issueDate >= dict.ksef.onlyFrom;
   const foreign = invoice.currency !== "PLN";
@@ -54,6 +55,15 @@ function PdfForm({ invoice, dict, onChange, onError }: Props) {
       .map((c) => languages.find((l) => l.code === c)?.label[lang] ?? c)
       .join(" + ");
 
+  // pliki, które powstaną, i przeliczenie na złote w każdym z nich
+  const files: { code: string; showPln: boolean; setShowPln: (on: boolean) => void }[] = [];
+  if (language !== "pl") {
+    files.push({ code: bilingual ? `${language}-pl` : language, showPln: plnMain, setShowPln: setPlnMain });
+  }
+  if (language === "pl" || includePolish) {
+    files.push({ code: "pl", showPln: plnPolish, setShowPln: setPlnPolish });
+  }
+
   async function create(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -63,7 +73,7 @@ function PdfForm({ invoice, dict, onChange, onError }: Props) {
           languages: [language],
           bilingual: bilingual && language !== "pl",
           includePolish,
-          showPlnConversion: foreign && showPln,
+          plnConversion: files.filter((f) => foreign && f.showPln).map((f) => f.code),
           outsideConfirmed: needsKsef && confirmed,
         }),
       );
@@ -99,9 +109,16 @@ function PdfForm({ invoice, dict, onChange, onError }: Props) {
               />
             </>
           )}
-          {foreign && (
-            <CheckboxField label={t("pdf.showPln")} checked={showPln} onChange={(e) => setShowPln(e.target.checked)} />
-          )}
+          {foreign &&
+            files.map((f) => (
+              <CheckboxField
+                key={f.code}
+                label={files.length > 1 ? t("pdf.showPlnIn", { language: name(f.code) }) : t("pdf.showPln")}
+                span={files.length > 1 ? 6 : undefined}
+                checked={f.showPln}
+                onChange={(e) => f.setShowPln(e.target.checked)}
+              />
+            ))}
         </Fields>
         {needsKsef && (
           <>

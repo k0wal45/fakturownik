@@ -160,16 +160,16 @@ func TestAllScenariosShowXMLData(t *testing.T) {
 func TestRequiredTexts(t *testing.T) {
 	eu := golden(t, "EU_SERVICES_REVERSE_CHARGE")
 	en := render(t, eu, Options{Lang: "en"})
-	expect(t, en, "Invoice", "24", "day", "not subject to Polish VAT", "PL5265877635", "CZ12345678", "1,920.00 EUR", "Czechia",
+	expect(t, en, "Invoice", "24", "day", "not subject to Polish VAT", "PL5265877635", "CZ12345678", "1 920,00 EUR", "Czech Republic",
 		"Reverse charge – VAT to be accounted for by the recipient (Article 196 of Council Directive 2006/112/EC; Art. 28b of the Polish VAT Act)")
 	reject(t, en, "odwrotne obciążenie", "Sprzedawca")
 	pl := render(t, eu, Options{Lang: "pl"})
-	expect(t, pl, "Faktura", "dzień", "NP", "odwrotne obciążenie", "1 920,00 EUR", "Czechy", "23.11.2026 – 31.12.2026")
+	expect(t, pl, "Faktura", "dzień", "NP", "odwrotne obciążenie", "1 920,00 EUR", "Republika Czeska", "23.11.2026 – 31.12.2026")
 	reject(t, pl, "Reverse charge", "Seller")
 	both := render(t, eu, Options{Lang: "en", Second: "pl"})
-	expect(t, both, "Seller / Sprzedawca", "day / dzień", "Reverse charge – VAT", "odwrotne obciążenie", "Czechia / Czechy", "SWIFT/BIC")
+	expect(t, both, "Seller / Sprzedawca", "day / dzień", "Reverse charge – VAT", "odwrotne obciążenie", "Czech Republic / Republika Czeska", "SWIFT/BIC")
 	reject(t, both, "SWIFT/BIC / SWIFT/BIC")
-	expect(t, render(t, eu, Options{Lang: "cs"}), "Daň odvede zákazník", "Dodavatel", "Polsko")
+	expect(t, render(t, eu, Options{Lang: "cs"}), "Daň odvede zákazník", "Dodavatel", "Polsko", "Česká republika", "1 920,00 EUR")
 
 	exempt := golden(t, "DOMESTIC_EXEMPT")
 	expect(t, render(t, exempt, Options{Lang: "pl"}), "Zwolnienie z VAT na podstawie: art. 113 ust. 1 ustawy o VAT")
@@ -226,14 +226,16 @@ func TestConversion(t *testing.T) {
 	fa := golden(t, "EU_SERVICES_REVERSE_CHARGE")
 	// kurs z XML widać zawsze, przeliczenie kwoty tylko na życzenie
 	plain := render(t, fa, Options{Lang: "en"})
-	expect(t, plain, "1 EUR = 4.2815 PLN")
+	expect(t, plain, "1 EUR = 4,2815 PLN")
 	reject(t, plain, "Net amount in PLN")
 	rate := &Rate{Value: decimal.RequireFromString("4.2815"), Table: "252/A/NBP/2026", Date: "2026-12-30"}
-	expect(t, render(t, fa, Options{Lang: "en", Rate: rate}), "1 EUR = 4.2815 PLN", "table 252/A/NBP/2026 of 2026-12-30", "Net amount in PLN", "8,220.48 PLN")
+	expect(t, render(t, fa, Options{Lang: "en", Rate: rate}), "1 EUR = 4,2815 PLN", "table 252/A/NBP/2026 of 2026-12-30", "Net amount in PLN", "8 220,48 PLN")
 	expect(t, render(t, fa, Options{Lang: "pl", Rate: rate}), "1 EUR = 4,2815 PLN", "tabela 252/A/NBP/2026 z dnia 30.12.2026", "8 220,48 PLN")
 	manual := render(t, fa, Options{Lang: "en", Rate: &Rate{Value: decimal.RequireFromString("4.3")}})
-	expect(t, manual, "1 EUR = 4.3000 PLN")
+	expect(t, manual, "1 EUR = 4,3000 PLN")
 	reject(t, manual, "National Bank")
+	// wersja bez przeliczenia nie pokazuje też kursu
+	reject(t, render(t, fa, Options{Lang: "en", Rate: rate, HideRate: true}), "PLN")
 
 	// faktura poza KSeF nie ma kursu w XML
 	fa.Fa.FaWiersz[0].KursWaluty = ""
@@ -242,7 +244,11 @@ func TestConversion(t *testing.T) {
 	// polski VAT w walucie: kurs i podatek w złotych są w XML, więc PDF pokazuje je zawsze
 	fa = golden(t, "DOMESTIC_VAT")
 	fa.Fa.KodWaluty, fa.Fa.P14_1W, fa.Fa.FaWiersz[0].KursWaluty = "EUR", "1890.71", "4.2815"
-	expect(t, render(t, fa, Options{Lang: "en"}), "1 EUR = 4.2815 PLN", "VAT in PLN", "1,890.71")
+	for _, o := range []Options{{Lang: "en"}, {Lang: "en", Rate: rate, HideRate: true}} {
+		text := render(t, fa, o)
+		expect(t, text, "1 EUR = 4,2815 PLN", "VAT in PLN", "1 890,71")
+		reject(t, text, "Net amount in PLN")
+	}
 }
 
 func TestAnnotationsAndOptionalFields(t *testing.T) {
@@ -306,12 +312,13 @@ func TestNumbers(t *testing.T) {
 	for _, c := range []struct {
 		in     string
 		places int32
-		pl, en string
+		want   string
 	}{
-		{"1920", 2, "1 920,00", "1,920.00"}, {"1920.00", 2, "1 920,00", "1,920.00"}, {"10.50", 2, "10,50", "10.50"}, {"0", 2, "0,00", "0.00"}, {"-1234567.5", 2, "-1 234 567,50", "-1,234,567.50"},
-		{"5.5", 0, "5,5", "5.5"}, {"24", 0, "24", "24"}, {"99.99999999", 2, "99,99999999", "99.99999999"}, {"999", 2, "999,00", "999.00"},
+		{"1920", 2, "1 920,00"}, {"1920.00", 2, "1 920,00"}, {"10.50", 2, "10,50"}, {"0", 2, "0,00"}, {"-1234567.5", 2, "-1 234 567,50"},
+		{"5.5", 0, "5,5"}, {"24", 0, "24"}, {"99.99999999", 2, "99,99999999"}, {"999", 2, "999,00"},
 	} {
-		for lang, want := range map[string]string{"pl": strings.ReplaceAll(c.pl, " ", "\u00a0"), "en": c.en} {
+		want := strings.ReplaceAll(c.want, " ", "\u00a0")
+		for _, lang := range Languages {
 			tr, err := newTr(lang)
 			if err != nil {
 				t.Fatal(err)

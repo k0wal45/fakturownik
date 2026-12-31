@@ -1,7 +1,5 @@
 {
   "dateFormat": "02.01.2006",
-  "decimalSeparator": ",",
-  "thousandsSeparator": " ",
   "texts": {
     "title": "Faktura",
     "issueDate": "Data wystawienia",
@@ -74,6 +72,9 @@
     "5": "5%",
     "4": "4%",
     "3": "3%"
+  },
+  "countries": {
+    "CZ": "Republika Czeska"
   },
   "units": {
     "szt.": "szt.",

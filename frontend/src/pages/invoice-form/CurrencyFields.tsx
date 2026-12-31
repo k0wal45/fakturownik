@@ -2,7 +2,8 @@ import { useId } from "react";
 import { useFormContext } from "react-hook-form";
 import { useT } from "../../i18n";
 import { formatDate } from "../../lib/dates";
-import type { Invoice, Preview } from "../../types";
+import { formatRate } from "../../lib/money";
+import type { Invoice, PlnConversion, Preview } from "../../types";
 import { Cell, CellValue, CheckboxField, Field, Input, Select, Text } from "../../ui";
 import type { SectionProps } from "./types";
 
@@ -18,13 +19,26 @@ export default function CurrencyFields({ dict, values, preview }: SectionProps) 
     errors.exchangeRate?.rate?.message ??
     (values.exchangeRate.mode === "NBP" ? preview?.fields["exchangeRate.rate"] : undefined);
   const ownRate = values.exchangeRate.mode === "MANUAL" || Boolean(rateError);
+  // dopóki użytkownik nie wybierze, obowiązuje wybór zapamiętany dla kontrahenta
+  const all = values.showPlnConversion;
+  const shown = { main: all, polish: all, ...preview?.plnConversion, ...(all && values.plnConversion) };
+
+  function showIn(change: Partial<PlnConversion>) {
+    setValue("showPlnConversion", true);
+    // drugiego pola nie utrwalamy: podgląd mógł być policzony jeszcze dla innej waluty albo innego nabywcy
+    const chosen = all ? values.plnConversion : { main: false, polish: false };
+    setValue("plnConversion", { ...chosen, ...change });
+  }
 
   return (
     <>
       <Field label={t("form.currency")} error={errors.currency?.message} span={foreign ? 2 : 12} half={foreign}>
         <Select
           {...register("currency", {
-            onChange: (e: { target: { value: string } }) => setValue("showPlnConversion", e.target.value !== "PLN"),
+            onChange: (e: { target: { value: string } }) => {
+              setValue("showPlnConversion", e.target.value !== "PLN");
+              setValue("plnConversion", {});
+            },
           })}
         >
           {dict.currencies.map((c) => (
@@ -50,7 +64,18 @@ export default function CurrencyFields({ dict, values, preview }: SectionProps) 
           ) : (
             <RateInfo id={rateId} preview={preview} />
           )}
-          <CheckboxField label={t("form.showPln")} {...register("showPlnConversion")} />
+          <CheckboxField
+            label={t("form.showPlnMain")}
+            span={6}
+            checked={shown.main}
+            onChange={(e) => showIn({ main: e.target.checked })}
+          />
+          <CheckboxField
+            label={t("form.showPlnPolish")}
+            span={6}
+            checked={shown.polish}
+            onChange={(e) => showIn({ polish: e.target.checked })}
+          />
         </>
       )}
     </>
@@ -72,8 +97,8 @@ function RateInfo({ id, preview }: { id: string; preview: Preview | undefined })
         <>
           <CellValue>
             {r.table
-              ? t("form.rateInfo", { rate: r.rate, table: r.table, date: formatDate(r.date ?? "") })
-              : t("form.rateInfoManual", { rate: r.rate })}
+              ? t("form.rateInfo", { rate: formatRate(r.rate), table: r.table, date: formatDate(r.date ?? "") })
+              : t("form.rateInfoManual", { rate: formatRate(r.rate) })}
           </CellValue>{" "}
           <Text size="small" color="muted">
             {notes && notes.filter(Boolean).join(" ")}

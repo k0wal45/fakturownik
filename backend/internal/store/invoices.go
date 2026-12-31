@@ -321,6 +321,27 @@ func (s *Store) SavePDFs(ctx context.Context, v Invoice, rate *Rate, files map[s
 	})
 }
 
+// SaveRate dopisuje kurs do faktury odczytanej jako v. Treść się nie zmienia, więc PDF-y i data zmiany zostają.
+// Zwraca ErrChanged, jeśli faktura zmieniła się od odczytu.
+func (s *Store) SaveRate(ctx context.Context, v Invoice, rate Rate) error {
+	raw, err := toJSON(rate)
+	if err != nil {
+		return err
+	}
+	var old any
+	if v.Rate != nil {
+		if old, err = toJSON(v.Rate); err != nil {
+			return err
+		}
+	}
+	err = changed(s.db.ExecContext(ctx, `UPDATE invoices SET rate = ? WHERE id = ? AND xml = ? AND ksef_xml IS NULL AND rate IS ?`,
+		raw, v.ID, v.XML, old))
+	if errors.Is(err, ErrNotFound) {
+		return ErrChanged
+	}
+	return err
+}
+
 // PDF zwraca zapisany plik.
 func (s *Store) PDF(ctx context.Context, id int64, lang string) ([]byte, error) {
 	var content []byte

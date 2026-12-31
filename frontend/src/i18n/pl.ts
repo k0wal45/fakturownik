@@ -182,7 +182,7 @@ export const pl = {
   "summary.noRate": "brak kursu",
   "summary.revenueTotal": "Suma netto",
   "summary.missingRates":
-    "Suma jest niepełna. Faktury bez zapisanego kursu: {count}. Otwórz je do edycji i wpisz kurs albo zaznacz „Pokaż przeliczenie na złote na PDF”.",
+    "Suma jest niepełna. Faktury bez zapisanego kursu: {count}. Otwórz stronę takiej faktury, a aplikacja uzupełni kurs NBP. Jeśli się nie uda, wpisz go ręcznie w edycji.",
   "summary.vatUe": "VAT-UE (informacja podsumowująca)",
   "summary.vatUeHint":
     "Usługi (np II) według miesiąca wykonania. Dostawy towarów (0% WDT) według miesiąca wystawienia faktury, najpóźniej 15. dnia miesiąca po dostawie.",
@@ -324,7 +324,8 @@ export const pl = {
   "form.rateNBP": "średni NBP (automatycznie)",
   "form.rateManual": "wpisany ręcznie",
   "form.rateValue": "Kurs {currency} w złotych",
-  "form.showPln": "Pokaż przeliczenie na złote na PDF",
+  "form.showPlnMain": "Kurs i przeliczenie na złote na PDF w języku obcym",
+  "form.showPlnPolish": "Kurs i przeliczenie na złote na polskim PDF",
   "form.summary": "Podsumowanie",
   "form.group": "Stawka",
   "form.netShort": "Netto",
@@ -386,6 +387,7 @@ export const pl = {
   "pdf.bilingual": "Wersja dwujęzyczna (z polskim)",
   "pdf.includePolish": "Dołącz wersję polską",
   "pdf.showPln": "Pokaż przeliczenie na złote",
+  "pdf.showPlnIn": "Pokaż przeliczenie na złote: {language}",
   "pdf.create": "Utwórz PDF",
   "pdf.recreate": "Utwórz PDF ponownie",
   "pdf.creating": "Tworzenie…",
@@ -406,4 +408,10 @@ export const pl = {
   "detail.deletePdfText": "Usuniesz dane faktury, plik XML i gotowe PDF-y. Tego nie da się cofnąć.",
   "detail.deleteAction": "Usuń fakturę",
   "detail.period": "Okres",
+  "detail.rateTable": "NBP, tabela {table} z {date}",
+  "detail.rateProvisional": "tymczasowy, właściwej tabeli jeszcze nie ma",
+  "detail.rateFromKsef": "z pliku pobranego z KSeF",
+  "detail.rateNone": "Nie udało się go teraz ustalić.",
+  "detail.rateNoneDraft": "Pojawi się po uzupełnieniu faktury.",
+  "detail.rateNoneKsef": "Plik z KSeF nie ma jednego kursu.",
 } as const;

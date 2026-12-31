@@ -14,9 +14,9 @@ func TestSummary(t *testing.T) {
 	e.create(inv)
 	inv.Number, inv.PeriodTo, inv.IssueDate = "2/12/2026", "2026-11-30", "2026-12-10"
 	november := e.create(inv)
-	inv.Number, inv.Currency, inv.OutsideKsef, inv.ShowPlnConversion = "3/12/2026", "EUR", true, false
+	inv.Number, inv.Currency, inv.OutsideKsef, inv.ShowPlnConversion = "3/12/2026", "USD", true, false
 	inv.PeriodTo = "2026-12-01"
-	e.create(inv) // poza KSeF i bez kursu
+	e.create(inv) // poza KSeF, a NBP „nie działa”, więc bez kursu
 	if rec := e.do("POST", "/api/invoices?draft=true", inv); rec.Code != 201 {
 		t.Fatalf("wersja robocza: %d", rec.Code)
 	}

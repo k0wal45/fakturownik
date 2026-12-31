@@ -47,7 +47,17 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
 - Kurs trafia do XML każdej faktury w walucie obcej, więc kurs tymczasowy albo jego brak blokuje wystawienie
   (można wpisać kurs ręcznie). Wyjątkiem jest faktura poza KSeF bez polskiego VAT-u: tam kurs jest tylko informacją
   na PDF, a jego brak to ostrzeżenie.
-- PDF zawsze pokazuje kurs zapisany w XML. Przełącznik przeliczenia dotyczy tabeli NBP i kwoty netto w złotych.
+- Kurs jest zapisywany z każdą fakturą w walucie obcej, także gdy PDF ma być bez przeliczenia. Fakturze bez kursu
+  (z wersji do 0.2.0) albo z kursem tymczasowym aplikacja dopisuje go przy otwarciu jej strony. Nie zmienia to treści
+  faktury, więc PDF-y i data zmiany zostają. Wersja robocza kursu nie zapisuje, bo jej daty mogą się zmienić.
+- Strona faktury czeka na NBP najwyżej 3 sekundy i otwiera się także bez kursu.
+- Przeliczenie wybiera się osobno dla każdego pliku PDF. Plik bez przeliczenia nie pokazuje też kursu z XML: przy
+  sprzedaży bez polskiego VAT-u nie jest on wymagany. Przy polskim VAT kurs i VAT w złotych zostają zawsze
+  (art. 106e ust. 11 ustawy o VAT).
+- Wybór jest zapamiętany przy kontrahencie (kolumny `pln_main` i `pln_polish`), osobno od danych nabywcy, bo te trafiają
+  do faktury. Zapisuje go wystawienie faktury (tylko pola zmienione w formularzu) i utworzenie PDF.
+  Wybór w formularzu ma pierwszeństwo przed zapamiętanym. „Wystaw podobną” bierze zapamiętany, bo może być
+  nowszy, a gdy go nie ma, wybór z kopiowanej faktury.
 - API NBP odrzuca (403) domyślny nagłówek `User-Agent` biblioteki Go. Wysyłamy ogólną nazwę `invoice-app/1.0`,
   bez nazwy firmy i projektu.
 
@@ -135,6 +145,9 @@ Zasada: gdy opis zadania różni się od XSD lub dokumentacji MF, wygrywa XSD i 
   PDF powstaje bez przeliczenia i z ostrzeżeniem.
 - Adnotacje po angielsku i czesku mają brzmienie z dyrektywy 2006/112/WE („Reverse charge”, „Self-billing”,
   „Cash accounting”, „daň odvede zákazník”, „vystaveno zákazníkem”, „hotovostní účetnictví”).
+- Liczby mają jeden zapis we wszystkich językach PDF i interfejsu: `1 920,00`. Tylko CSV i XML mają własny.
+- Czechy nazywają się na PDF „Republika Czeska”, „Czech Republic” i „Česká republika” (`countries` w plikach językowych).
+  Lista krajów w aplikacji używa krótkiej nazwy, bo tak się jej szuka.
 - Daty na angielskim PDF są w zapisie RRRR-MM-DD, bo 01/02/2026 znaczy co innego w USA i w Europie.
 - Znaki spoza czcionki (np. chińskie, emoji) zastępuje □. Aplikacja ostrzega o tym w formularzu i po wystawieniu faktury.
 

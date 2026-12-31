@@ -1,4 +1,4 @@
-import { useLang, useT } from "../../i18n";
+import { useT } from "../../i18n";
 import { formatAmount } from "../../lib/money";
 import type { MonthSummary } from "../../types";
 import { Section, Table } from "../../ui";
@@ -7,8 +7,7 @@ import styles from "./CostShares.module.css";
 /** Koszty według kategorii. Pasek pokazuje kwotę względem największej kategorii. */
 export default function CostShares({ data }: { data: MonthSummary }) {
   const t = useT();
-  const lang = useLang();
-  const pln = (amount: string) => formatAmount(amount, "PLN", lang);
+  const pln = (amount: string) => formatAmount(amount, "PLN");
   const largest = Math.max(...data.costs.map((c) => Number(c.total)));
   return (
     <Section title={t("summary.costs")}>

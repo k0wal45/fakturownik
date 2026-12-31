@@ -131,7 +131,7 @@ func validateCost(c Cost) error {
 		return badRequest(msg.T("Kwota musi być większa od zera.", "The amount must be greater than zero."))
 	}
 	if c.Amount > maxAmountGrosze {
-		return badRequest(msg.T("Kwota jest zbyt duża (maks. 1 000 000,00 zł).", "The amount is too large (max. PLN 1,000,000.00)."))
+		return badRequest(msg.T("Kwota jest zbyt duża (maks. 1 000 000,00 zł).", "The amount is too large (max. PLN 1 000 000,00)."))
 	}
 	return nil
 }

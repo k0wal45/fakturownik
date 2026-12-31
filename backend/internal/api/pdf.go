@@ -11,17 +11,16 @@ import (
 
 	"github.com/k0wal45/fakturownik/internal/fa3"
 	"github.com/k0wal45/fakturownik/internal/msg"
-	"github.com/k0wal45/fakturownik/internal/nbp"
 	"github.com/k0wal45/fakturownik/internal/pdf"
 	"github.com/k0wal45/fakturownik/internal/store"
 )
 
 type pdfRequest struct {
-	Languages         []string `json:"languages"`
-	Bilingual         bool     `json:"bilingual"` // drugim językiem jest polski
-	IncludePolish     bool     `json:"includePolish"`
-	ShowPlnConversion bool     `json:"showPlnConversion"`
-	OutsideConfirmed  bool     `json:"outsideConfirmed"` // „Rozumiem” przy fakturze poza KSeF od 2027 r.
+	Languages        []string `json:"languages"`
+	Bilingual        bool     `json:"bilingual"` // drugim językiem jest polski
+	IncludePolish    bool     `json:"includePolish"`
+	PlnConversion    []string `json:"plnConversion"`    // pliki z przeliczeniem na złote, np. "en-pl"
+	OutsideConfirmed bool     `json:"outsideConfirmed"` // „Rozumiem” przy fakturze poza KSeF od 2027 r.
 }
 
 // pdfVariant to jeden plik: język główny i opcjonalnie drugi.
@@ -57,8 +56,15 @@ func (req pdfRequest) variants() ([]pdfVariant, error) {
 	if req.IncludePolish {
 		add(pdfVariant{"pl", ""})
 	}
+	for _, name := range req.PlnConversion {
+		if !slices.ContainsFunc(out, func(v pdfVariant) bool { return v.name() == name }) {
+			return nil, invalid(msg.Fields{"plnConversion": msg.T("Przeliczenie dotyczy pliku PDF, który nie powstaje.", "The conversion is for a PDF file that is not being created.")})
+		}
+	}
 	return out, nil
 }
+
+func (req pdfRequest) converts(name string) bool { return slices.Contains(req.PlnConversion, name) }
 
 // createPDF tworzy i zapisuje PDF-y z obowiązującego pliku XML.
 func (s *Server) createPDF(w http.ResponseWriter, r *http.Request) error {
@@ -105,7 +111,7 @@ func (s *Server) createPDF(w http.ResponseWriter, r *http.Request) error {
 	}
 	var warnings []msg.Text
 	var rate *store.Rate
-	if req.ShowPlnConversion {
+	if len(req.PlnConversion) > 0 {
 		if rate, opt.Rate, warnings, err = s.pdfRate(r.Context(), v, doc); err != nil {
 			return err
 		}
@@ -118,10 +124,13 @@ func (s *Server) createPDF(w http.ResponseWriter, r *http.Request) error {
 
 	files := make(map[string][]byte, len(variants))
 	for _, variant := range variants {
-		opt.Lang, opt.Second = variant.lang, variant.second
+		opt.Lang, opt.Second, opt.HideRate = variant.lang, variant.second, !req.converts(variant.name())
 		if files[variant.name()], err = pdf.Render(doc, opt); err != nil {
 			return err
 		}
+	}
+	if len(v.KsefXML) > 0 {
+		rate = nil // jak w keepRate
 	}
 	if err := s.store.SavePDFs(r.Context(), v, rate, files); err != nil {
 		if errors.Is(err, store.ErrChanged) {
@@ -129,6 +138,9 @@ func (s *Server) createPDF(w http.ResponseWriter, r *http.Request) error {
 				"The invoice changed while the PDF was being created. Try again."))
 		}
 		return err
+	}
+	if doc.Fa.KodWaluty != "PLN" {
+		s.rememberConversion(r.Context(), v.Data, variants, req.converts)
 	}
 	return s.writeInvoice(w, r, id, http.StatusOK, warnings)
 }
@@ -154,8 +166,8 @@ func (s *Server) previewPDF(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	opt := pdf.Options{Lang: lang, Preview: true}
-	if v.Data.ShowPlnConversion {
+	opt := pdf.Options{Lang: lang, Preview: true, HideRate: !convertsFile(s.defaultConversion(r.Context(), v.Data), lang)}
+	if !opt.HideRate {
 		if _, opt.Rate, _, err = s.pdfRate(r.Context(), v, doc); err != nil {
 			return err
 		}
@@ -173,53 +185,25 @@ var (
 )
 
 // pdfRate ustala kurs do przeliczenia na złote: do zapisu z PDF i do rysowania.
-// nil oznacza PDF bez przeliczenia.
+// nil oznacza PDF bez przeliczenia, co najwyżej z kursem z pozycji.
 func (s *Server) pdfRate(ctx context.Context, v store.Invoice, doc fa3.Faktura) (*store.Rate, *pdf.Rate, []msg.Text, error) {
-	rate, warnings, err := s.findRate(ctx, v, doc)
-	if err != nil || rate == nil {
-		return nil, nil, warnings, err
+	rate, err := s.findRate(ctx, v, doc)
+	switch {
+	case err != nil && rateUnknown(err):
+		log.Printf("NBP: %v", err)
+		return nil, nil, []msg.Text{msg.T("Nie udało się pobrać kursu z NBP, więc PDF nie ma przeliczenia na złote. Utwórz go ponownie później.",
+			"The NBP rate could not be fetched, so the PDF has no PLN conversion. Create it again later.")}, nil
+	case err != nil || rate == nil:
+		return nil, nil, nil, err
+	case rate.Provisional:
+		return nil, nil, []msg.Text{msg.T("Właściwy kurs NBP nie jest jeszcze opublikowany, więc PDF nie ma przeliczenia na złote. Utwórz go ponownie później.",
+			"The applicable NBP rate has not been published yet, so the PDF has no PLN conversion. Create it again later.")}, nil
 	}
 	value, err := decimal.NewFromString(rate.Rate)
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	return rate, &pdf.Rate{Value: value, Table: rate.Table, Date: rate.Date}, warnings, nil
-}
-
-func (s *Server) findRate(ctx context.Context, v store.Invoice, doc fa3.Faktura) (*store.Rate, []msg.Text, error) {
-	currency := doc.Fa.KodWaluty
-	if currency == "PLN" {
-		return nil, nil, nil
-	}
-	reference := doc.Dates().RateReference().Date
-	// plik z KSeF mógł zmienić walutę albo daty, wtedy zapisany kurs już nie pasuje
-	saved := v.Rate
-	if saved != nil && (saved.Provisional || currency != v.Data.Currency || saved.Table != "" && reference != v.Data.RateReference().Date) {
-		saved = nil
-	}
-	// kurs zapisany w fakturze jest wiążący: inny byłby niezgodny z XML
-	if inXML := doc.Fa.Rate(); inXML != "" {
-		if saved == nil || !sameNumber(saved.Rate, inXML) {
-			return nil, nil, nil // PDF pokaże sam kurs z pozycji
-		}
-		return saved, nil, nil
-	}
-	if saved != nil {
-		return saved, nil, nil
-	}
-	q, err := s.nbp.Before(ctx, currency, reference, s.today())
-	switch {
-	case errors.Is(err, nbp.ErrNoRate), errors.Is(err, nbp.ErrUnavailable), errors.Is(err, nbp.ErrCurrency):
-		log.Printf("NBP: %v", err)
-		return nil, []msg.Text{msg.T("Nie udało się pobrać kursu z NBP, więc PDF nie ma przeliczenia na złote. Utwórz go ponownie później.",
-			"The NBP rate could not be fetched, so the PDF has no PLN conversion. Create it again later.")}, nil
-	case err != nil:
-		return nil, nil, err
-	case q.Provisional:
-		return nil, []msg.Text{msg.T("Właściwy kurs NBP nie jest jeszcze opublikowany, więc PDF nie ma przeliczenia na złote. Utwórz go ponownie później.",
-			"The applicable NBP rate has not been published yet, so the PDF has no PLN conversion. Create it again later.")}, nil
-	}
-	return &store.Rate{Rate: q.Rate, Table: q.Table, Date: q.Date}, nil, nil
+	return rate, &pdf.Rate{Value: value, Table: rate.Table, Date: rate.Date}, nil, nil
 }
 
 func sameNumber(a, b string) bool {

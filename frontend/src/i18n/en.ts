@@ -43,7 +43,7 @@ export const en: Messages = {
   "costs.category": "Category",
   "costs.submit": "Add",
   "costs.saving": "Saving…",
-  "costs.badAmount": "Enter an amount, e.g. 123.45.",
+  "costs.badAmount": "Enter an amount, e.g. 123,45.",
 
   "common.pages": "List pages",
   "common.page": "Page {n}",
@@ -72,7 +72,7 @@ export const en: Messages = {
   "v.plAsEu": "For a Polish business choose the NIP identifier.",
   "v.quantity": "Enter a quantity above zero (up to 6 decimal places).",
   "v.unitPrice": "Enter a net price (up to 8 decimal places).",
-  "v.rate": "Enter a rate, e.g. 4.2815.",
+  "v.rate": "Enter a rate, e.g. 4,2815.",
   "v.period": "The period cannot end before it starts.",
   "v.exemptionPoint": "Fill in the point number of the provision.",
   "v.exemptSeller": "A VAT-exempt seller can only use the rates: zw, np I, np II.",
@@ -184,7 +184,7 @@ export const en: Messages = {
   "summary.noRate": "no rate",
   "summary.revenueTotal": "Net total",
   "summary.missingRates":
-    "The total is incomplete. Invoices without a saved rate: {count}. Edit them and enter a rate or tick “Show PLN conversion on the PDF”.",
+    "The total is incomplete. Invoices without a saved rate: {count}. Open the page of such an invoice and the app will fill in the NBP rate. If that fails, edit it and enter the rate manually.",
   "summary.vatUe": "VAT-UE (EC sales list)",
   "summary.vatUeHint":
     "Services (np II) by month of completion. Supplies of goods (0% WDT) by month of the invoice, no later than the 15th of the month after delivery.",
@@ -328,7 +328,8 @@ export const en: Messages = {
   "form.rateNBP": "NBP average (automatic)",
   "form.rateManual": "entered manually",
   "form.rateValue": "PLN per 1 {currency}",
-  "form.showPln": "Show the PLN conversion on the PDF",
+  "form.showPlnMain": "Rate and PLN conversion on the foreign-language PDF",
+  "form.showPlnPolish": "Rate and PLN conversion on the Polish PDF",
   "form.summary": "Summary",
   "form.group": "Rate",
   "form.netShort": "Net",
@@ -380,7 +381,7 @@ export const en: Messages = {
   "ksef.fromKsef": "The file downloaded from KSeF applies.",
   "outside.title": "From {date} invoices must be issued in KSeF.",
   "outside.text":
-    "The exemption for sales of up to PLN 10,000 a month ends then. “Outside KSeF” is for invoices issued earlier.",
+    "The exemption for sales of up to PLN 10 000 a month ends then. “Outside KSeF” is for invoices issued earlier.",
   "outside.exceptions":
     "Exceptions include invoices for private individuals who do not run a business and an announced total failure of KSeF.",
   "outside.confirm": "I understand, create a PDF of an invoice outside KSeF",
@@ -392,6 +393,7 @@ export const en: Messages = {
   "pdf.bilingual": "Bilingual version (with Polish)",
   "pdf.includePolish": "Include the Polish version",
   "pdf.showPln": "Show the PLN conversion",
+  "pdf.showPlnIn": "Show the PLN conversion: {language}",
   "pdf.create": "Create PDF",
   "pdf.recreate": "Create PDF again",
   "pdf.creating": "Creating…",
@@ -412,4 +414,10 @@ export const en: Messages = {
   "detail.deletePdfText": "The invoice data, the XML file and the PDFs will be deleted. This cannot be undone.",
   "detail.deleteAction": "Delete invoice",
   "detail.period": "Period",
+  "detail.rateTable": "NBP, table {table} of {date}",
+  "detail.rateProvisional": "provisional, the applicable table is not out yet",
+  "detail.rateFromKsef": "from the file downloaded from KSeF",
+  "detail.rateNone": "It could not be determined right now.",
+  "detail.rateNoneDraft": "It will appear once the invoice is filled in.",
+  "detail.rateNoneKsef": "The KSeF file has no single rate.",
 };

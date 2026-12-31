@@ -26,7 +26,9 @@ type Options struct {
 	Lang   string // główny język
 	Second string // drugi język wersji dwujęzycznej; pusty = jeden język
 	Ksef   *Ksef  // nil dla faktury poza KSeF
-	Rate   *Rate  // przeliczenie na złote; nil = bez przeliczenia
+	Rate   *Rate  // przeliczenie na złote; nil = tylko kurs z pliku XML
+	// HideRate: wersja bez kursu i przeliczenia. Przy VAT w złotych kurs i tak zostaje.
+	HideRate bool
 	// Preview: podgląd przed wysłaniem do KSeF, ze znakiem wodnym na każdej stronie
 	Preview bool
 }
@@ -561,13 +563,16 @@ func lineRates(fa fa3.Fa) []string {
 func (d *doc) conversion() {
 	fa := d.fa.Fa
 	rates := lineRates(fa)
-	if fa.KodWaluty == "PLN" || d.o.Rate == nil && len(rates) == 0 {
+	if fa.KodWaluty == "PLN" || (d.o.Rate == nil || d.o.HideRate) && len(rates) == 0 {
+		return
+	}
+	if d.o.HideRate && !slices.ContainsFunc(groups(fa), func(g group) bool { return g.vatPLN != "" }) {
 		return
 	}
 	const label = 60
 	d.heading(d.t.text("conversion"))
 	rate := func(v decimal.Decimal) string { return "1 " + fa.KodWaluty + " = " + d.t.number(v, 4) + " PLN" }
-	if d.o.Rate == nil {
+	if d.o.Rate == nil || d.o.HideRate {
 		for _, r := range rates {
 			d.fact(margin, label, content, d.t.text("rate"), rate(d.amount(r)))
 		}

@@ -7,8 +7,10 @@ w Aplikacji Podatnika KSeF.
 - 7 scenariuszy: usługi dla firmy z UE (odwrotne obciążenie), krajowa z VAT, krajowa ze zwolnieniem, usługi poza UE,
   krajowe odwrotne obciążenie, WDT, eksport towarów
 - każdy XML przechodzi walidację oficjalnego XSD Ministerstwa Finansów, zanim da się go pobrać
-- kurs NBP z ostatniego dnia roboczego przed wykonaniem usługi (albo wystawieniem, gdy tak każe ustawa), sprawdzanie numerów VAT w VIES
-- PDF po angielsku, polsku i czesku, także dwujęzyczny z polskim
+- kurs NBP z ostatniego dnia roboczego przed wykonaniem usługi (albo wystawieniem, gdy tak każe ustawa), sprawdzanie numerów VAT w VIES;
+  kurs jest zapisany przy każdej fakturze w obcej walucie, a jej strona pokazuje go razem z kwotą w złotych
+- PDF po angielsku, polsku i czesku, także dwujęzyczny z polskim; kwoty wszędzie w zapisie `1 920,00`
+- kurs i przeliczenie na złote na wybranych wersjach PDF, np. tylko na polskiej; wybór jest pamiętany dla kontrahenta
 - historia faktur, wersje robocze, „Wystaw podobną”, zapisani kontrahenci
 - ewidencja kosztów w osobnej zakładce
 - podsumowanie miesiąca: przychód, dane do VAT-UE z terminem złożenia, koszty i dochód, eksport do CSV
@@ -29,6 +31,10 @@ Całość to **jeden obraz Dockera** na porcie **8473**: Go serwuje API i zbudow
 4. Skopiuj numer z kolumny „Nr KSeF” na liście faktur (albo pobierz UPO w formacie XML), wróć do Fakturownika
    i kliknij **Wpisz numer KSeF**. Z wgranego UPO aplikacja sama odczyta numer i sprawdzi, czy KSeF przyjął ten sam plik.
 5. Wybierz język i kliknij **Utwórz PDF**.
+
+Przy obcej walucie w formularzu faktury zaznaczasz, na których PDF-ach ma być kurs i przeliczenie na złote: w języku obcym,
+na polskim, na obu albo na żadnym. Przed utworzeniem PDF możesz to jeszcze zmienić. Przy polskim VAT kurs i VAT
+w złotych są na każdym PDF, bo wymaga tego ustawa.
 
 Jeśli faktura w KSeF różni się od pliku z aplikacji, pobierz jej XML z KSeF i wgraj go razem z numerem.
 Kod QR i PDF powstaną wtedy z tego pliku.
@@ -374,7 +380,7 @@ Język komunikatów wybiera nagłówek `Accept-Language` (`pl`, `en`). Błędy m
 | `POST /api/invoices/{id}/ksef` | `multipart/form-data`: `ksefNumber`, opcjonalnie pliki `upo` i `xml` |
 | `DELETE /api/invoices/{id}/ksef` | cofnięcie wpisania numeru |
 | `GET /api/invoices/{id}/upo` | zapisane UPO |
-| `POST /api/invoices/{id}/pdf` | `{"languages": ["en"], "bilingual": false, "includePolish": true, "showPlnConversion": true, "outsideConfirmed": false}` |
+| `POST /api/invoices/{id}/pdf` | `{"languages": ["en"], "bilingual": false, "includePolish": true, "plnConversion": ["pl"], "outsideConfirmed": false}`; `plnConversion` to nazwy plików z przeliczeniem na złote |
 | `GET /api/invoices/{id}/pdf/{lang}` | plik, np. `en`, `pl`, `cs`, `en-pl` |
 | `POST /api/invoices/{id}/duplicate` | wersja robocza z nowym numerem i datami |
 | `GET /api/costs?month=RRRR-MM`, `POST /api/costs`, `DELETE /api/costs/{id}` | ewidencja kosztów |

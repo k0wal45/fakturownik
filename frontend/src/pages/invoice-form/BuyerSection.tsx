@@ -26,7 +26,13 @@ export default function BuyerSection({ dict, values, contractors }: Props) {
     const found = contractors.find((c) => String(c.id) === contractorId);
     if (!found) return;
     const { id, ...buyer } = found;
+    const previous = buyerId(getValues("buyer"));
     change(buyer);
+    // wybór wersji PDF z kursem był dla poprzedniego kontrahenta, a ten ma swój zapamiętany
+    if (previous && previous !== buyerId(getValues("buyer"))) {
+      setValue("showPlnConversion", getValues("currency") !== "PLN");
+      setValue("plnConversion", {});
+    }
   }
 
   return (

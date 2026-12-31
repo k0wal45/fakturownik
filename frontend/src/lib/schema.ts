@@ -137,6 +137,7 @@ export function invoiceSchema(t: Translate, vatStatus: VatStatus | undefined): z
       }),
       exchangeRate: z.object({ mode: z.enum(["NBP", "MANUAL"]), rate: z.string() }),
       showPlnConversion: z.boolean(),
+      plnConversion: z.object({ main: z.boolean().optional(), polish: z.boolean().optional() }),
     })
     .superRefine((inv, ctx) => {
       const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: path.split("."), message });

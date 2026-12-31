@@ -1,6 +1,6 @@
 import { useFormContext } from "react-hook-form";
 import CodeOptions from "../../components/CodeOptions";
-import { useLang, useT } from "../../i18n";
+import { useT } from "../../i18n";
 import { formatNumber } from "../../lib/money";
 import type { Dictionaries, Invoice } from "../../types";
 import { Button, Cell, CellLabel, Field, Fields, Input, Select, VisuallyHidden } from "../../ui";
@@ -21,7 +21,6 @@ type Props = {
 /** Pozycja faktury: na komputerze wygląda jak wiersz tabeli, ale jest osobną grupą pól. */
 export default function ItemRow({ index: i, vatRates, gtu, net, currency, onRemove }: Props) {
   const t = useT();
-  const lang = useLang();
   const { register, formState } = useFormContext<Invoice>();
   const errors = formState.errors.items?.[i];
   return (
@@ -49,7 +48,7 @@ export default function ItemRow({ index: i, vatRates, gtu, net, currency, onRemo
       <Cell readOnly className={styles.net}>
         <CellLabel>{t("form.net")}</CellLabel>
         <strong>
-          {net ? formatNumber(net, lang) : "—"}
+          {net ? formatNumber(net) : "—"}
           {net && <span className={styles.currency}> {currency}</span>}
         </strong>
       </Cell>

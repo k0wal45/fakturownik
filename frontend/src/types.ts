@@ -105,7 +105,8 @@ export type Invoice = {
     paidDate: string;
   };
   exchangeRate: { mode: "NBP" | "MANUAL"; rate: string };
-  showPlnConversion: boolean;
+  showPlnConversion: boolean; // false wyłącza przeliczenie w każdej wersji PDF
+  plnConversion: Partial<PlnConversion>; // czego nie wybrano, jest jak ostatnio dla tego kontrahenta
 };
 
 export type Label = { pl: string; en: string };
@@ -152,6 +153,9 @@ export type Totals = {
   netPln?: string;
 };
 
+/** Które wersje PDF mają kurs i przeliczenie: w języku nabywcy i osobna polska. */
+export type PlnConversion = { main: boolean; polish: boolean };
+
 export type Rate = { rate: string; table?: string; date?: string; provisional?: boolean };
 
 /** Dzień, przed którym szukamy tabeli NBP, i skąd się wziął. */
@@ -161,6 +165,7 @@ export type Preview = {
   totals: Totals | null;
   rate: Rate | null;
   rateReference: RateReference | null; // null dla kursu ręcznego
+  plnConversion?: PlnConversion; // co zaznaczyć, dopóki użytkownik sam nie wybierze
   fields: Record<string, string>;
   warnings: string[];
 };
@@ -226,6 +231,8 @@ export type InvoiceView = InvoiceSummary & {
   seller: Seller | null;
   totals: Totals | null;
   rate: Rate | null;
+  grossPln: string; // pusta dla PLN, bez kursu i w wersji roboczej
+  plnConversion: PlnConversion; // które wersje PDF mają domyślnie przeliczenie na złote
   hash: string;
   qrUrl: string; // pusty bez numeru KSeF
   hasKsefXml: boolean;
@@ -240,7 +247,7 @@ export type PdfRequest = {
   languages: string[];
   bilingual: boolean;
   includePolish: boolean;
-  showPlnConversion: boolean;
+  plnConversion: string[]; // nazwy plików z przeliczeniem, np. "en-pl"
   outsideConfirmed: boolean; // „Rozumiem” przy fakturze poza KSeF od 2027 r.
 };
 

@@ -23,7 +23,7 @@ func TestCreatePDF(t *testing.T) {
 	e := newInvoiceEnv(t)
 	v := e.create(euInvoice())
 	path := invPath(v.ID, "/pdf")
-	req := pdfRequest{Languages: []string{"en"}, IncludePolish: true, ShowPlnConversion: true}
+	req := pdfRequest{Languages: []string{"en"}, IncludePolish: true, PlnConversion: []string{"en", "pl"}}
 	expectError(t, "bez numeru KSeF", e.do("POST", path, toBody(t, req)), 409, "ksef_number_required")
 	if rec := e.upload(v.ID, map[string]string{"ksefNumber": testKsefNumber}); rec.Code != 200 {
 		t.Fatal(rec.Body)
@@ -33,6 +33,7 @@ func TestCreatePDF(t *testing.T) {
 	} {
 		expectError(t, name, e.do("POST", path, body), 422, "languages")
 	}
+	expectError(t, "przeliczenie w pliku, który nie powstaje", e.do("POST", path, `{"languages":["en"],"plnConversion":["pl"]}`), 422, "plnConversion")
 	got := call[invoiceView](e, "POST", path, req, 200)
 	if got.Status != store.PDFGenerated || !slices.Equal(langs(got), []string{"en", "pl"}) || got.Files[0].URL != path+"/en" || len(got.Warnings) != 0 {
 		t.Fatalf("%+v", got)
@@ -135,21 +136,28 @@ func TestPDFRate(t *testing.T) {
 		return e.create(inv)
 	}
 	pdf := func(v invoiceView, conversion bool) invoiceView {
-		return call[invoiceView](e, "POST", invPath(v.ID, "/pdf"), pdfRequest{Languages: []string{"en"}, ShowPlnConversion: conversion}, 200)
+		req := pdfRequest{Languages: []string{"en"}}
+		if conversion {
+			req.PlnConversion = []string{"en"}
+		}
+		return call[invoiceView](e, "POST", invPath(v.ID, "/pdf"), req, 200)
 	}
-	// formularz bez przeliczenia: kurs pobierany dopiero przy tworzeniu PDF
+	// kurs jest zapisany także wtedy, gdy PDF ma być bez przeliczenia
 	v := outside("1/12/2026", func(i *model.Invoice) { i.ShowPlnConversion = false })
-	if v.Rate != nil {
-		t.Fatalf("%+v", v.Rate)
+	if v.Rate == nil || v.Rate.Table != "242/A/NBP/2026" || v.GrossPLN != "8220.48" || v.PlnConversion != (model.PlnConversion{}) {
+		t.Fatalf("%+v", v)
 	}
-	if got := pdf(v, false); got.Rate != nil {
-		t.Errorf("przeliczenie wyłączone: %+v", got.Rate)
+	if got := pdf(v, false); got.Rate == nil || len(got.Warnings) != 0 {
+		t.Errorf("przeliczenie wyłączone: %+v", got)
 	}
 	if got := pdf(v, true); got.Rate == nil || got.Rate.Rate != "4.2815" || got.Rate.Table != "242/A/NBP/2026" {
 		t.Errorf("%+v", got.Rate)
 	}
-	// awaria NBP nie blokuje PDF
+	// awaria NBP nie blokuje PDF ani strony faktury, a ostrzega tylko tam, gdzie miało być przeliczenie
 	usd := outside("2/12/2026", func(i *model.Invoice) { i.Currency = "USD" })
+	if got := pdf(usd, false); got.Rate != nil || got.GrossPLN != "" || len(got.Warnings) != 0 {
+		t.Errorf("%+v", got)
+	}
 	if got := pdf(usd, true); got.Rate != nil || len(got.Warnings) != 1 || !strings.Contains(got.Warnings[0], "NBP") || len(got.Files) != 1 {
 		t.Errorf("%+v", got)
 	}

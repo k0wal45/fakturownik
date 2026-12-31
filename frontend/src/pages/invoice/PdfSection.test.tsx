@@ -61,7 +61,7 @@ test("domyślnie angielski z polską wersją i przeliczeniem", async () => {
     languages: ["en"],
     bilingual: false,
     includePolish: true,
-    showPlnConversion: true,
+    plnConversion: ["en", "pl"],
     outsideConfirmed: false,
   });
   expect(await screen.findByRole("link", { name: "Pobierz PDF: czeski + polski" })).toHaveAttribute(
@@ -84,6 +84,39 @@ test("wybór polskiego ukrywa opcje drugiego języka", async () => {
   expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({
     languages: ["pl"],
     bilingual: false,
-    showPlnConversion: false,
+    plnConversion: [],
   });
+});
+
+test("przeliczenie tylko w wybranej wersji", async () => {
+  const calls = fakeBackend({
+    "GET /api/invoices/7": { ...savedView, plnConversion: { main: false, polish: true } },
+    "POST /api/invoices/7/pdf": withFiles,
+  });
+  const user = userEvent.setup();
+  render(<App />);
+  // stan początkowy to wybór zapamiętany dla kontrahenta
+  expect(await screen.findByLabelText("Pokaż przeliczenie na złote: angielski")).not.toBeChecked();
+  expect(screen.getByLabelText("Pokaż przeliczenie na złote: polski")).toBeChecked();
+  await user.click(screen.getByRole("button", { name: "Utwórz PDF" }));
+
+  await user.click(screen.getByLabelText("Wersja dwujęzyczna (z polskim)"));
+  await user.click(screen.getByLabelText("Pokaż przeliczenie na złote: angielski + polski"));
+  await user.click(screen.getByLabelText("Pokaż przeliczenie na złote: polski"));
+  await user.click(screen.getByRole("button", { name: "Utwórz PDF ponownie" }));
+  const sent = calls.filter((c) => c.method === "POST").map((c) => c.body);
+  expect(sent).toMatchObject([{ plnConversion: ["pl"] }, { plnConversion: ["en-pl"] }]);
+});
+
+test("faktura w złotych nie ma wyboru przeliczenia", async () => {
+  const calls = fakeBackend({
+    "GET /api/invoices/7": { ...savedView, currency: "PLN", rate: null, grossPln: "" },
+    "POST /api/invoices/7/pdf": withFiles,
+  });
+  const user = userEvent.setup();
+  render(<App />);
+  const create = await screen.findByRole("button", { name: "Utwórz PDF" });
+  expect(screen.queryByLabelText(/przeliczenie na złote/)).not.toBeInTheDocument();
+  await user.click(create);
+  expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({ plnConversion: [] });
 });

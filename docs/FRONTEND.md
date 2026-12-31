@@ -1,6 +1,6 @@
 # Funkcje interfejsu
 
-Wszystkie strony, pola i przyciski aplikacji (stan na wersję 0.2.0). Nazwy są takie jak w polskim interfejsie.
+Wszystkie strony, pola i przyciski aplikacji (stan na wersję 0.2.1). Nazwy są takie jak w polskim interfejsie.
 
 **Spis treści**
 
@@ -195,7 +195,7 @@ z tym identyfikatorem już tam jest, jego zapisane dane się nie zmieniają.
 | Waluta | lista | tak | według scenariusza | PLN, EUR, USD, CZK, GBP, CHF |
 | Kurs waluty | lista | warunkowo | średni NBP (automatycznie) | widoczny dla waluty innej niż PLN; albo „wpisany ręcznie”. Pod polem widać kurs, numer i datę tabeli NBP oraz dzień, od którego kurs jest liczony |
 | Kurs (waluta) w złotych | liczba | warunkowo | puste | widoczny przy kursie ręcznym albo gdy kurs jest wymagany, a NBP go nie podał lub nie opublikował jeszcze właściwej tabeli; do 6 miejsc po przecinku |
-| Pokaż przeliczenie na złote na PDF | pole wyboru | — | tak dla waluty innej niż PLN | tabela NBP i wartość netto w złotych; sam kurs jest na PDF zawsze |
+| Kurs i przeliczenie na złote na PDF w języku obcym; … na polskim PDF | dwa pola wyboru | — | jak ostatnio dla tego kontrahenta, a dla nowego oba zaznaczone | widoczne dla waluty innej niż PLN; kurs, tabela NBP i wartość netto w złotych. Dotyczy tylko PDF: kurs i tak jest zapisywany z fakturą |
 
 Zmiana daty wystawienia:
 
@@ -320,7 +320,8 @@ Sekcja zwinięta; zaznaczone adnotacje widać w jej nagłówku. Same pola wyboru
 ### 5.1 Dane i przyciski
 
 Pokazuje numer, status, nabywcę, datę wystawienia, okres (jeśli jest i nie wgrano XML z KSeF) i kwotę brutto, a pod nimi
-ostrzeżenia dotyczące faktury. Link **Wróć do listy** jest na górze.
+ostrzeżenia dotyczące faktury. Przy walucie innej niż PLN jest też kurs z numerem i datą tabeli NBP oraz kwota brutto
+w złotych, także gdy PDF ma być bez przeliczenia. Wersja robocza pokazuje kurs na dziś, bez zapisywania. Link **Wróć do listy** jest na górze.
 
 | Przycisk | Kiedy dostępny | Działanie |
 |---|---|---|
@@ -376,7 +377,7 @@ Przyciski: **Zapisz**, **Anuluj**.
 | Język | lista | polski dla nabywcy z NIP-em, angielski dla pozostałych | angielski, polski, czeski |
 | Wersja dwujęzyczna (z polskim) | pole wyboru | nie | widoczne dla języka innego niż polski |
 | Dołącz wersję polską | pole wyboru | tak | widoczne dla języka innego niż polski; tworzy drugi plik |
-| Pokaż przeliczenie na złote | pole wyboru | jak w formularzu faktury | widoczne dla waluty innej niż PLN |
+| Pokaż przeliczenie na złote | pole wyboru, osobne dla każdego tworzonego pliku | jak w formularzu faktury, a gdy tam nic nie zmieniono, jak ostatnio dla tego kontrahenta | widoczne dla waluty innej niż PLN; plik bez zaznaczenia nie ma ani kursu, ani przeliczenia. Przy polskim VAT kurs i VAT w złotych są zawsze |
 | Rozumiem, chcę utworzyć PDF faktury poza KSeF | pole wyboru | nie | widoczne razem z ostrzeżeniem przy fakturze poza KSeF z datą wystawienia od 1.01.2027; bez zaznaczenia nie da się utworzyć PDF |
 
 | Przycisk | Działanie |
@@ -483,7 +484,9 @@ a nie do miesiąca wystawienia. Bez osobnej daty wykonania liczy się data wysta
 
 Tabela: numer (link do faktury), nabywca, data wykonania, netto w walucie faktury, kurs zapisany w fakturze i netto
 w złotych. Pod nią jest **Suma netto**. Faktura bez zapisanego kursu ma dopisek „brak kursu” i nie wchodzi do sumy,
-a strona informuje, że suma jest niepełna. Dotyczy to faktur poza KSeF oraz pliku z KSeF z różnymi kursami w pozycjach.
+a strona informuje, że suma jest niepełna. Dotyczy to pliku z KSeF z różnymi
+kursami w pozycjach oraz faktur poza KSeF, dla których NBP nie podał kursu albo wystawionych w wersji do 0.2.0 bez
+przeliczenia. Tym ostatnim wystarczy otworzyć stronę faktury: aplikacja uzupełni wtedy kurs.
 
 ### VAT-UE (informacja podsumowująca)
 

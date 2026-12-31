@@ -122,6 +122,7 @@ export function newInvoice(
     },
     exchangeRate: { mode: "NBP", rate: "" },
     showPlnConversion: false,
+    plnConversion: {},
   };
   return applyScenario(base, scenario, dict);
 }
@@ -158,6 +159,7 @@ export function applyScenario(inv: Invoice, scenario: Scenario, dict: Dictionari
     },
     exchangeRate: { mode: "NBP", rate: "" },
     showPlnConversion: scenario.currency !== "PLN",
+    plnConversion: {},
   };
 }
 

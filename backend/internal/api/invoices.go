@@ -91,7 +91,7 @@ func (s *Server) check(ctx context.Context, inv *model.Invoice, id int64) (check
 	if inv.HasTaxedItems() && !inv.Annotations.SplitPayment && grossPLN.GreaterThan(splitPaymentLimit) {
 		c.warnings = append(c.warnings, msg.T(
 			"Kwota brutto przekracza 15 000 zł. Jeśli na fakturze są towary lub usługi z załącznika nr 15 do ustawy o VAT, zaznacz mechanizm podzielonej płatności.",
-			"The gross amount exceeds PLN 15,000. If the invoice includes goods or services listed in Annex 15 to the Polish VAT Act, tick the split payment mechanism."))
+			"The gross amount exceeds PLN 15 000. If the invoice includes goods or services listed in Annex 15 to the Polish VAT Act, tick the split payment mechanism."))
 	}
 	return c, nil
 }
@@ -100,8 +100,8 @@ var splitPaymentLimit = decimal.New(15000, 0)
 
 var numberTaken = msg.T("Faktura z tym numerem już istnieje.", "An invoice with this number already exists.")
 
-// resolveRate ustala kurs. Gdy musi trafić do XML, jego brak to błąd; gdy jest tylko
-// informacją na PDF, brak to ostrzeżenie.
+// resolveRate ustala kurs każdej faktury w obcej walucie, także gdy PDF ma być bez przeliczenia.
+// Gdy kurs musi trafić do XML, jego brak to błąd, a w pozostałych przypadkach ostrzeżenie.
 func (s *Server) resolveRate(ctx context.Context, inv model.Invoice, c *checked) (*decimal.Decimal, error) {
 	required := inv.RateRequired()
 	for _, field := range []string{"currency", "issueDate", "saleDate", "saleDateMode", "periodTo", "exchangeRate.mode", "exchangeRate.rate"} {
@@ -109,7 +109,7 @@ func (s *Server) resolveRate(ctx context.Context, inv model.Invoice, c *checked)
 			return nil, nil
 		}
 	}
-	if inv.Currency == "PLN" || !required && !inv.ShowPlnConversion {
+	if inv.Currency == "PLN" {
 		return nil, nil
 	}
 	problem := func(text msg.Text) {
@@ -139,8 +139,8 @@ func (s *Server) resolveRate(ctx context.Context, inv model.Invoice, c *checked)
 				problem(msg.T("Właściwy kurs NBP nie jest jeszcze znany. Wystaw fakturę później albo wpisz kurs ręcznie.",
 					"The applicable NBP rate is not known yet. Issue the invoice later or enter the rate manually."))
 			} else {
-				problem(msg.T("Kurs NBP jest tymczasowy: właściwa tabela nie została jeszcze opublikowana. Zostanie odświeżony przy tworzeniu PDF.",
-					"The NBP rate is provisional: the applicable table has not been published yet. It will be refreshed when the PDF is created."))
+				problem(msg.T("Kurs NBP jest tymczasowy: właściwa tabela nie została jeszcze opublikowana. Aplikacja uzupełni kurs, gdy otworzysz fakturę po publikacji tabeli.",
+					"The NBP rate is provisional: the applicable table has not been published yet. The app will update the rate when you open the invoice after the table is published."))
 			}
 		}
 		c.rate = &store.Rate{Rate: q.Rate, Table: q.Table, Date: q.Date, Provisional: q.Provisional}
@@ -157,8 +157,10 @@ type previewResponse struct {
 	Rate   *store.Rate  `json:"rate"`
 	// RateReference: od którego dnia liczony jest kurs NBP; nil, gdy kursu nie ma albo jest ręczny
 	RateReference *model.RateReference `json:"rateReference"`
-	Fields        map[string]string    `json:"fields"`
-	Warnings      []string             `json:"warnings"`
+	// PlnConversion: co zaznaczyć w formularzu, dopóki użytkownik sam nie wybierze
+	PlnConversion model.PlnConversion `json:"plnConversion"`
+	Fields        map[string]string   `json:"fields"`
+	Warnings      []string            `json:"warnings"`
 }
 
 func texts(list []msg.Text, r *http.Request) []string {
@@ -187,6 +189,7 @@ func (s *Server) previewInvoice(w http.ResponseWriter, r *http.Request) error {
 	out := previewResponse{
 		Totals: c.totals, Rate: c.rate, Fields: c.fields.In(msg.Lang(r.Header.Get("Accept-Language"))), Warnings: texts(c.warnings, r),
 	}
+	out.PlnConversion = s.defaultConversion(r.Context(), inv)
 	if c.rate != nil && c.rate.Table != "" {
 		reference := inv.RateReference()
 		out.RateReference = &reference
@@ -227,6 +230,16 @@ func (s *Server) saveInvoice(w http.ResponseWriter, r *http.Request, id int64, s
 			return err
 		}
 	}
+	var before *model.Invoice // poprzednia wystawiona wersja tej faktury
+	if id != 0 {
+		old, err := s.store.Invoice(r.Context(), id)
+		if err != nil {
+			return invoiceError(err)
+		}
+		if old.Status != store.Draft {
+			before = &old.Data
+		}
+	}
 	id, err := s.store.SaveInvoice(r.Context(), v)
 	if err != nil {
 		return invoiceError(err)
@@ -238,6 +251,7 @@ func (s *Server) saveInvoice(w http.ResponseWriter, r *http.Request, id int64, s
 			warnings = append(warnings, msg.T("Faktura jest zapisana, ale nie udało się dodać nabywcy do kontrahentów.",
 				"The invoice has been saved, but the buyer could not be added to contractors."))
 		}
+		s.rememberFormChoice(r.Context(), v.Data, before)
 	}
 	return s.writeInvoice(w, r, id, status, warnings)
 }
@@ -308,18 +322,21 @@ func invoiceError(err error) error {
 
 type invoiceView struct {
 	store.Summary
-	Invoice    model.Invoice   `json:"invoice"`
-	Seller     *model.Seller   `json:"seller"`
-	Totals     json.RawMessage `json:"totals"`
-	Rate       *store.Rate     `json:"rate"`
-	Hash       string          `json:"hash"`  // skrót obowiązującego pliku XML
-	QRURL      string          `json:"qrUrl"` // link z kodu QR; pusty bez numeru KSeF
-	HasKsefXML bool            `json:"hasKsefXml"`
-	HasUPO     bool            `json:"hasUpo"`
-	Files      []fileView      `json:"files"`
-	CreatedAt  string          `json:"createdAt"`
-	UpdatedAt  string          `json:"updatedAt"`
-	Warnings   []string        `json:"warnings"`
+	Invoice  model.Invoice   `json:"invoice"`
+	Seller   *model.Seller   `json:"seller"`
+	Totals   json.RawMessage `json:"totals"`
+	Rate     *store.Rate     `json:"rate"`     // w wersji roboczej kurs na dziś, bez zapisu
+	GrossPLN string          `json:"grossPln"` // pusta dla PLN, bez kursu i w wersji roboczej
+	// PlnConversion: domyślny wybór wersji PDF z przeliczeniem na złote
+	PlnConversion model.PlnConversion `json:"plnConversion"`
+	Hash          string              `json:"hash"`  // skrót obowiązującego pliku XML
+	QRURL         string              `json:"qrUrl"` // link z kodu QR; pusty bez numeru KSeF
+	HasKsefXML    bool                `json:"hasKsefXml"`
+	HasUPO        bool                `json:"hasUpo"`
+	Files         []fileView          `json:"files"`
+	CreatedAt     string              `json:"createdAt"`
+	UpdatedAt     string              `json:"updatedAt"`
+	Warnings      []string            `json:"warnings"`
 }
 
 // fileView to gotowy PDF z linkiem do pobrania.
@@ -339,14 +356,22 @@ func (s *Server) writeInvoice(w http.ResponseWriter, r *http.Request, id int64, 
 	}
 	warnings = append(warnings, differences...)
 	out := invoiceView{
-		Summary: v.Summary, Invoice: v.Data, Totals: v.Totals, Rate: v.Rate, HasKsefXML: len(v.KsefXML) > 0, HasUPO: len(v.UPO) > 0,
+		Summary: v.Summary, Invoice: v.Data, Totals: v.Totals, HasKsefXML: len(v.KsefXML) > 0, HasUPO: len(v.UPO) > 0,
 		Files: make([]fileView, len(v.Files)), CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt, Warnings: texts(warnings, r),
 	}
 	for i, f := range v.Files {
 		out.Files[i] = fileView{f, fmt.Sprintf("/api/invoices/%d/pdf/%s", id, f.Lang)}
 	}
-	if v.Status != store.Draft {
+	out.PlnConversion = s.defaultConversion(r.Context(), v.Data)
+	if v.Status == store.Draft {
+		if out.Rate, err = s.draftRate(r.Context(), v.Data); err != nil {
+			return err
+		}
+	} else {
 		out.Seller, out.Hash = &v.Seller, ksef.Hash(v.ValidXML())
+		if out.Rate, out.GrossPLN, err = s.issuedRate(r.Context(), v); err != nil {
+			return err
+		}
 	}
 	if v.KsefNumber != "" {
 		if out.QRURL, err = s.qrLink(v); err != nil {
@@ -446,6 +471,7 @@ func (s *Server) duplicateInvoice(w http.ResponseWriter, r *http.Request) error 
 		return invoiceError(err)
 	}
 	inv := shiftDates(v.Data, s.today())
+	s.newestChoice(r.Context(), &inv)
 	if inv.Number, err = s.store.NextNumber(r.Context(), inv.IssueDate); err != nil {
 		return err
 	}

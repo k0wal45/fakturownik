@@ -281,3 +281,34 @@ func TestKsefBelongsToOneVersion(t *testing.T) {
 		})
 	}
 }
+
+// Kurs dopisywany przy otwarciu strony nie może trafić do faktury, którą ktoś właśnie zmienił.
+func TestSaveRate(t *testing.T) {
+	s := open(t)
+	in := issued("1/12/2026")
+	in.Rate = nil
+	id, err := s.SaveInvoice(t.Context(), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read, err := s.Invoice(t.Context(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveRate(t.Context(), read, Rate{Rate: "4.4", Provisional: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveRate(t.Context(), read, Rate{Rate: "4.5"}); !errors.Is(err, ErrChanged) {
+		t.Errorf("kurs zmieniony od odczytu: %v", err)
+	}
+	if read, err = s.Invoice(t.Context(), id); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveRate(t.Context(), read, Rate{Rate: "4.5"}); err != nil {
+		t.Errorf("zastąpienie kursu tymczasowego: %v", err)
+	}
+	read.Rate, read.XML = &Rate{Rate: "4.5"}, []byte("<stary/>")
+	if err := s.SaveRate(t.Context(), read, Rate{Rate: "4.6"}); !errors.Is(err, ErrChanged) {
+		t.Errorf("inny XML: %v", err)
+	}
+}

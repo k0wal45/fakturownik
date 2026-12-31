@@ -3,6 +3,7 @@
 package model
 
 import (
+	"cmp"
 	"slices"
 	"time"
 )
@@ -126,26 +127,46 @@ type ExchangeRate struct {
 	Rate string `json:"rate"`
 }
 
+// PlnConversion mówi, które wersje PDF mają kurs i przeliczenie na złote.
+type PlnConversion struct {
+	Main   bool `json:"main"`   // język wybrany dla nabywcy
+	Polish bool `json:"polish"` // osobna wersja polska
+}
+
+// PlnChoice to wybór użytkownika dla PlnConversion; nil = nie wybrano.
+type PlnChoice struct {
+	Main   *bool `json:"main,omitempty"`
+	Polish *bool `json:"polish,omitempty"`
+}
+
+// Or uzupełnia brakujące wybory z other.
+func (c PlnChoice) Or(other PlnChoice) PlnChoice {
+	return PlnChoice{Main: cmp.Or(c.Main, other.Main), Polish: cmp.Or(c.Polish, other.Polish)}
+}
+
 // Invoice to dane z formularza. Sprzedawcę dokłada backend z profilu.
 type Invoice struct {
-	Scenario          string       `json:"scenario"`
-	OutsideKsef       bool         `json:"outsideKsef"`
-	InvoiceType       string       `json:"invoiceType"`
-	Number            string       `json:"number"`
-	IssueDate         string       `json:"issueDate"`
-	IssuePlace        string       `json:"issuePlace"`
-	SaleDateMode      string       `json:"saleDateMode"`
-	SaleDate          string       `json:"saleDate"`
-	PeriodFrom        string       `json:"periodFrom"`
-	PeriodTo          string       `json:"periodTo"`
-	Currency          string       `json:"currency"`
-	Buyer             Buyer        `json:"buyer"`
-	Items             []Item       `json:"items"`
-	Notes             []Note       `json:"notes"`
-	Annotations       Annotations  `json:"annotations"`
-	Payment           Payment      `json:"payment"`
-	ExchangeRate      ExchangeRate `json:"exchangeRate"`
-	ShowPlnConversion bool         `json:"showPlnConversion"`
+	Scenario     string       `json:"scenario"`
+	OutsideKsef  bool         `json:"outsideKsef"`
+	InvoiceType  string       `json:"invoiceType"`
+	Number       string       `json:"number"`
+	IssueDate    string       `json:"issueDate"`
+	IssuePlace   string       `json:"issuePlace"`
+	SaleDateMode string       `json:"saleDateMode"`
+	SaleDate     string       `json:"saleDate"`
+	PeriodFrom   string       `json:"periodFrom"`
+	PeriodTo     string       `json:"periodTo"`
+	Currency     string       `json:"currency"`
+	Buyer        Buyer        `json:"buyer"`
+	Items        []Item       `json:"items"`
+	Notes        []Note       `json:"notes"`
+	Annotations  Annotations  `json:"annotations"`
+	Payment      Payment      `json:"payment"`
+	ExchangeRate ExchangeRate `json:"exchangeRate"`
+	// ShowPlnConversion: false wyłącza przeliczenie w każdej wersji (tak zapisywały je wersje do 0.2.0)
+	ShowPlnConversion bool `json:"showPlnConversion"`
+	// PlnConversion: wybór z formularza; czego nie wybrano, jest jak ostatnio dla tego kontrahenta
+	PlnConversion PlnChoice `json:"plnConversion"`
 }
 
 // SaleEnd to data wykonania usługi lub dostawy: P_6, P_6_Do albo data wystawienia.

@@ -71,6 +71,9 @@ var migrations = []string{
 		created_at TEXT    NOT NULL,
 		PRIMARY KEY (invoice_id, lang)
 	);`,
+	// 3: które wersje PDF dla kontrahenta mają przeliczenie na złote; NULL = jeszcze nie wybrano
+	`ALTER TABLE contractors ADD COLUMN pln_main INTEGER;
+	ALTER TABLE contractors ADD COLUMN pln_polish INTEGER;`,
 }
 
 // Version to wersja schematu znana temu programowi.

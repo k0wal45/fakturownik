@@ -1,6 +1,6 @@
 import DuplicateButton from "../../components/DuplicateButton";
 import Stage from "../../components/Stage";
-import { useLang, useT, type MessageKey } from "../../i18n";
+import { useT, type MessageKey } from "../../i18n";
 import { formatDate } from "../../lib/dates";
 import { formatNumber } from "../../lib/money";
 import type { InvoiceSummary } from "../../types";
@@ -40,7 +40,6 @@ export default function InvoiceTable({
 
 function InvoiceRow({ invoice: v, onError }: RowProps) {
   const t = useT();
-  const lang = useLang();
   const number = v.number || t("invoices.noNumber");
   const next = nextStep(v);
   return (
@@ -65,7 +64,7 @@ function InvoiceRow({ invoice: v, onError }: RowProps) {
       <Table.Cell justify="end">
         {v.gross && (
           <>
-            <strong>{formatNumber(v.gross, lang)}</strong> <span className={styles.currency}>{v.currency}</span>
+            <strong>{formatNumber(v.gross)}</strong> <span className={styles.currency}>{v.currency}</span>
           </>
         )}
       </Table.Cell>
